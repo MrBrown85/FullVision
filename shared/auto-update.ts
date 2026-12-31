@@ -18,11 +18,11 @@
  * report narrative, nothing held (holdUpdate). Otherwise it waits and tries again.
  */
 
-export var AUTO_UPDATE_CHECK_EVERY_MS = 30 * 60 * 1000;
-export var AUTO_UPDATE_SHOWN_GRACE_MS = 10 * 1000;
-export var AUTO_UPDATE_RETRY_MS = 30 * 1000;
+export const AUTO_UPDATE_CHECK_EVERY_MS = 30 * 60 * 1000;
+export const AUTO_UPDATE_SHOWN_GRACE_MS = 10 * 1000;
+export const AUTO_UPDATE_RETRY_MS = 30 * 1000;
 
-export var _autoUpdate = {
+export const _autoUpdate = {
   pending: false, // a new version has taken over this tab
   reloading: false,
   shownAt: 0, // when the tab last became visible
@@ -36,7 +36,7 @@ export var _autoUpdate = {
 export function _autoUpdateIsField(el: { isContentEditable?: boolean; tagName?: string } | null | undefined) {
   if (!el) return false;
   if (el.isContentEditable) return true;
-  var tag = String(el.tagName || '').toUpperCase();
+  const tag = String(el.tagName || '').toUpperCase();
   return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
 }
 
@@ -49,8 +49,8 @@ export function _autoUpdateIsDirtyField(el: {
   value?: string;
   defaultValue?: string;
 }) {
-  var tag = String(el.tagName || '').toUpperCase();
-  var type = String(el.type || 'text').toLowerCase();
+  const tag = String(el.tagName || '').toUpperCase();
+  const type = String(el.type || 'text').toLowerCase();
   if (tag === 'INPUT') {
     if (/^(hidden|button|submit|reset|checkbox|radio|file|range|color|search)$/.test(type)) return false;
     if (/search/i.test(String(el.className || ''))) return false;
@@ -68,11 +68,11 @@ export function holdUpdate(what: string, isHeld: boolean): void {
 /* The teacher is in the middle of something a reload would lose. */
 export function _autoUpdateEditing() {
   if (_autoUpdate.held.size) return true;
-  var doc = document;
+  const doc = document;
   if (_autoUpdateIsField(doc.activeElement)) return true;
   if (doc.querySelector('[aria-modal="true"], .m-sheet.m-sheet-visible, [data-rac][role$="dialog"]')) return true;
-  var fields = doc.querySelectorAll('input, textarea');
-  for (var i = 0; i < fields.length; i++) {
+  const fields = doc.querySelectorAll('input, textarea');
+  for (let i = 0; i < fields.length; i++) {
     if (_autoUpdateIsDirtyField(fields[i])) return true;
   }
   return false;
@@ -81,7 +81,7 @@ export function _autoUpdateEditing() {
 export function _autoUpdateSafeNow(now: number) {
   if (!_autoUpdate.pending || _autoUpdate.reloading) return false;
   if (document.visibilityState !== 'hidden') {
-    var justShown = now - _autoUpdate.shownAt < AUTO_UPDATE_SHOWN_GRACE_MS;
+    const justShown = now - _autoUpdate.shownAt < AUTO_UPDATE_SHOWN_GRACE_MS;
     if (!justShown || _autoUpdate.inputAt >= _autoUpdate.shownAt) return false;
   }
   return !_autoUpdateEditing();
@@ -109,7 +109,7 @@ export function _autoUpdateMarkPending() {
 
 /* Ask the browser to fetch sw.js and install it if it changed. */
 export function _autoUpdateCheck() {
-  var sw = navigator.serviceWorker;
+  const sw = navigator.serviceWorker;
   if (!sw || _autoUpdate.pending) return;
   _autoUpdate.checkedAt = Date.now();
   sw.getRegistration()
@@ -131,12 +131,12 @@ function _autoUpdateReleaseGone(e: Event) {
 
 export function _autoUpdateInit() {
   if (typeof window.addEventListener === 'function') window.addEventListener('fv:release-gone', _autoUpdateReleaseGone);
-  var sw = typeof navigator !== 'undefined' && navigator.serviceWorker;
+  const sw = typeof navigator !== 'undefined' && navigator.serviceWorker;
   if (!sw || typeof sw.addEventListener !== 'function') return;
 
   // A first visit has no worker yet; the one it installs then takes over the
   // page, which is not a new version.
-  var hadController = !!sw.controller;
+  let hadController = !!sw.controller;
   sw.addEventListener('controllerchange', function () {
     if (hadController) _autoUpdateMarkPending();
     hadController = true;
@@ -150,7 +150,7 @@ export function _autoUpdateInit() {
     if (_autoUpdate.pending) _autoUpdateTry();
   });
 
-  var noteInput = function () {
+  const noteInput = function () {
     _autoUpdate.inputAt = Date.now();
   };
   if (typeof window.addEventListener === 'function') {

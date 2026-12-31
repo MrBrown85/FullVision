@@ -10,16 +10,16 @@
 import type { DemoDb } from './rec-data.ts';
 export const RecDataSplit = (function () {
   'use strict';
-  var EDGE = 1000; // the least each side keeps
+  const EDGE = 1000; // the least each side keeps
 
   /** What each half keeps, or null when `at` is not inside a kept range with a second or more of kept sound each side.
    **/
   function halves(keep: number[][], at: number): number[][][] | null {
-    var ok =
+    const ok =
       typeof at === 'number' && isFinite(at) && Math.floor(at) === at && keep.some(r => at >= r[0] && at <= r[1]);
-    var first = keep.filter(r => r[0] < at).map(r => [r[0], Math.min(r[1], at)]);
-    var second = keep.filter(r => r[1] > at).map(r => [Math.max(r[0], at), r[1]]);
-    var ms = (k: number[][]) => k.reduce((n, r) => n + r[1] - r[0], 0);
+    const first = keep.filter(r => r[0] < at).map(r => [r[0], Math.min(r[1], at)]);
+    const second = keep.filter(r => r[1] > at).map(r => [Math.max(r[0], at), r[1]]);
+    const ms = (k: number[][]) => k.reduce((n, r) => n + r[1] - r[0], 0);
     return ok && ms(first) >= EDGE && ms(second) >= EDGE ? [first, second] : null;
   }
 
@@ -31,14 +31,14 @@ export const RecDataSplit = (function () {
    **/
   function demo(s: DemoDb, p: RecPart, at: number, key: string) {
     s.splits = s.splits || {};
-    var done = key ? s.splits[key] : null;
-    var again = done && s.rec.parts.filter((x: RecPart) => x.id === done)[0];
+    const done = key ? s.splits[key] : null;
+    const again = done && s.rec.parts.filter((x: RecPart) => x.id === done)[0];
     if (again) return { first: copy(p), second: copy(again), replayed: true };
     if (p.by !== s.rec.me) throw new Error('not_yours');
-    var cut = halves(p.keep, at);
+    const cut = halves(p.keep, at);
     if (!cut) throw new Error('bad_split');
     s.n = (s.n || 0) + 1;
-    var second = Object.assign(copy(p), { id: p.id + '-s' + s.n, name: '', keep: cut[1] });
+    const second = Object.assign(copy(p), { id: p.id + '-s' + s.n, name: '', keep: cut[1] });
     p.keep = cut[0];
     s.rec.parts.splice(s.rec.parts.indexOf(p) + 1, 0, second);
     if (s.urls[p.id]) s.urls[second.id] = s.urls[p.id]; // one file, two parts
@@ -49,9 +49,9 @@ export const RecDataSplit = (function () {
   /** A part goes: its recorded file goes too, unless another part (a split's other half) still plays it.
    **/
   function release(s: Pick<DemoDb, 'urls'>, id: string) {
-    var url = s.urls[id];
+    const url = s.urls[id];
     delete s.urls[id];
-    var shared = Object.keys(s.urls).some(k => s.urls[k] === url);
+    const shared = Object.keys(s.urls).some(k => s.urls[k] === url);
     if (url && !shared && /^blob:/.test(url) && typeof URL.revokeObjectURL === 'function') URL.revokeObjectURL(url);
   }
 

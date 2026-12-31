@@ -53,13 +53,13 @@ type DraftState = Pick<StudentPageState, 'demoWriting'> & Partial<Pick<StudentPa
 
 export const WritingDrafts = (function () {
   'use strict';
-  var M = window.WritingModel;
-  var StudentPage = window.StudentPage;
+  const M = window.WritingModel;
+  const StudentPage = window.StudentPage;
   // Until this day a draft begun after Replace started empty, without the writing handed in. One saved since holds it, or
   // the student took it out. Can go after June 2027.
-  var STARTED_EMPTY_UNTIL = Date.parse('2027-01-04T00:00:00-08:00');
-  var DEMO_MS = 250; // Demo Mode's save takes a moment, as the server's would
-  var drafts: Record<string, DraftHeld> = {}; // 'student:piece' → { doc, rev, chars, waiting }
+  const STARTED_EMPTY_UNTIL = Date.parse('2027-01-04T00:00:00-08:00');
+  const DEMO_MS = 250; // Demo Mode's save takes a moment, as the server's would
+  let drafts: Record<string, DraftHeld> = {}; // 'student:piece' → { doc, rev, chars, waiting }
 
   /** @param w (a writing or a send: its student and piece) */
   function keyOf(w: DraftKey) {
@@ -82,11 +82,11 @@ export const WritingDrafts = (function () {
     refused?: (res: StudentRouteReply) => void,
   ): Promise<DraftSeen | null> {
     if (!w.real) {
-      var kept = (S!.demoWriting || {})[keyOf(w)];
-      var sample = w.revision && window.WritingReturned ? window.WritingReturned.demoOf(w.id) : null;
-      var rec = S!.demoSent && S!.demoSent[w.id];
-      var handed = sample ? sample.body : rec && rec.writing ? rec.writing.doc : null;
-      var mine = kept
+      const kept = (S!.demoWriting || {})[keyOf(w)];
+      const sample = w.revision && window.WritingReturned ? window.WritingReturned.demoOf(w.id) : null;
+      const rec = S!.demoSent && S!.demoSent[w.id];
+      const handed = sample ? sample.body : rec && rec.writing ? rec.writing.doc : null;
+      const mine = kept
         ? { doc: kept.doc, rev: kept.rev, savedAt: kept.at || '' }
         : handed
           ? { doc: handed, rev: 0, fromSent: true }
@@ -98,9 +98,9 @@ export const WritingDrafts = (function () {
         if (res && refused) refused(res);
         return null;
       }
-      var sent = Array.isArray(res.sent) && res.sent[0];
+      const sent = Array.isArray(res.sent) && res.sent[0];
       // Revising: the comments given on the writing returned, beside the editor (W7).
-      var comments = w.revision ? quoted(sent) : [];
+      const comments = w.revision ? quoted(sent) : [];
       if (res.draft) {
         return {
           doc: res.draft.body,
@@ -121,14 +121,14 @@ export const WritingDrafts = (function () {
     sent: { body?: WritingDoc; comments?: { start: number; end: number; text?: string }[] } | null | false | undefined,
   ): DraftQuote[] {
     if (!sent || !sent.body || !Array.isArray(sent.comments)) return [];
-    var plain = Array.from(M.plainText(sent.body as ModelDoc));
+    const plain = Array.from(M.plainText(sent.body as ModelDoc));
     return sent.comments
       .slice()
       .sort(function (a, b) {
         return a.start - b.start;
       })
       .map(function (c, i: number) {
-        var q = plain.slice(c.start, c.end).join('').replace(/\s+/g, ' ').trim();
+        const q = plain.slice(c.start, c.end).join('').replace(/\s+/g, ' ').trim();
         return { n: i + 1, quote: q.length > 120 ? q.slice(0, 119) + '…' : q, text: String(c.text || '') };
       });
   }
@@ -145,12 +145,12 @@ export const WritingDrafts = (function () {
       return StudentPage.askClass('writing-save', { assessment_id: w.id, body: body, base_rev: w.rev }, w.student);
     }
     S.demoWriting = S.demoWriting || {};
-    var kept = S.demoWriting[keyOf(w)];
+    const kept = S.demoWriting[keyOf(w)];
     if ((kept ? kept.rev : 0) !== w.rev) {
       return Promise.resolve({ ok: false, error: 'changed', draft: { body: kept.doc, rev: kept.rev } });
     }
     // A body of null deletes the draft, as the route does.
-    var next = body === null ? null : { doc: body, rev: w.rev + 1, at: new Date().toISOString() };
+    const next = body === null ? null : { doc: body, rev: w.rev + 1, at: new Date().toISOString() };
     return new Promise<StudentRouteReply>(function (done) {
       window.setTimeout(function () {
         // Signed out meanwhile: the next student's state is not this one's.
@@ -197,9 +197,9 @@ export const WritingDrafts = (function () {
    **/
   function prefetch(S: AssignmentsUiState | null, send: DraftKey) {
     if (!send) return Promise.resolve(null);
-    var w = { id: send.id, student: send.student, real: !!send.real, revision: !!send.revision };
+    const w = { id: send.id, student: send.student, real: !!send.real, revision: !!send.revision };
     return fetch(S, w).then(function (got: Awaited<ReturnType<typeof fetch>>) {
-      var mine = drafts[keyOf(w)];
+      const mine = drafts[keyOf(w)];
       if (got && got.rev && !(mine && mine.waiting)) {
         drafts[keyOf(w)] = { doc: got.doc, rev: got.rev, chars: M.charCount(got.doc as ModelDoc), waiting: false };
       }

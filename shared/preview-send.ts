@@ -51,9 +51,9 @@ window.StudentPage =
   window.StudentPage ||
   (function () {
     'use strict';
-    var screens: Screen[] = [];
-    var state = null as unknown;
-    var draw = null as ((focus: unknown) => void) | null;
+    const screens: Screen[] = [];
+    let state = null as unknown;
+    let draw = null as ((focus: unknown) => void) | null;
     function paint(focus: unknown) {
       if (state && draw) draw(focus);
     }
@@ -84,9 +84,9 @@ window.StudentPage =
 
 export const PreviewSend = (function () {
   'use strict';
-  var SP = window.StudentPage as PreviewHost;
-  var hosted = !!(SP && SP._screens);
-  var state: PreviewSendState | null = null;
+  const SP = window.StudentPage as PreviewHost;
+  const hosted = !!(SP && SP._screens);
+  let state: PreviewSendState | null = null;
 
   function each(fn: (m: Screen) => void) {
     SP._screens.forEach(function (m: Screen) {
@@ -119,7 +119,7 @@ export const PreviewSend = (function () {
 
   function end() {
     if (!state) return;
-    var last = state;
+    const last = state;
     state = null;
     SP._set(null, null);
     // A new state is a sign-out for s/send.js: its photos and notes go.
@@ -160,12 +160,12 @@ export const PreviewSend = (function () {
   function screenHtml(view: unknown) {
     if (!state || state.screen !== 'send') return '';
     state.view = view;
-    var m = SP._screens.filter(function (x: Screen) {
+    const m = SP._screens.filter(function (x: Screen) {
       return x.render && x.render.send;
     })[0];
     if (!m) return '';
     // Under .sp-view, which carries the student page's colours and buttons (s/page-view.css). Demo Mode's line becomes the preview's.
-    var html = (m.render as { send: (state: unknown) => string })
+    const html = (m.render as { send: (state: unknown) => string })
       .send(state)
       .replace('This is Demo Mode. Nothing is sent anywhere.', 'This is a preview. Nothing is sent.');
     return '<div class="sp-view">' + html + '</div>';

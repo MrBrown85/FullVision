@@ -31,16 +31,16 @@
 export const StudentMotion = (function () {
   'use strict';
 
-  let TAB_MS = 280;
-  let LAYER_MS = 220;
-  let SHEET_MS = 220;
-  let FADE_MS = 150; // Reduce Motion: --motion-fast
-  let EASE = 'cubic-bezier(0.2, 0.7, 0.2, 1)'; // --motion-ease: no overshoot
-  let EASE_IN = 'cubic-bezier(0.4, 0, 1, 1)'; // a screen leaving speeds up as it goes
+  const TAB_MS = 280;
+  const LAYER_MS = 220;
+  const SHEET_MS = 220;
+  const FADE_MS = 150; // Reduce Motion: --motion-fast
+  const EASE = 'cubic-bezier(0.2, 0.7, 0.2, 1)'; // --motion-ease: no overshoot
+  const EASE_IN = 'cubic-bezier(0.4, 0, 1, 1)'; // a screen leaving speeds up as it goes
   // What is open over the list on the Assignments screen (s/student.js, overList), in the order it opens.
-  let OVER = ['feedback', 'work', 'handout', 'card', 'bulletinFile'];
+  const OVER = ['feedback', 'work', 'handout', 'card', 'bulletinFile'];
   // Card and sign-in screens: they change in place.
-  let STILL = /^(card|loading$|signedout$|message$|notme$|unreached$|$)/;
+  const STILL = /^(card|loading$|signedout$|message$|notme$|unreached$|$)/;
 
   /** One move to play, made before a draw and played after it. */
   interface MotionMove {
@@ -67,9 +67,9 @@ export const StudentMotion = (function () {
   let stack: string[] = [];
   let run: MotionRun | null = null;
   // A swipe let go past the line (s/motion-swipe.js): the slide goes on from where the finger left it.
-  let drag = { dx: 0 };
+  const drag = { dx: 0 };
   let sheets: string[] = [];
-  let G = window.StudentGhost;
+  const G = window.StudentGhost;
 
   /** Reduce Motion is on: fade, do not slide.*/
   function calm(): boolean {
@@ -90,8 +90,8 @@ export const StudentMotion = (function () {
   }
 
   function keyOf(s: MotionState | null) {
-    let screen = String((s && s.screen) || '');
-    let over =
+    const screen = String((s && s.screen) || '');
+    const over =
       screen === 'assignments'
         ? OVER.filter(function (k) {
             // Your Work under Your Feedback's switch is a half of that screen, not a screen over it (s/fb-rubric.js).
@@ -121,7 +121,7 @@ export const StudentMotion = (function () {
       return '';
     }
     if (a.layer !== b.layer) {
-      let at = stack.indexOf(b.layer);
+      const at = stack.indexOf(b.layer);
       if (at >= 0 || b.layer === 'assignments') {
         stack = at >= 0 ? stack.slice(0, at + 1) : ['assignments'];
         return 'back';
@@ -138,35 +138,35 @@ export const StudentMotion = (function () {
 
   // The page's lit tab and the new one, by their places in the bar on screen.
   function tabTurn(next: { tab: string }) {
-    let bars = Array.prototype.slice.call(root ? root.querySelectorAll('nav') : []) as HTMLElement[];
-    let bar = bars.filter(function (b) {
+    const bars = Array.prototype.slice.call(root ? root.querySelectorAll('nav') : []) as HTMLElement[];
+    const bar = bars.filter(function (b) {
       return b.querySelector('[data-act="tab"]') && b.offsetParent !== null;
     })[0];
     if (!bar) return 0;
-    let ids = Array.prototype.map.call(bar.querySelectorAll('[data-act="tab"]'), function (b: Element) {
+    const ids = Array.prototype.map.call(bar.querySelectorAll('[data-act="tab"]'), function (b: Element) {
       return b.getAttribute('data-tab');
     });
-    let on = bar.querySelector('[data-act="tab"][aria-current="page"]');
-    let from = on ? ids.indexOf(on.getAttribute('data-tab')) : -1;
-    let to = ids.indexOf(next.tab);
+    const on = bar.querySelector('[data-act="tab"][aria-current="page"]');
+    const from = on ? ids.indexOf(on.getAttribute('data-tab')) : -1;
+    const to = ids.indexOf(next.tab);
     return from < 0 || to < 0 || from === to ? 0 : to > from ? 1 : -1;
   }
 
   // The segment switch in `el`, or null: the row of two or more segment buttons.
   function segTrack(el: ParentNode): Element | null {
-    let b = el.querySelector('[data-act="segment"][aria-pressed]');
-    let t = b && b.parentElement;
+    const b = el.querySelector('[data-act="segment"][aria-pressed]');
+    const t = b && b.parentElement;
     return t && t.querySelectorAll(':scope > [data-act="segment"]').length > 1 ? t : null;
   }
 
   function segTurn(next: { segment: string }) {
-    let t = root && segTrack(root);
+    const t = root && segTrack(root);
     if (!t) return 0;
-    let btns = Array.prototype.slice.call(t.querySelectorAll(':scope > [data-act="segment"]'));
-    let from = btns.findIndex(function (b: Element) {
+    const btns = Array.prototype.slice.call(t.querySelectorAll(':scope > [data-act="segment"]'));
+    const from = btns.findIndex(function (b: Element) {
       return b.getAttribute('aria-pressed') === 'true';
     });
-    let to = btns.findIndex(function (b: Element) {
+    const to = btns.findIndex(function (b: Element) {
       return b.getAttribute('data-segment') === next.segment;
     });
     return from < 0 || to < 0 || from === to ? 0 : to > from ? 1 : -1;
@@ -175,11 +175,11 @@ export const StudentMotion = (function () {
   // What moves, in a page drawn: the tab's page, the list under the segments, or the whole screen.
   function partsOf(kind: string, r: HTMLElement): Element[] {
     if (kind === 'tab') {
-      let main = r.querySelector('.sp-view > main');
+      const main = r.querySelector('.sp-view > main');
       return main ? [main] : [];
     }
     if (kind === 'segment') {
-      let parts = [];
+      const parts = [];
       for (let el = segTrack(r); el && el.nextElementSibling; el = el.nextElementSibling)
         parts.push(el.nextElementSibling);
       return parts;
@@ -189,22 +189,22 @@ export const StudentMotion = (function () {
 
   // Before the draw: what is leaving, copied, while it is still on screen.
   function before() {
-    let next = keyOf(S);
-    let kind = kindOf(last, next);
+    const next = keyOf(S);
+    const kind = kindOf(last, next);
     last = next;
     window.StudentMotionPill.before(root, kind === 'tab');
     if (!kind || !root || !motionOK(true)) return null;
-    let dir = kind === 'tab' ? tabTurn(next) : kind === 'segment' ? segTurn(next) : 1;
+    const dir = kind === 'tab' ? tabTurn(next) : kind === 'segment' ? segTurn(next) : 1;
     if (!dir) return null;
     end();
-    let st = G.ghostOf(partsOf(kind, root), kind === 'back', root);
+    const st = G.ghostOf(partsOf(kind, root), kind === 'back', root);
     return st ? { kind: kind, dir: dir, stage: st, dx: drag.dx } : null;
   }
 
   /** The moves for each kind: the copy leaving, and the copy of the new screen coming.
    **/
   function movesOf(m: MotionMove, w: number) {
-    let x = function (v: number) {
+    const x = function (v: number) {
       return { transform: 'translateX(' + v + 'px)' };
     };
     // Reduce Motion: the screen leaving fades out where it stands, the one coming fades in.
@@ -218,7 +218,7 @@ export const StudentMotion = (function () {
     if (m.kind === 'open')
       return { z: '50', ms: LAYER_MS, ghost: [{ opacity: 1 }, { opacity: 0 }], come: [x(w), { transform: 'none' }] };
     if (m.kind === 'back') return { z: '50', ms: LAYER_MS, ease: EASE_IN, ghost: [x(0), x(w)], come: null };
-    let left = 1 - Math.min(Math.abs(m.dx) / w, 0.9);
+    const left = 1 - Math.min(Math.abs(m.dx) / w, 0.9);
     return {
       z: '1',
       ms: Math.round(TAB_MS * (m.dx ? Math.max(left, 0.4) : 1)),
@@ -229,33 +229,33 @@ export const StudentMotion = (function () {
 
   // The real new screen, already in its place and working, is not seen until the move ends (open-glide.js does the
   // same): what is seen coming is its copy. So nothing on the page moves under a finger or a measure.
-  let HIDE = [{ opacity: 0 }, { opacity: 0 }];
+  const HIDE = [{ opacity: 0 }, { opacity: 0 }];
 
   // After the draw: the copy leaving goes, the copy of the new screen comes.
   function start(m: MotionMove) {
     drag.dx = 0;
-    let r = root as HTMLElement;
-    let parts = partsOf(m.kind, r);
-    let box = parts[0] ? parts[0].getBoundingClientRect() : null;
-    let wide = m.kind === 'open' || m.kind === 'back';
-    let w = wide ? window.innerWidth - (box ? Math.max(box.left, 0) : 0) : box ? box.width : 0;
-    let come = w && m.kind !== 'back' ? G.ghostOf(parts, false, r, m.kind === 'open') : null;
+    const r = root as HTMLElement;
+    const parts = partsOf(m.kind, r);
+    const box = parts[0] ? parts[0].getBoundingClientRect() : null;
+    const wide = m.kind === 'open' || m.kind === 'back';
+    const w = wide ? window.innerWidth - (box ? Math.max(box.left, 0) : 0) : box ? box.width : 0;
+    const come = w && m.kind !== 'back' ? G.ghostOf(parts, false, r, m.kind === 'open') : null;
     if (!w || (m.kind !== 'back' && !come)) {
       m.stage.remove();
       G.tidy();
       return;
     }
-    let mv = movesOf(m, w);
-    let opts = { duration: mv.ms, easing: mv.ease || EASE };
+    const mv = movesOf(m, w);
+    const opts = { duration: mv.ms, easing: mv.ease || EASE };
     run = { stage: m.stage, come: come, kind: m.kind, opts: opts, anims: [] };
     G.show(mv.z);
-    let lead = m.stage.animate(mv.ghost, opts);
+    const lead = m.stage.animate(mv.ghost, opts);
     run.lead = lead;
     if (come) run.anims.push(come.animate(mv.come, opts));
     hideParts(parts);
     follow(come);
-    let me = run;
-    let done = function () {
+    const me = run;
+    const done = function () {
       if (run === me) end();
     };
     lead.onfinish = done;
@@ -270,7 +270,7 @@ export const StudentMotion = (function () {
    * top after the draw).*/
   function follow(come: HTMLElement | null) {
     if (!come) return;
-    let y0 = window.scrollY;
+    const y0 = window.scrollY;
     run!.onScroll = function () {
       come.style.top = y0 - window.scrollY + 'px';
     };
@@ -280,9 +280,9 @@ export const StudentMotion = (function () {
   /** The new screen's real parts are unseen while the move plays (from the moment it is at).*/
   function hideParts(parts: Element[]) {
     if (!run!.come) return;
-    let at = run!.lead && typeof run!.lead.currentTime === 'number' ? run!.lead.currentTime : 0;
+    const at = run!.lead && typeof run!.lead.currentTime === 'number' ? run!.lead.currentTime : 0;
     parts.forEach(function (p) {
-      let a = p.animate(HIDE, run!.opts);
+      const a = p.animate(HIDE, run!.opts);
       a.currentTime = at;
       run!.anims.push(a);
     });
@@ -290,7 +290,7 @@ export const StudentMotion = (function () {
 
   // The move ends: the copies go, the page is as drawn.
   function end() {
-    let r = run;
+    const r = run;
     if (!r) return;
     run = null;
     r.anims.forEach(function (a: Animation) {
@@ -312,31 +312,31 @@ export const StudentMotion = (function () {
 
   // A sheet just opened (a dialog along the bottom of the window): its copy rises over it, and its scrim fades in.
   function sheetsIn() {
-    let now = Array.prototype.slice.call(root ? root.querySelectorAll('[aria-modal="true"]') : []) as HTMLElement[];
-    let was = sheets;
+    const now = Array.prototype.slice.call(root ? root.querySelectorAll('[aria-modal="true"]') : []) as HTMLElement[];
+    const was = sheets;
     sheets = now.map(sheetName);
     if (!motionOK(true)) return;
     now.forEach(function (el) {
       if (was.indexOf(sheetName(el)) >= 0 || el.getAnimations().length) return;
-      let r = el.getBoundingClientRect();
+      const r = el.getBoundingClientRect();
       if (getComputedStyle(el).position !== 'fixed' || r.bottom < window.innerHeight - 2 || r.top <= 0) return;
       rise(el, window.innerHeight - r.top);
     });
   }
 
   function rise(el: HTMLElement, dy: number) {
-    let copy = G.ghostOf([el], false, root);
+    const copy = G.ghostOf([el], false, root);
     if (!copy) return;
-    let fade = calm();
-    let ms = fade ? FADE_MS : SHEET_MS;
-    let opts = { duration: ms, easing: EASE };
+    const fade = calm();
+    const ms = fade ? FADE_MS : SHEET_MS;
+    const opts = { duration: ms, easing: EASE };
     G.show('50');
-    let hide = el.animate(HIDE, opts);
-    let from = fade ? { opacity: 0 } : { transform: 'translateY(' + dy + 'px)' };
-    let a = copy.animate([from, fade ? { opacity: 1 } : { transform: 'none' }], opts);
-    let back = el.previousElementSibling;
+    const hide = el.animate(HIDE, opts);
+    const from = fade ? { opacity: 0 } : { transform: 'translateY(' + dy + 'px)' };
+    const a = copy.animate([from, fade ? { opacity: 1 } : { transform: 'none' }], opts);
+    const back = el.previousElementSibling;
     if (back && getComputedStyle(back).position === 'fixed') back.animate([{ opacity: 0 }, { opacity: 1 }], opts);
-    let done = function () {
+    const done = function () {
       hide.cancel();
       copy.remove();
       G.tidy();
@@ -359,7 +359,7 @@ export const StudentMotion = (function () {
   }
 
   if (window.StudentPage) {
-    let inner = StudentPage.paint;
+    const inner = StudentPage.paint;
     StudentPage.paint = function (focusSel) {
       let m = null;
       try {

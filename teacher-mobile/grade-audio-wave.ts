@@ -8,16 +8,16 @@ import type { GaBox, GaSession } from './grade-audio.ts';
 export const MGradeAudioWave = (function () {
   'use strict';
 
-  var M = window.MGradeAudioModel;
-  var BARS = 64;
-  var HEIGHT = 64;
+  const M = window.MGradeAudioModel;
+  const BARS = 64;
+  const HEIGHT = 64;
 
   /**
    * The wave in its place on the card.
    *@param s the card's session
    */
   function mount(box: GaBox, s: GaSession, comments: RecComment[]) {
-    var el = box.querySelector('.m-ra-wave');
+    const el = box.querySelector('.m-ra-wave');
     if (!el || !window.AudioWave) return;
     el.innerHTML = window.AudioWave.html(M.peaksOf(s.rec.parts, BARS), { height: HEIGHT }); // html-safe: AudioWave's bars, numbers only
     pins(box, s, comments);
@@ -27,7 +27,7 @@ export const MGradeAudioWave = (function () {
    * The pins drawn again from the recording's comments.
    **/
   function pins(box: GaBox, s: GaSession, comments: RecComment[]) {
-    var el = box.querySelector('.m-ra-wave');
+    const el = box.querySelector('.m-ra-wave');
     if (el && window.AudioWave) {
       window.AudioWave.paint(el, { pins: window.MGradeAudioMoments.pinList(comments, s.total, s.names) });
     }
@@ -37,7 +37,7 @@ export const MGradeAudioWave = (function () {
    * The playhead at `ms`.
    **/
   function head(box: GaBox, s: GaSession, ms: number) {
-    var el = box.querySelector('.m-ra-wave');
+    const el = box.querySelector('.m-ra-wave');
     if (el && window.AudioWave) window.AudioWave.paint(el, { played: s.total > 0 ? ms / s.total : 0 });
   }
 
@@ -45,7 +45,7 @@ export const MGradeAudioWave = (function () {
    * Where a tap fell, as ms into the recording.
    **/
   function msAt(box: GaBox, s: GaSession, clientX: number) {
-    var el = box.querySelector('.m-ra-wave');
+    const el = box.querySelector('.m-ra-wave');
     return el && window.AudioWave ? window.AudioWave.at(el, clientX) * s.total : 0;
   }
 

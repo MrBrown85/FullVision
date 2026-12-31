@@ -61,10 +61,10 @@ interface RecServerReply {
 type RecServerError = Error & { retryAfter?: number };
 
 export const RecDataLive = (function () {
-  var TYPES = ['audio/webm', 'audio/ogg', 'audio/mp4', 'audio/x-m4a', 'audio/mpeg', 'audio/wav', 'audio/x-wav'];
+  const TYPES = ['audio/webm', 'audio/ogg', 'audio/mp4', 'audio/x-m4a', 'audio/mpeg', 'audio/wav', 'audio/x-wav'];
   TYPES.push('audio/wave', 'audio/aac', 'audio/flac', 'audio/x-flac');
   // What a browser may call a type the bucket takes by another name.
-  var ALIAS: Record<string, string> = {
+  const ALIAS: Record<string, string> = {
     'audio/m4a': 'audio/x-m4a',
     'audio/mp3': 'audio/mpeg',
     'audio/x-mp3': 'audio/mpeg',
@@ -77,7 +77,7 @@ export const RecDataLive = (function () {
 
   /** The type a part is stored as, or '' when the bucket takes none.*/
   function baseType(mime: string) {
-    var t = String(mime || '')
+    let t = String(mime || '')
       .split(';')[0]
       .trim()
       .toLowerCase();
@@ -86,13 +86,13 @@ export const RecDataLive = (function () {
   }
 
   function uuid() {
-    var c = globalThis.crypto;
+    const c = globalThis.crypto;
     if (c && typeof c.randomUUID === 'function') return c.randomUUID();
-    var b = new Uint8Array(16);
+    const b = new Uint8Array(16);
     c.getRandomValues(b);
     b[6] = (b[6] & 15) | 64;
     b[8] = (b[8] & 63) | 128;
-    var h = Array.prototype.map.call(b, (x: number) => (x + 256).toString(16).slice(1)).join('');
+    const h = Array.prototype.map.call(b, (x: number) => (x + 256).toString(16).slice(1)).join('');
     return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
   }
 
@@ -100,11 +100,11 @@ export const RecDataLive = (function () {
    * One route; a good answer, or a rejection with the server's code.
    **/
   function ask<T = object>(route: string, body: StudentRouteBody): Promise<T> {
-    var page = window.StudentPage;
+    const page = window.StudentPage;
     if (!page || typeof page.askClass !== 'function') return Promise.reject(new Error('not_ready'));
     return Promise.resolve(page.askClass(route, body || {}) as Promise<T & RecServerReply>).then(function (r) {
       if (r && r.ok === true) return r;
-      var e: RecServerError = new Error((r && r.error) || 'network');
+      const e: RecServerError = new Error((r && r.error) || 'network');
       if (r && r.retry_after_s) e.retryAfter = r.retry_after_s;
       throw e;
     });
@@ -157,9 +157,9 @@ export const RecDataLive = (function () {
   }
 
   function recording(r: RecServerRecording): Recording {
-    var after = r.status === 'draft' ? lastMine(r.parts, r.me) : undefined;
-    var w = windowOf(r.settings);
-    var rv = r.status === 'revise' && r.revise ? r.revise : null;
+    const after = r.status === 'draft' ? lastMine(r.parts, r.me) : undefined;
+    const w = windowOf(r.settings);
+    const rv = r.status === 'revise' && r.revise ? r.revise : null;
     return {
       assessmentId: r.assessment_id,
       title: '',
@@ -196,7 +196,7 @@ export const RecDataLive = (function () {
   function put(url: string, blob: Blob, type: string, onProgress?: (p: number) => void) {
     return new Promise(function (resolve, reject) {
       if (!/^https:\/\//.test(url)) return reject(new Error('network'));
-      var x = new XMLHttpRequest();
+      const x = new XMLHttpRequest();
       x.open('PUT', url);
       x.setRequestHeader('Content-Type', type);
       x.upload.onprogress = function (ev) {
@@ -230,7 +230,7 @@ export const RecDataLive = (function () {
     });
   }
 
-  var held: Record<string, Record<string, string>> = {};
+  const held: Record<string, Record<string, string>> = {};
 
   /** One file through its link, as an object URL the player is told the file of.*/
   function fetchOne(url: string) {
@@ -238,8 +238,8 @@ export const RecDataLive = (function () {
     return fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' }).then(function (res) {
       if (!res.ok) throw new Error(res.status === 400 || res.status === 403 ? 'expired' : 'network');
       return res.blob().then(function (blob) {
-        var obj = URL.createObjectURL(blob);
-        var AP = window.AudioPlayer;
+        const obj = URL.createObjectURL(blob);
+        const AP = window.AudioPlayer;
         return AP && AP.remember ? AP.remember(obj, blob) : obj;
       });
     });
@@ -249,17 +249,17 @@ export const RecDataLive = (function () {
    * The parts' files, fetched once each; a link that ran out is asked for again once.
    **/
   function files(aid: string, links: Record<string, string>) {
-    var mine = held[aid] || (held[aid] = {});
-    var ids = Object.keys(links);
+    const mine = held[aid] || (held[aid] = {});
+    const ids = Object.keys(links);
     Object.keys(mine).forEach(function (id) {
       if (ids.indexOf(id) >= 0) return;
       URL.revokeObjectURL(mine[id]);
-      var AP = window.AudioPlayer;
+      const AP = window.AudioPlayer;
       if (AP && AP.forget) AP.forget(mine[id]);
       delete mine[id];
     });
-    var again = null as Promise<Record<string, string>> | null;
-    var fresh = function () {
+    let again = null as Promise<Record<string, string>> | null;
+    const fresh = function () {
       return (again =
         again || ask<{ links?: Record<string, string> }>('rec-links', { assessment_id: aid }).then(r => r.links || {}));
     };
@@ -274,13 +274,13 @@ export const RecDataLive = (function () {
           );
       }),
     ).then(function () {
-      var out: Record<string, string> = {};
+      const out: Record<string, string> = {};
       ids.forEach(id => mine[id] && (out[id] = mine[id]));
       return out;
     });
   }
 
-  var api = {
+  const api = {
     list: function () {
       return ask<{
         recordings?: {
@@ -290,7 +290,7 @@ export const RecDataLive = (function () {
         }[];
       }>('rec-list', {}).then(function (r) {
         return (r.recordings || []).map(function (x) {
-          var s = x.summary || {};
+          const s = x.summary || {};
           return {
             assessmentId: x.assessment_id,
             title: '',
@@ -315,9 +315,9 @@ export const RecDataLive = (function () {
       file: { blob: Blob; mime: string; ms: number; peaks: number[]; name?: string },
       onProgress?: (p: number) => void,
     ) {
-      var type = baseType(file && file.mime);
+      const type = baseType(file && file.mime);
       if (!type || !file.blob) return Promise.reject(new Error('not_audio'));
-      var body = {
+      const body = {
         assessment_id: aid,
         name: file.name || null,
         ms: Math.max(1, Math.round(Number(file.ms) || 0)),
@@ -366,7 +366,7 @@ export const RecDataLive = (function () {
       });
     },
     send: function (aid: string, opts?: { transcript?: RecTranscript }) {
-      var t = opts && opts.transcript ? { lang: opts.transcript.lang, lines: opts.transcript.lines } : null;
+      const t = opts && opts.transcript ? { lang: opts.transcript.lang, lines: opts.transcript.lines } : null;
       return ask('rec-send', { assessment_id: aid, transcript: t, request_id: uuid() }).then(function () {
         return api.load(aid);
       });

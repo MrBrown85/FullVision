@@ -54,11 +54,11 @@ export type Ctx = {
   changed?: Record<string, true>;
 };
 
-export var StudentQuizView = (function () {
+export const StudentQuizView = (function () {
   'use strict';
 
-  var M = StudentQuizModel;
-  var BACK =
+  const M = StudentQuizModel;
+  const BACK =
     '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg>';
 
   function plural(n: number, one: string, many: string) {
@@ -66,14 +66,14 @@ export var StudentQuizView = (function () {
   }
 
   function when(iso: string) {
-    var t = iso ? new Date(iso) : null;
+    const t = iso ? new Date(iso) : null;
     return t && !isNaN(t.getTime())
       ? t.toLocaleString('en-CA', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
       : '';
   }
   /** @param day a YYYY-MM-DD date */
   function dayOf(day: string) {
-    var t = day ? new Date(day + 'T12:00:00') : null;
+    const t = day ? new Date(day + 'T12:00:00') : null;
     return t && !isNaN(t.getTime()) ? t.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' }) : '';
   }
   function clock(ms: number) {
@@ -85,7 +85,7 @@ export var StudentQuizView = (function () {
    **/
   function savedLine(s: Status | undefined, c: Ctx) {
     if (c.preview) return 'This is a preview. Nothing is saved or sent.';
-    var k = s ? s.kind : 'idle';
+    const k = s ? s.kind : 'idle';
     if (k === 'offline') return 'Saved on this phone. It will be sent when the phone is online.';
     if (k === 'saving') return 'Saving…';
     if (k === 'refused') return StudentQuizChanged.notSavedLine(s && s.notSaved, c.m);
@@ -120,8 +120,8 @@ export var StudentQuizView = (function () {
   }
 
   function cardHtml(q: QzQuestion, i: number, total: number, answers: QzAnswers, changed: Record<string, true>) {
-    var done = stateOf(q, answers);
-    var sub = q.kind === 'choice' && q.multiple ? ' · Pick all that apply' : '';
+    const done = stateOf(q, answers);
+    const sub = q.kind === 'choice' && q.multiple ? ' · Pick all that apply' : '';
     return (
       '<section class="sp-quiz-q' +
       (done ? '' : ' sp-quiz-todo') +
@@ -143,10 +143,10 @@ export var StudentQuizView = (function () {
   }
 
   function takeHtml(c: Ctx) {
-    var m = c.m!;
-    var answers = c.answers || {};
-    var n = M.counts(m, answers);
-    var one = n.total === 1;
+    const m = c.m!;
+    const answers = c.answers || {};
+    const n = M.counts(m, answers);
+    const one = n.total === 1;
     return (
       headHtml(c) +
       (one
@@ -188,17 +188,17 @@ export var StudentQuizView = (function () {
   function triesNote(m: QzModel) {
     if (m.tries === 1) return 'This quiz allows one try. After you submit, only your teacher can reopen it.';
     if (m.tries === 0) return 'You can retake this quiz after you submit.';
-    var left = m.triesLeft == null ? 0 : m.triesLeft;
+    const left = m.triesLeft == null ? 0 : m.triesLeft;
     return left > 0
       ? 'This quiz allows ' + m.tries + ' tries. After you submit, you have ' + plural(left, 'try', 'tries') + ' left.'
       : 'This is your last try. After you submit, only your teacher can reopen it.';
   }
 
   function checkHtml(c: Ctx) {
-    var m = c.m!;
-    var n = M.counts(m, c.answers || {});
-    var left = n.left;
-    var primary = left
+    const m = c.m!;
+    const n = M.counts(m, c.answers || {});
+    const left = n.left;
+    const primary = left
       ? '<button type="button" class="sp-quiz-btn sp-quiz-primary" data-act="quiz-back-to-questions">Return to Quiz</button>' +
         '<button type="button" class="sp-quiz-btn sp-quiz-quiet" data-act="quiz-send"' +
         (c.busy ? ' disabled' : '') +
@@ -255,7 +255,7 @@ export var StudentQuizView = (function () {
       '<section class="sp-quiz-card sp-quiz-mine"><h2 class="sp-quiz-h2">Your Answers</h2><ol class="sp-quiz-answers">' +
       m.questions
         .map(function (q) {
-          var said = M.describe(q, answers[q.id]);
+          const said = M.describe(q, answers[q.id]);
           return (
             '<li><span class="sp-quiz-ans-q">' +
             esc(q.prompt) +
@@ -272,9 +272,9 @@ export var StudentQuizView = (function () {
   }
 
   function sentHtml(c: Ctx) {
-    var m = c.m!;
-    var n = M.counts(m, c.answers || {});
-    var at = when(m.sentAt);
+    const m = c.m!;
+    const n = M.counts(m, c.answers || {});
+    const at = when(m.sentAt);
     return (
       headHtml(c) +
       '<div class="sp-quiz-body"><section class="sp-quiz-card"><h2 class="sp-quiz-h2" id="sp-quiz-sent" tabindex="-1">Submitted</h2>' +
@@ -319,9 +319,9 @@ export var StudentQuizView = (function () {
   }
 
   function closedHtml(c: Ctx) {
-    var m = c.m!;
-    var n = M.counts(m, c.answers || {});
-    var on = dayOf(m.closesOn);
+    const m = c.m!;
+    const n = M.counts(m, c.answers || {});
+    const on = dayOf(m.closesOn);
     return (
       headHtml(c) +
       '<div class="sp-quiz-body"><section class="sp-quiz-card"><h2 class="sp-quiz-h2" id="sp-quiz-closed">' +
@@ -345,7 +345,7 @@ export var StudentQuizView = (function () {
   }
 
   function resumeHtml(c: Ctx) {
-    var n = M.counts(c.m!, c.answers || {});
+    const n = M.counts(c.m!, c.answers || {});
     const go = StudentQuizChanged.resume(c.m!, c.changed, n.next);
     return (
       headHtml(c) +
@@ -374,7 +374,7 @@ export var StudentQuizView = (function () {
      the teacher's comment on an answer, the right answer, any other answer that
      counts and the "why" line only where the quiz shows them. "Grade
      Only" stops after the comment. */
-  var MARKS: Record<string, { word: string; mark: string; cls: string }> = {
+  const MARKS: Record<string, { word: string; mark: string; cls: string }> = {
     right: { word: 'Right', mark: '✓', cls: 'y' },
     partly: { word: 'Partly Right', mark: '½', cls: 'p' },
     wrong: { word: 'Not Right', mark: '✗', cls: 'n' },
@@ -384,24 +384,24 @@ export var StudentQuizView = (function () {
 
   /** The first question that is not right, or 0.*/
   function firstMissed(questions: QzReturnedQuestion[]) {
-    for (var i = 0; i < questions.length; i++) {
-      var r = questions[i].result;
+    for (let i = 0; i < questions.length; i++) {
+      const r = questions[i].result;
       if (r === 'wrong' || r === 'partly') return questions[i].number;
     }
     return 0;
   }
 
   function returnedAnswerHtml(q: QzReturnedQuestion) {
-    var k = q.result === 'level' ? StudentQuizLevel.mark(q) : q.result ? MARKS[q.result] : null;
-    var said = M.describe(q, q.yours);
-    var lines = '';
-    var mineWords = q.kind === 'choice' || q.kind === 'true_false' ? 'You chose: ' : 'Your answer: ';
+    const k = q.result === 'level' ? StudentQuizLevel.mark(q) : q.result ? MARKS[q.result] : null;
+    const said = M.describe(q, q.yours);
+    let lines = '';
+    const mineWords = q.kind === 'choice' || q.kind === 'true_false' ? 'You chose: ' : 'Your answer: ';
     lines += said
       ? '<p class="sp-quiz-ra-yours">' + esc(mineWords + said) + '</p>'
       : '<p class="sp-quiz-ra-yours">' + esc('This question was not answered.') + '</p>';
     lines += window.StudentQuizFix ? window.StudentQuizFix.item(q) : ''; // Corrections: Fix It, or the fix sent
     if (q.result !== 'right') {
-      var right = q.answer === undefined ? '' : M.describe(q, q.answer);
+      const right = q.answer === undefined ? '' : M.describe(q, q.answer);
       if (right) lines += '<p class="sp-quiz-ra-key">' + esc('Right Answer: ' + right) + '</p>';
       const also = (q.accepted || [])
         .map(function (a: unknown) {
@@ -438,8 +438,8 @@ export var StudentQuizView = (function () {
   }
 
   function returnedHtml(c: Ctx) {
-    var b = c.back!;
-    var missed = b.shows === 'grade' ? 0 : firstMissed(b.questions);
+    const b = c.back!;
+    const missed = b.shows === 'grade' ? 0 : firstMissed(b.questions);
     return (
       headHtml(c) +
       '<div class="sp-quiz-body sp-quiz-returned">' +
@@ -488,7 +488,7 @@ export var StudentQuizView = (function () {
 
   /** The screen: the quiz's own root, everything inside it.*/
   function html(c: Ctx) {
-    var inner;
+    let inner;
     if (c.mode === 'returned' && c.back) inner = returnedHtml(c);
     else if (c.mode === 'loading') inner = plainHtml(c, c.title, 'Loading Quiz…', false);
     else if (c.mode === 'failed') {
@@ -523,23 +523,23 @@ export var StudentQuizView = (function () {
    **/
   function refresh(root: ParentNode, c: Ctx) {
     if (!root || !c.m) return;
-    var answers = c.answers || {};
-    var n = M.counts(c.m!, answers);
-    var count = root.querySelector('#sp-quiz-count');
+    const answers = c.answers || {};
+    const n = M.counts(c.m!, answers);
+    const count = root.querySelector('#sp-quiz-count');
     if (count) count.textContent = countLine(n);
-    var bar = root.querySelector('#sp-quiz-bar-fill') as HTMLElement | null;
+    const bar = root.querySelector('#sp-quiz-bar-fill') as HTMLElement | null;
     if (bar) bar.style.width = barWidth(n) + '%';
-    var next = root.querySelector('#sp-quiz-next') as HTMLElement | null;
+    const next = root.querySelector('#sp-quiz-next') as HTMLElement | null;
     if (next) next.hidden = !n.left;
     c.m.questions.forEach(function (q) {
-      var card = root.querySelector('[data-qbox="' + String(q.id).replace(/["\\]/g, '') + '"]');
+      const card = root.querySelector('[data-qbox="' + String(q.id).replace(/["\\]/g, '') + '"]');
       if (!card) return;
-      var done = stateOf(q, answers);
+      const done = stateOf(q, answers);
       card.classList.toggle('sp-quiz-todo', !done);
-      var st = card.querySelector('.sp-quiz-st');
+      const st = card.querySelector('.sp-quiz-st');
       if (st) st.textContent = done ? 'Answered' : 'Not Answered';
     });
-    var saved = root.querySelector('#sp-quiz-saved');
+    const saved = root.querySelector('#sp-quiz-saved');
     if (saved) saved.textContent = savedLine(c.status, c);
   }
 
@@ -547,18 +547,18 @@ export var StudentQuizView = (function () {
    * Choice buttons on one question set to an answer.
    **/
   function setChoices(root: ParentNode, q: QzQuestion, v: unknown) {
-    var card = root.querySelector('[data-qbox="' + String(q.id).replace(/["\\]/g, '') + '"]');
+    const card = root.querySelector('[data-qbox="' + String(q.id).replace(/["\\]/g, '') + '"]');
     if (!card) return;
     Array.prototype.forEach.call(card.querySelectorAll('[data-act="quiz-pick"]'), function (b: Element) {
-      var id = b.getAttribute('data-value') || '';
-      var on =
+      const id = b.getAttribute('data-value') || '';
+      const on =
         q.kind === 'true_false' ? (id === 'true' ? v === true : v === false) : Array.isArray(v) && v.indexOf(id) >= 0;
       b.setAttribute('aria-checked', on ? 'true' : 'false');
       // One Tab stop for a set of radios, as student.js keeps it: the chosen one, or the first.
       if (!q.multiple) b.setAttribute('tabindex', on ? '0' : '-1');
     });
     if (!q.multiple && !Array.prototype.some.call(card.querySelectorAll('[role="radio"]'), isOn)) {
-      var first = card.querySelector('[role="radio"]');
+      const first = card.querySelector('[role="radio"]');
       if (first) first.setAttribute('tabindex', '0');
     }
   }
@@ -570,7 +570,7 @@ export var StudentQuizView = (function () {
    * The question a press or a box belongs to.
    **/
   function questionOf(m: QzModel | null | undefined, el: Element | null) {
-    var id = el && el.getAttribute ? el.getAttribute('data-q') : '';
+    const id = el && el.getAttribute ? el.getAttribute('data-q') : '';
     return (
       (m && id
         ? m.questions.filter(function (q) {
@@ -584,12 +584,12 @@ export var StudentQuizView = (function () {
    * A choice pressed: the question and the answer it makes, or null.
    **/
   function pressed(m: QzModel | null, answers: QzAnswers, el: Element): { q: QzQuestion; value: unknown } | null {
-    var q = questionOf(m, el);
-    var v = (el.getAttribute('data-value') || '').slice(0, 80);
+    const q = questionOf(m, el);
+    const v = (el.getAttribute('data-value') || '').slice(0, 80);
     if (!q || !v) return null;
     if (q.kind === 'true_false') return v === 'true' || v === 'false' ? { q: q, value: v === 'true' } : null;
     if (q.kind !== 'choice') return null;
-    var ok = (q.choices || []).some(c => c.id === v);
+    const ok = (q.choices || []).some(c => c.id === v);
     return ok ? { q: q, value: M.choiceNext(q, answers[q.id], v) } : null;
   }
 
@@ -597,8 +597,8 @@ export var StudentQuizView = (function () {
    * A box typed in: the question, the answer to keep (null clears), and a hint for a number that
    * is not one.*/
   function typed(m: QzModel | null, el: Element): { q: QzQuestion; value: unknown; hint: string } | null {
-    var q = questionOf(m, el);
-    var raw = (el as HTMLInputElement).value;
+    const q = questionOf(m, el);
+    const raw = (el as HTMLInputElement).value;
     if (!q) return null;
     if (q.kind === 'text' || q.kind === 'short') return { q: q, value: M.textValue(raw), hint: '' };
     if (q.kind === 'blanks')
@@ -606,7 +606,7 @@ export var StudentQuizView = (function () {
     if (q.kind === 'match') return { q: q, value: StudentQuizMatch.value(q as QzQuestion<QzMatchBody>, el), hint: '' };
     if (q.kind === 'number' && q.body) return StudentQuizNumber.typed(q, el);
     if (q.kind === 'number') {
-      var r = M.parseNumber(raw);
+      const r = M.parseNumber(raw);
       return r.ok ? { q: q, value: r.value, hint: '' } : { q: q, value: null, hint: 'Type a number, like 3.5.' };
     }
     return null;

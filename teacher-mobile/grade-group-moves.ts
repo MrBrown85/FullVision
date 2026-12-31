@@ -25,9 +25,9 @@ import { cellOf, firstNameOf, pieceAt, studentAt } from './grade-shared.ts';
 export const MGroupMoves = (function () {
   'use strict';
 
-  var W = window;
-  var R = W.MGroupRows;
-  var MC = W.MComponents;
+  const W = window;
+  const R = W.MGroupRows;
+  const MC = W.MComponents;
 
   function _redraw(cid: string, aid: string) {
     W.MGrade.refreshSwiper(cid, aid);
@@ -48,10 +48,10 @@ export const MGroupMoves = (function () {
   /* What Back to Group Grade replaces: the whole grade; on a split piece only the group's rows (and the Overall
      Comment, which is the group's), named. */
   function _replaced(cid: string, a: Assessment, st: Student, who: string) {
-    var split = R.split(cid, a.id);
-    var name = firstNameOf(st);
-    var known = split && !split.isUnknown ? split : null;
-    var theirs = known ? a.rows.filter(({ id }) => !R.isTheirs(known!, st.id, id)) : a.rows;
+    const split = R.split(cid, a.id);
+    const name = firstNameOf(st);
+    const known = split && !split.isUnknown ? split : null;
+    const theirs = known ? a.rows.filter(({ id }) => !R.isTheirs(known!, st.id, id)) : a.rows;
     if (theirs.length === a.rows.length)
       return name + '’s own levels, comments and Overall Comment will be replaced by ' + who + '’s.';
     return theirs.length
@@ -70,9 +70,9 @@ export const MGroupMoves = (function () {
   // Back to Group Grade asks first: it replaces the member's own grade.
   // html-safe: the sentence goes through _esc; ids are ours; labels are fixed words
   function confirmBackToGroup(cid: string, aid: string, sid: string) {
-    var a = pieceAt(cid, aid);
-    var st = studentAt(cid, sid);
-    var group = a && st && readGroupOf(toClassId(cid), st.id, a.id);
+    const a = pieceAt(cid, aid);
+    const st = studentAt(cid, sid);
+    const group = a && st && readGroupOf(toClassId(cid), st.id, a.id);
     if (!a || !st || !group) return;
     // Nobody to copy from: nothing is replaced, so nothing to ask.
     if (!readGroupSource(toClassId(cid), st.id, a.id)) return backToGroup(cid, aid, sid);
@@ -106,14 +106,14 @@ export const MGroupMoves = (function () {
      desktop's words, G3). */
   // html-safe: names go through _esc; ids are ours; labels are fixed words
   function openRow(btn: Element) {
-    var ctx = W.MGrade.moreContext();
-    var aid = btn.getAttribute('data-aid') || '';
-    var row = btn.getAttribute('data-row') || '';
-    var sid = btn.getAttribute('data-sid') || '';
+    const ctx = W.MGrade.moreContext();
+    const aid = btn.getAttribute('data-aid') || '';
+    const row = btn.getAttribute('data-row') || '';
+    const sid = btn.getAttribute('data-sid') || '';
     if (!ctx || ctx.a.id !== aid || !ctx.unit.view) return;
-    var cid = ctx.cid;
-    var ids = ' data-aid="' + aid + '" data-row="' + row + '"';
-    var item = function (action: string, m: string, label: string) {
+    const cid = ctx.cid;
+    const ids = ' data-aid="' + aid + '" data-row="' + row + '"';
+    const item = function (action: string, m: string, label: string) {
       return (
         '<button type="button" class="m-more-btn" data-action="' +
         action +
@@ -126,13 +126,13 @@ export const MGroupMoves = (function () {
         '</button>'
       );
     };
-    var name = R.rowName(cid, ctx.a, row);
-    var html = '<div class="m-group-sheet-title">' + R._esc(name) + '</div>';
+    const name = R.rowName(cid, ctx.a, row);
+    let html = '<div class="m-group-sheet-title">' + R._esc(name) + '</div>';
     if (sid) html += item('m-gr-back', sid, 'Back to Group Grade on ' + name);
     else
       ctx.unit.view.linked.forEach(function (m) {
-        var st = studentAt(cid, m);
-        var split = R.split(cid, aid);
+        const st = studentAt(cid, m);
+        const split = R.split(cid, aid);
         if (st && !(split && R.isApart(split, m, toRowId(row))))
           html += item('m-gr-apart', m, 'Grade ' + st.name + ' Separately on ' + name);
       });
@@ -150,23 +150,23 @@ export const MGroupMoves = (function () {
      piece and what moves (features/grader/model/rowBack.ts). */
   function back(cid: string, aid: string, sid: string, row: string) {
     MC.dismissSheet();
-    var a = pieceAt(cid, aid);
-    var st = studentAt(cid, sid);
+    const a = pieceAt(cid, aid);
+    const st = studentAt(cid, sid);
     if (!a || !st) return;
-    var asks = rowBackQuestion(cellOf(cid, sid, aid), toRowId(row), a.title);
-    var go = () => _back(cid, aid, st as Student, row);
+    const asks = rowBackQuestion(cellOf(cid, sid, aid), toRowId(row), a.title);
+    const go = () => _back(cid, aid, st as Student, row);
     if (!asks) return go();
-    var { title, message, yes } = asks;
-    var opener = document.querySelector('#m-swiper .m-gr-more[data-row="' + row + '"][data-sid="' + sid + '"]');
+    const { title, message, yes } = asks;
+    const opener = document.querySelector('#m-swiper .m-gr-more[data-row="' + row + '"][data-sid="' + sid + '"]');
     // After the sheet that offered it has gone, so the question is not shut with it.
     setTimeout(function () {
       MC.confirmSheet(title, message, yes, go, opener as HTMLElement | null);
     }, 240);
   }
   function _back(cid: string, aid: string, st: Student, row: string) {
-    var cell = cellOf(cid, st.id, aid);
+    const cell = cellOf(cid, st.id, aid);
     if (!backToGroupOnRow(cell, toRowId(row))) return _refused(cid, aid);
-    var change = lastChange(cell.classId);
+    const change = lastChange(cell.classId);
     MC.haptic();
     _redraw(cid, aid);
     MC.showToast(st.name + ' Back to Group Grade on ' + R.rowName(cid, { id: aid }, row), {
@@ -181,14 +181,14 @@ export const MGroupMoves = (function () {
   }
 
   document.addEventListener('click', function (e) {
-    var hit = e.target instanceof Element ? e.target.closest('[data-action]') : null;
+    const hit = e.target instanceof Element ? e.target.closest('[data-action]') : null;
     if (!hit) return;
-    var target: Element = hit;
-    var action = target.getAttribute('data-action');
-    var at = function (k: string) {
+    const target: Element = hit;
+    const action = target.getAttribute('data-action');
+    const at = function (k: string) {
       return target.getAttribute('data-' + k) || '';
     };
-    var ctx = action && action.indexOf('m-gr-') === 0 ? W.MGrade.moreContext() : null;
+    const ctx = action && action.indexOf('m-gr-') === 0 ? W.MGrade.moreContext() : null;
     if (action === 'm-gr-row') return openRow(target);
     if (!ctx) return;
     if (action === 'm-gr-apart') return apart(ctx.cid, at('aid'), at('sid'), at('row'));

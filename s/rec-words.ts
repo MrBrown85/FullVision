@@ -4,7 +4,7 @@
    message line; nothing here is a toast. */
 export const RecWords = (function () {
   'use strict';
-  var WORDS: Record<string, string> = {
+  const WORDS: Record<string, string> = {
     locked: 'This recording is already handed in. Withdraw it to change it.',
     grading_started: 'Grading has started, so this recording cannot be changed now.',
     closed: 'This assignment is closed, so the recording cannot be changed or handed in now.',
@@ -32,7 +32,7 @@ export const RecWords = (function () {
   /** The sentence for a refusal; `fallback` (else the network one) for a lost connection or anything unknown.
    */
   function say(err: { code?: string; message?: string } | null | undefined, fallback?: string) {
-    var code = String((err && (err.code || err.message)) || '');
+    const code = String((err && (err.code || err.message)) || '');
     return (code !== 'network' && WORDS[code]) || fallback || WORDS.network;
   }
 

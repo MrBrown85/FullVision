@@ -53,14 +53,14 @@ export const StudentBulletinsDemo = (function () {
   /* ── Demo Mode: answered on this device ────────────────────── */
 
   function isoAt(daysBack: number, hour: number, minute: number) {
-    let d = new Date();
+    const d = new Date();
     d.setDate(d.getDate() - daysBack);
     d.setHours(hour, minute, 0, 0);
     // Never in the future: a sample "today at 10:15" read at 8 a.m. is five minutes ago.
     return new Date(Math.min(d.getTime(), Date.now() - 5 * 60000)).toISOString();
   }
   function isoDay(ahead: number) {
-    let d = new Date();
+    const d = new Date();
     d.setDate(d.getDate() + ahead);
     return (
       d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
@@ -151,7 +151,7 @@ export const StudentBulletinsDemo = (function () {
       kept = null;
     }
     return (kept && kept.length ? kept : demoSamples()).map(function (b) {
-      let out = Object.assign({}, b);
+      const out = Object.assign({}, b);
       if (has(demoMemory.seen, b.id)) out.seen_at = demoMemory.seen[b.id];
       if (has(demoMemory.reactions, b.id)) out.reaction = demoMemory.reactions[b.id];
       return out;
@@ -168,7 +168,7 @@ export const StudentBulletinsDemo = (function () {
   }
   function demoAnswer(route: string, body: StudentRouteBody, student: string): SBulletinAnswer {
     if (route === 'bulletins') {
-      let unseen = function (who: string) {
+      const unseen = function (who: string) {
         return demoList(who).filter(function (b) {
           return !b.seen_at;
         }).length;

@@ -11,8 +11,8 @@
    check on his phone). */
 (function () {
   'use strict';
-  var TYPED = /^(INPUT|TEXTAREA|SELECT)$/;
-  var SETTLE_MS = 120;
+  const TYPED = /^(INPUT|TEXTAREA|SELECT)$/;
+  const SETTLE_MS = 120;
 
   function typing(el: (Element & { isContentEditable?: boolean }) | null | undefined) {
     return !!el && (TYPED.test(el.tagName || '') || el.isContentEditable === true);
@@ -21,8 +21,8 @@
   function settle() {
     // Focus went to another field: the keyboard is still up.
     if (typing(document.activeElement)) return;
-    var x = window.scrollX || window.pageXOffset || 0;
-    var y = window.scrollY || window.pageYOffset || 0;
+    const x = window.scrollX || window.pageXOffset || 0;
+    const y = window.scrollY || window.pageYOffset || 0;
     window.scrollTo(x, y > 0 ? y - 1 : y + 1);
     window.scrollTo(x, y);
   }

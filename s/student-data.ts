@@ -42,11 +42,11 @@ export type StudentDataPage = {
 };
 
 import { BULLETIN_REACTIONS, reactionIds } from '../shared/bulletin-reactions.ts';
-export var StudentData = (function () {
+export const StudentData = (function () {
   'use strict';
 
-  var G = (typeof window !== 'undefined' ? window : globalThis) as Window & typeof globalThis;
-  var page: StudentDataPage | null = null;
+  const G = (typeof window !== 'undefined' ? window : globalThis) as Window & typeof globalThis;
+  let page: StudentDataPage | null = null;
 
   function str(v: unknown) {
     return v == null ? '' : String(v);
@@ -75,7 +75,7 @@ export var StudentData = (function () {
 
   function num(v: unknown) {
     if (v == null || v === '') return null;
-    var n = Number(v);
+    const n = Number(v);
     return isFinite(n) ? n : null;
   }
 
@@ -83,7 +83,7 @@ export var StudentData = (function () {
      writes to the microsecond; a browser is only sure to read three decimal
      places, so the rest are dropped first. */
   function when(v: unknown) {
-    var t = v ? Date.parse(String(v).replace(/(\.\d{3})\d+/, '$1')) : NaN;
+    const t = v ? Date.parse(String(v).replace(/(\.\d{3})\d+/, '$1')) : NaN;
     return isFinite(t) ? t : null;
   }
 
@@ -107,16 +107,16 @@ export var StudentData = (function () {
     return JSON.stringify(v === undefined ? null : v);
   }
 
-  var STATUSES = { NS: 'NS', EXC: 'EXC', LATE: 'LATE' };
-  var MODES = { points: 'points', complete: 'complete' };
-  var SYSTEMS = { letter: 'letter', both: 'both' };
+  const STATUSES = { NS: 'NS', EXC: 'EXC', LATE: 'LATE' };
+  const MODES = { points: 'points', complete: 'complete' };
+  const SYSTEMS = { letter: 'letter', both: 'both' };
 
   /* A criterion's own point values per level, where they differ from the
      level itself (rubric_criterion.level_N_value). */
   function levelValues(row: SdSrvCriterion) {
-    var out: Record<number, number> = {};
+    const out: Record<number, number> = {};
     [1, 2, 3, 4].forEach(function (l) {
-      var v = num(row['level_' + l + '_value']);
+      const v = num(row['level_' + l + '_value']);
       if (v != null && v !== l) out[l] = v;
     });
     return out;
@@ -142,10 +142,10 @@ export var StudentData = (function () {
   }
 
   function tagsFrom(byId: Record<string, SdSrvTag> | null | undefined) {
-    var out: Record<string, { label: string; code: string; iCan: string[] }> = {};
+    const out: Record<string, { label: string; code: string; iCan: string[] }> = {};
     if (!byId || typeof byId !== 'object' || Array.isArray(byId)) return out;
     Object.keys(byId).forEach(function (id) {
-      var t = byId[id];
+      const t = byId[id];
       if (!t || typeof t !== 'object') return;
       out[id] = { label: str(t.label), code: str(t.code), iCan: textList(t.i_can) };
     });
@@ -204,15 +204,15 @@ export var StudentData = (function () {
     return v && typeof v === 'object' && !Array.isArray(v) ? (v as T) : null;
   }
   function order(v: unknown, i: number) {
-    var n = num(v);
+    const n = num(v);
     return n == null ? i : n;
   }
   function byOrder(x: { sortOrder: number }, y: { sortOrder: number }) {
     return x.sortOrder - y.sortOrder;
   }
   function learningFrom(l: SdSrvLearning): StudentDataLearning {
-    var c = obj<SdSrvLCourse>(l.course) || {};
-    var config: SdConfig = { show_my_learning: true };
+    const c = obj<SdSrvLCourse>(l.course) || {};
+    const config: SdConfig = { show_my_learning: true };
     config.calcMethod = text(c.calc_method) || 'mostRecent';
     if (num(c.decay_weight) != null) config.decayWeight = num(c.decay_weight);
     if ((num(c.recent_score_limit) as number) >= 1) config.recentScoreLimit = num(c.recent_score_limit);
@@ -223,7 +223,7 @@ export var StudentData = (function () {
     if (Array.isArray(c.reporting_terms)) config.reportingTerms = c.reporting_terms;
     if (c.folders_count_as_one === false) config.foldersCountAsOne = false;
     if (c.courses_count_equally === true) config.coursesCountEqually = true;
-    var groups = (Array.isArray(l.competency_groups) ? l.competency_groups : [])
+    const groups = (Array.isArray(l.competency_groups) ? l.competency_groups : [])
       .filter(function (g) {
         return g && g.id;
       })
@@ -238,15 +238,15 @@ export var StudentData = (function () {
         };
       })
       .sort(byOrder);
-    var subjects: SdSubject[] = [];
-    var sections: SdSection[] = [];
+    const subjects: SdSubject[] = [];
+    const sections: SdSection[] = [];
     (Array.isArray(l.subjects) ? l.subjects : []).forEach(function (subject, si) {
       if (!subject || !subject.id) return;
       subjects.push({ id: str(subject.id), name: str(subject.name), sortOrder: order(subject.display_order, si) });
       (Array.isArray(subject.sections) ? subject.sections : []).forEach(function (sec: SdSrvSection, i: number) {
         if (!sec || !sec.id) return;
-        var name = str(sec.name) || 'Standard';
-        var tags = (Array.isArray(sec.tags) ? sec.tags : [])
+        const name = str(sec.name) || 'Standard';
+        const tags = (Array.isArray(sec.tags) ? sec.tags : [])
           .filter(function (t) {
             return t && t.id;
           })
@@ -264,7 +264,7 @@ export var StudentData = (function () {
             };
           })
           .sort(byOrder);
-        var folder = sec.competency_group_id ? str(sec.competency_group_id) : null;
+        const folder = sec.competency_group_id ? str(sec.competency_group_id) : null;
         sections.push({
           id: str(sec.id),
           subject: str(subject.id),
@@ -279,7 +279,7 @@ export var StudentData = (function () {
       });
     });
     subjects.sort(byOrder);
-    var categories = (Array.isArray(l.categories) ? l.categories : [])
+    const categories = (Array.isArray(l.categories) ? l.categories : [])
       .filter(function (k) {
         return k && k.id;
       })
@@ -293,16 +293,16 @@ export var StudentData = (function () {
         };
       });
     // This student's own hand-set levels, by section (no reason is sent), and the class's Next Step sentences.
-    var overrides: Record<string, { level: number | null; date: string }> = {};
-    var so = obj(l.section_overrides) || {};
+    const overrides: Record<string, { level: number | null; date: string }> = {};
+    const so = obj(l.section_overrides) || {};
     Object.keys(so).forEach(function (id) {
-      var o = obj(so[id]);
+      const o = obj(so[id]);
       if (o && (num(o.level) as number) > 0) overrides[id] = { level: num(o.level), date: text(o.date) };
     });
-    var steps: Record<string, { Emerging: string; Developing: string; Proficient: string; sensitive: boolean }> = {};
-    var ns = obj(l.next_steps) || {};
+    const steps: Record<string, { Emerging: string; Developing: string; Proficient: string; sensitive: boolean }> = {};
+    const ns = obj(l.next_steps) || {};
     Object.keys(ns).forEach(function (id) {
-      var x = obj(ns[id]);
+      const x = obj(ns[id]);
       if (!x) return;
       steps[id] = {
         Emerging: text(x.Emerging),
@@ -312,8 +312,8 @@ export var StudentData = (function () {
       };
     });
     // The competencies each rubric scores as a whole (rubric id → tag ids), and the class's grade level (2026111201).
-    var rubricTags: Record<string, string[]> = {};
-    var rt = obj(l.rubric_tags) || {};
+    const rubricTags: Record<string, string[]> = {};
+    const rt = obj(l.rubric_tags) || {};
     Object.keys(rt).forEach(function (id) {
       if (Array.isArray(rt[id])) rubricTags[id] = rt[id].map(str).filter(Boolean);
     });
@@ -348,7 +348,7 @@ export var StudentData = (function () {
           return { id: str(id), value: num(byId[id].value), modifier: num(byId[id].modifier) || 0 };
         });
     }
-    var grade: SdGrade = {
+    const grade: SdGrade = {
       value: num(copy.value),
       // A points score's own total (score.out_of): 8 / 9, never 8 / 10.
       outOf: (num(copy.out_of) || 0) > 0 ? num(copy.out_of) : null,
@@ -364,14 +364,14 @@ export var StudentData = (function () {
      nothing else on the student page reads the reply. */
   function fromServer(res: SdSrvReply | null | undefined): StudentDataPage {
     res = res || {};
-    var course = res.course || {};
-    var student = res.student || {};
-    var rubrics = (res.rubrics || [])
+    const course = res.course || {};
+    const student = res.student || {};
+    const rubrics = (res.rubrics || [])
       .filter(function (r) {
         return r && r.id;
       })
       .map(rubricFrom);
-    var learning =
+    const learning =
       res.show_my_learning === true && obj(res.learning) ? learningFrom(res.learning as SdSrvLearning) : null;
     // A rubric that scores competencies as a whole names them, as the teacher's rubrics do (tagIds).
     if (learning) {
@@ -380,12 +380,12 @@ export var StudentData = (function () {
           r.tagIds = (learning as StudentDataLearning).rubricTags[r.id].slice();
       });
     }
-    var assessments: SdPiece[] = [];
-    var grades: Record<string, SdGrade> = {};
+    const assessments: SdPiece[] = [];
+    const grades: Record<string, SdGrade> = {};
     (res.assessments || []).forEach(function (row) {
       // A DIBELS benchmark is a reading record, not work a student gets back.
       if (!row || !row.id || row.score_mode === 'dibels') return;
-      var a = assessmentFrom(row);
+      const a = assessmentFrom(row);
       assessments.push(a);
       // Returned grades only. A grade with no return date is not kept.
       // Missing wins at once: one sent under it by mistake is not kept. Excused
@@ -393,9 +393,9 @@ export var StudentData = (function () {
       // (docs/decisions/2026-12-16-student-sees-excused-score.md).
       if (!a.returnedAt || a.status === 'NS' || !row.grade || typeof row.grade !== 'object') return;
       grades[a.id] = gradeFrom(row.grade);
-      var returned = when(row.returned_at);
-      var changed = when(row.updated_at);
-      var seen = when(row.seen_at);
+      const returned = when(row.returned_at);
+      const changed = when(row.updated_at);
+      const seen = when(row.seen_at);
       // Updated: the grade was changed and returned again since the student
       // last opened the piece, and it is not the grade they had before.
       a.updated = changed != null && !(seen != null && seen >= changed) && canon(row.previous) !== canon(row.grade);
@@ -429,7 +429,7 @@ export var StudentData = (function () {
           return c && str(c.enrollment_id);
         })
         .map(function (c) {
-          var k = c.course || {};
+          const k = c.course || {};
           // toDo: how many pieces wait in that class, null when the server does not say.
           return { enrollmentId: str(c.enrollment_id), name: str(k.name), block: str(k.block), toDo: count(c.to_do) };
         }),
@@ -459,33 +459,33 @@ export var StudentData = (function () {
      (the lowest skill with 2 or more returned pieces, not among the
      strongest, never a sensitive set's), copied from shared/comment-bank/strengths.ts
      (strongestOf, nextStepOf, with its constants): change both together. */
-  var STRONGEST_PIECES = 3;
-  var NEXT_STEP_PIECES = 2;
-  var STRONGEST_GAP = 0.5;
+  const STRONGEST_PIECES = 3;
+  const NEXT_STEP_PIECES = 2;
+  const STRONGEST_GAP = 0.5;
   function atLeast(change: number | null, step: number) {
     return change != null && Math.round(change * 1000) >= Math.round(step * 1000);
   }
   function strongestOf(comps: SdComp[] | null | undefined) {
-    var xs = (comps || [])
+    const xs = (comps || [])
       .filter(function (c) {
         return c.level > 0;
       })
       .sort(function (a, b) {
         return b.level - a.level;
       });
-    for (var k = 1; k <= 2 && xs.length > k; k++) {
-      var top = xs.slice(0, k);
-      var enough = top.every(function (c) {
+    for (let k = 1; k <= 2 && xs.length > k; k++) {
+      const top = xs.slice(0, k);
+      const enough = top.every(function (c) {
         return (c.scores || []).length >= STRONGEST_PIECES;
       });
       if (enough && atLeast(top[k - 1].level - xs[k].level, STRONGEST_GAP)) return top;
     }
     return [];
   }
-  var CARD_BANK = {
+  const CARD_BANK = {
     bankEntry: function (bankId: string) {
-      var l = L();
-      var e = l && l.nextSteps ? l.nextSteps[bankId] : null;
+      const l = L();
+      const e = l && l.nextSteps ? l.nextSteps[bankId] : null;
       return e
         ? {
             key: 'bank.' + bankId,
@@ -495,12 +495,12 @@ export var StudentData = (function () {
         : null;
     },
     nextStepOf: function (comps: SdComp[] | null | undefined) {
-      var strong = strongestOf(comps);
-      var low: { level: number } | null = null;
+      const strong = strongestOf(comps);
+      let low: { level: number } | null = null;
       (comps || []).forEach(function (c) {
         if (!(c.level > 0) || (c.scores || []).length < NEXT_STEP_PIECES || strong.indexOf(c) >= 0) return;
-        var l = L();
-        var e = c.bankId && l && l.nextSteps ? l.nextSteps[c.bankId] : null;
+        const l = L();
+        const e = c.bankId && l && l.nextSteps ? l.nextSteps[c.bankId] : null;
         if (e && e.sensitive) return;
         if (!low || c.level < low.level) low = c;
       });
@@ -508,19 +508,19 @@ export var StudentData = (function () {
     },
   };
 
-  var LEARNING_READERS = {
+  const LEARNING_READERS = {
     CommentBank: CARD_BANK,
     getSubjects: function (cid: string) {
-      var l = page && page.course.id === cid ? page.learning : null;
+      const l = page && page.course.id === cid ? page.learning : null;
       return l ? l.subjects : [];
     },
     getGroupedSections: function (cid: string) {
-      var byId: Record<string, { group: SdGroup; sections: SdSection[] }> = {};
-      var l = page && page.course.id === cid ? page.learning : null;
-      var groups = (l ? l.groups : []).map(function (g) {
+      const byId: Record<string, { group: SdGroup; sections: SdSection[] }> = {};
+      const l = page && page.course.id === cid ? page.learning : null;
+      const groups = (l ? l.groups : []).map(function (g) {
         return (byId[g.id] = { group: g, sections: [] });
       });
-      var ungrouped: SdSection[] = [];
+      const ungrouped: SdSection[] = [];
       (l ? l.sections : []).forEach(function (sec) {
         if (sec.groupId && byId[sec.groupId]) byId[sec.groupId].sections.push(sec);
         else ungrouped.push(sec);
@@ -528,16 +528,16 @@ export var StudentData = (function () {
       return { groups: groups, ungrouped: ungrouped };
     },
     getCategories: function (cid: string) {
-      var l = page && page.course.id === cid ? page.learning : null;
+      const l = page && page.course.id === cid ? page.learning : null;
       return l ? l.categories : [];
     },
     // Today in the class's time zone (America/Vancouver unless the class says otherwise), YYYY-MM-DD.
     courseToday: function (cid: string) {
-      var l = page && page.course.id === cid ? page.learning : null;
-      var tz = (l && l.timezone) || 'America/Vancouver';
-      var at = new Date();
+      const l = page && page.course.id === cid ? page.learning : null;
+      const tz = (l && l.timezone) || 'America/Vancouver';
+      const at = new Date();
       try {
-        var parts = new Intl.DateTimeFormat('en-CA', {
+        const parts = new Intl.DateTimeFormat('en-CA', {
           timeZone: tz,
           year: 'numeric',
           month: '2-digit',
@@ -575,10 +575,10 @@ export var StudentData = (function () {
      as closed. { grade: 'class'|'show'|'hide', paused }. */
   function demoOwnOptions(store: SdStore | null | undefined) {
     try {
-      var all = JSON.parse((store && store.getItem('gb-student-page-options-sci8')) || 'null');
-      var own = all && typeof all === 'object' ? all.st1 : null;
+      const all = JSON.parse((store && store.getItem('gb-student-page-options-sci8')) || 'null');
+      const own = all && typeof all === 'object' ? all.st1 : null;
       if (!own || typeof own !== 'object') return { grade: 'class', paused: false };
-      var g = own.show_overall_grade;
+      const g = own.show_overall_grade;
       return { grade: g === 'show' || g === 'hide' ? g : 'class', paused: !!own.paused_at };
     } catch (e) {
       return { grade: 'class', paused: false };
@@ -587,7 +587,7 @@ export var StudentData = (function () {
 
   // Demo Mode: whether the sample page shows the overall grade (`classOn`, the class's switch), Cece's own first.
   function demoShowsGrade(classOn: unknown, otherClass: unknown, store: SdStore | null | undefined) {
-    var g = otherClass ? 'class' : demoOwnOptions(store).grade;
+    const g = otherClass ? 'class' : demoOwnOptions(store).grade;
     return g === 'show' ? true : g === 'hide' ? false : !!classOn;
   }
 
@@ -599,22 +599,22 @@ export var StudentData = (function () {
      each was posted, parsed. null when the device holds none (s/bulletins.js
      then shows the board's samples). */
   function demoBulletins(store: SdStore | null | undefined) {
-    var kept: SdKept | null;
+    let kept: SdKept | null;
     try {
       kept = JSON.parse((store && store.getItem('gb-bulletins-sci8')) || 'null');
     } catch (e) {
       return null;
     }
     if (!kept || typeof kept !== 'object' || !Array.isArray(kept.bulletins)) return null;
-    var seen = kept.seen && typeof kept.seen === 'object' ? kept.seen : {};
-    var reactions = kept.reactions && typeof kept.reactions === 'object' ? kept.reactions : {};
-    var now = new Date();
-    var today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-    var dayOf = function (ymd: unknown) {
-      var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(ymd || ''));
+    const seen = kept.seen && typeof kept.seen === 'object' ? kept.seen : {};
+    const reactions = kept.reactions && typeof kept.reactions === 'object' ? kept.reactions : {};
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const dayOf = function (ymd: unknown) {
+      const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(ymd || ''));
       return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).getTime() : null;
     };
-    var has = function (list: unknown) {
+    const has = function (list: unknown) {
       return Array.isArray(list) && list.indexOf('st1') >= 0;
     };
     return kept.bulletins
@@ -622,7 +622,7 @@ export var StudentData = (function () {
         return b && b.id && b.posted_at && !isNaN(Date.parse(b.posted_at));
       })
       .map(function (b) {
-        var until = dayOf(b.pinned_until);
+        const until = dayOf(b.pinned_until);
         const given = reactionIds(reactions[b.id]);
         return {
           id: String(b.id),

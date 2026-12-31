@@ -30,7 +30,7 @@ const MC = window.MComponents;
 // { state, act }: the line that says where the grade stands, and the buttons.
 // html-safe: fixed labels; the name and the date go through MC.esc
 export function _returnBarParts(cid: string, a: Assessment, unit: PhoneGradeUnit, last: boolean) {
-  var parts = _returnBarOwn(cid, a, unit, last);
+  const parts = _returnBarOwn(cid, a, unit, last);
   // For Revision or Take Back, then the blue button.
   return { state: parts.state, act: (parts.lead || '') + parts.act };
 }
@@ -43,15 +43,15 @@ function _nextStudentBtn(last: boolean) {
   );
 }
 function _returnBarOwn(cid: string, a: Assessment, unit: PhoneGradeUnit, last: boolean): PhoneBarParts {
-  var none = { state: '', act: '' };
+  const none = { state: '', act: '' };
   if (!unit) return none;
   // A return held for Undo already reads as returned.
   if (MGradeLook.held(cid, a.id, unit.st.id))
     return { state: '<span class="m-returned-mark">Returned</span>', act: '' };
   // What the bar says is worked out once for both layouts (S11-T1),
   // revisions with it (S11-F1, the board "Phone: Return for Revision").
-  var where = readReturnState(toClassId(cid), unit.st.id, a.id);
-  var base = !_holdsGrades(cid)
+  const where = readReturnState(toClassId(cid), unit.st.id, a.id);
+  const base = !_holdsGrades(cid)
     ? { state: '', act: _nextStudentBtn(last) }
     : where
       ? _returnBarArea(cid, a, unit, last, where)
@@ -60,7 +60,7 @@ function _returnBarOwn(cid: string, a: Assessment, unit: PhoneGradeUnit, last: b
 }
 // html-safe: fixed labels; the name and the date go through MC.esc
 function _returnBarArea(cid: string, a: Assessment, unit: PhoneGradeUnit, last: boolean, where: ReturnState) {
-  var label = last ? 'Return and Finish' : 'Return and Next';
+  const label = last ? 'Return and Finish' : 'Return and Next';
   // Out for revision: no Return until the revision is in.
   if (where.stands === 'revising') return { state: '', act: '' };
   if (where.stands === 'empty' || where.stands === 'revised') {
@@ -79,10 +79,10 @@ function _returnBarArea(cid: string, a: Assessment, unit: PhoneGradeUnit, last: 
       act: phoneTakeBackHtml(cid, a, unit),
     };
   }
-  var still = '';
+  let still = '';
   if (where.isGiven) {
-    var who = unit.view ? unit.label : firstNameOf(unit.st);
-    var when = where.day ? ' ' + where.day : '';
+    const who = unit.view ? unit.label : firstNameOf(unit.st);
+    const when = where.day ? ' ' + where.day : '';
     still =
       '<span class="m-grade-return-still">' +
       MC.esc(who + ' still sees the grade you returned' + when + '.') +
@@ -95,12 +95,12 @@ function _returnBarArea(cid: string, a: Assessment, unit: PhoneGradeUnit, last: 
 }
 // The card on screen's parts.
 function _returnBarNow(cid: string, a: Assessment) {
-  var units = _drawnUnits(cid, a);
+  const units = _drawnUnits(cid, a);
   return _returnBarParts(cid, a, units[Grading._currentIdx], _lastCard(units, Grading._currentIdx));
 }
 // html-safe: built by _returnBarParts
 export function _returnBarHtml(cid: string, a: Assessment, units: PhoneGradeUnit[], idx: number) {
-  var parts = _returnBarParts(cid, a, units[idx], _lastCard(units, idx));
+  const parts = _returnBarParts(cid, a, units[idx], _lastCard(units, idx));
   return (
     '<div class="m-grade-return' +
     (parts.state || parts.act ? '' : ' is-empty') +
@@ -122,19 +122,19 @@ export function _returnBarHtml(cid: string, a: Assessment, units: PhoneGradeUnit
        going to and stays on it. */
 export function _syncReturnBar(scrolled?: boolean) {
   MGroupRows.paint(); // each member's grade on a group's split card
-  var cid = Grading._swiperCid as string;
-  var a = pieceAt(cid, Grading._swiperAid);
+  const cid = Grading._swiperCid as string;
+  const a = pieceAt(cid, Grading._swiperAid);
   if (!a) return;
   if (scrolled && Grading._returnSliding) return;
-  var bar = document.getElementById('m-grade-return') as
+  const bar = document.getElementById('m-grade-return') as
     (HTMLElement & { _fvShown?: { state?: unknown; act?: unknown } }) | null;
   if (!bar) return;
-  var parts = _returnBarNow(cid, a);
-  var shown = bar._fvShown || {};
+  const parts = _returnBarNow(cid, a);
+  const shown = bar._fvShown || {};
   if (shown.state === parts.state && shown.act === parts.act) return;
   bar._fvShown = parts;
-  var state = document.getElementById('m-grade-return-state') as HTMLElement;
-  var act = document.getElementById('m-grade-return-act') as HTMLElement;
+  const state = document.getElementById('m-grade-return-state') as HTMLElement;
+  const act = document.getElementById('m-grade-return-act') as HTMLElement;
   // Each part is drawn again only when it changes: the line is read out
   // when it does, and a button swapped out under a finger loses its tap.
   if (shown.state !== parts.state) {
@@ -142,11 +142,11 @@ export function _syncReturnBar(scrolled?: boolean) {
     state.innerHTML = parts.state;
   }
   if (shown.act !== parts.act) {
-    var held = !!document.activeElement && act.contains(document.activeElement);
+    const held = !!document.activeElement && act.contains(document.activeElement);
     // html-safe: built by _returnBarParts
     act.innerHTML = parts.act;
     // Never to Take Back: an Enter meant for Return and Next must not take a grade back.
-    var to = act.querySelector('button:not([disabled]):not([data-m-take-back])') || bar;
+    const to = act.querySelector('button:not([disabled]):not([data-m-take-back])') || bar;
     if (held) (to as HTMLElement).focus({ preventScroll: true });
   }
   bar.classList.toggle('is-empty', !parts.state && !parts.act);
@@ -156,9 +156,9 @@ export function _syncReturnBar(scrolled?: boolean) {
 /* A grading screen just drawn (renderSwiper) shows its first card's bar:
        the bar is told so, and is not drawn a second time. */
 export function _noteReturnBar(cid: string, aid: string) {
-  var a = pieceAt(cid, aid);
+  const a = pieceAt(cid, aid);
   if (!a) return;
-  var bar = document.getElementById('m-grade-return') as
+  const bar = document.getElementById('m-grade-return') as
     (HTMLElement & { _fvShown?: { state?: unknown; act?: unknown } }) | null;
   if (bar) bar._fvShown = _returnBarNow(cid, a);
 }

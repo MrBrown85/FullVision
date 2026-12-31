@@ -23,13 +23,13 @@ interface ReturnedWriting {
 
 export const WritingReturned = (function () {
   'use strict';
-  var StudentPage = window.StudentPage;
-  var WIDE = 900; // the student page's Chromebook width (s/page-view.css)
+  const StudentPage = window.StudentPage;
+  const WIDE = 900; // the student page's Chromebook width (s/page-view.css)
 
-  var S = null as AssignmentsUiState | null;
+  let S = null as AssignmentsUiState | null;
 
   // Demo Mode's sample: the writing Cece sent with her lab photo, and the comments given on it.
-  var DEMO: Record<string, { body: WmDoc; comments: [string, string][] }> = {
+  const DEMO: Record<string, { body: WmDoc; comments: [string, string][] }> = {
     'demo-lab': {
       body: {
         v: 1,
@@ -77,13 +77,13 @@ export const WritingReturned = (function () {
 
   /** Demo Mode's sample as the route answers it: { body, comments: [{ id, start, end, text }] }.*/
   function demoOf(id: string) {
-    var d = DEMO[id];
+    const d = DEMO[id];
     if (!d) return null;
-    var plain = Array.from(window.WritingModel.plainText(d.body)).join('');
+    const plain = Array.from(window.WritingModel.plainText(d.body)).join('');
     return {
       body: d.body,
       comments: d.comments.map(function (c, i: number) {
-        var at = window.WritingModel.toCodePoints(plain, plain.indexOf(c[0]));
+        const at = window.WritingModel.toCodePoints(plain, plain.indexOf(c[0]));
         return { id: 'c' + (i + 1), start: at, end: at + window.WritingModel.cpLength(c[0]), text: c[1] };
       }),
     };
@@ -95,7 +95,7 @@ export const WritingReturned = (function () {
   function ask(id: string, student: string): Promise<ReturnedWriting | null> {
     if (S!.demo) return Promise.resolve(demoOf(id));
     return StudentPage.askClass('writing', { assessment_id: id }, student).then(function (res: StudentRouteReply) {
-      var sent = res && res.ok === true && Array.isArray(res.sent) ? res.sent[0] : null;
+      const sent = res && res.ok === true && Array.isArray(res.sent) ? res.sent[0] : null;
       if (!sent || !sent.body) return null;
       return {
         body: sent.body,
@@ -110,8 +110,8 @@ export const WritingReturned = (function () {
   function load(id: string) {
     if (!on() || !S || !S.page || !id) return;
     if (S.workWriting && S.workWriting.id === id && S.workWriting.state !== 'failed') return;
-    var student = S.page.student.id;
-    var mine = (S.workWriting = { id: id, state: 'loading' });
+    const student = S.page.student.id;
+    const mine = (S.workWriting = { id: id, state: 'loading' });
     StudentPage.whileCurrent(ask(id, student)).then(
       function (got) {
         if (!S || S.workWriting !== mine) return;
@@ -131,7 +131,7 @@ export const WritingReturned = (function () {
    **/
   function html(ui: (SvUi & { workWriting?: StudentWorkWriting | null }) | null | undefined, p: SvPiece) {
     // The page's own state: app.js hands the view a fixed list of its fields, and this file keeps its own.
-    var w = (ui && ui.workWriting) || (S && S.workWriting);
+    const w = (ui && ui.workWriting) || (S && S.workWriting);
     if (!on() || !w || !p || w.id !== p.id || w.state !== 'ready') return '';
     return (
       '<div class="sp-wr-returned" data-piece="' +
@@ -154,26 +154,26 @@ export const WritingReturned = (function () {
    * The writing drawn into its place, its comments beside it (Chromebook) or under each paragraph (phone).
    **/
   function drawn(el: HTMLElement, state: StudentPageState | null) {
-    var box = el.querySelector('.sp-wr-returned') as HTMLElement | null;
-    var w = state && state.workWriting;
+    const box = el.querySelector('.sp-wr-returned') as HTMLElement | null;
+    const w = state && state.workWriting;
     if (!box || !w || w.state !== 'ready') return;
-    var sheet = box.querySelector('.sp-wr-returned-sheet') as HTMLElement & { _writingBody?: WmDoc };
+    const sheet = box.querySelector('.sp-wr-returned-sheet') as HTMLElement & { _writingBody?: WmDoc };
     sheet._writingBody = w.body as WmDoc | undefined;
-    var comments = w.comments!.slice().sort(function (a, b) {
+    const comments = w.comments!.slice().sort(function (a, b) {
       return a.start - b.start || a.end - b.end;
     });
     window.WritingMarks.draw(sheet, comments, null);
-    var wide = (el.ownerDocument.defaultView || window).innerWidth >= WIDE;
+    const wide = (el.ownerDocument.defaultView || window).innerWidth >= WIDE;
     box.classList.toggle('is-wide', wide && comments.length > 0);
-    var col = wide ? el.ownerDocument.createElement('div') : null;
+    const col = wide ? el.ownerDocument.createElement('div') : null;
     if (col) {
       col.className = 'sp-wr-c-col';
       box.appendChild(col);
     }
-    var y = 0;
+    let y = 0;
     comments.forEach(function (c, i: number) {
-      var m = window.WritingMarks.firstMark(sheet, c.id);
-      var card = el.ownerDocument.createElement('div');
+      const m = window.WritingMarks.firstMark(sheet, c.id);
+      const card = el.ownerDocument.createElement('div');
       card.className = 'sp-wr-c';
       card.setAttribute('role', 'note');
       card.setAttribute('aria-label', 'Comment ' + (i + 1));
@@ -181,15 +181,15 @@ export const WritingReturned = (function () {
       card.innerHTML = cardHtml(i + 1, c.text);
       if (col) {
         col.appendChild(card);
-        var top = Math.max(y, m ? m.getBoundingClientRect().top - box!.getBoundingClientRect().top - 10 : y);
+        const top = Math.max(y, m ? m.getBoundingClientRect().top - box!.getBoundingClientRect().top - 10 : y);
         card.style.top = Math.round(top) + 'px';
         y = top + card.offsetHeight + 8;
         return;
       }
       // Under its paragraph (or its table or list), after any comment already there.
-      var block = m && m.closest('p, h1, h2, table, ul, ol');
+      let block = m && m.closest('p, h1, h2, table, ul, ol');
       while (block && block.parentElement !== sheet) block = block.parentElement;
-      var after = block || sheet.lastElementChild;
+      let after = block || sheet.lastElementChild;
       while (after && after.nextElementSibling && after.nextElementSibling.classList.contains('sp-wr-c'))
         after = after.nextElementSibling;
       if (after) after.after(card);

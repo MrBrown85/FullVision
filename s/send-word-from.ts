@@ -5,7 +5,7 @@
 export const SendWordFrom = (function () {
   'use strict';
   function icon(paths: string, size?: number) {
-    var n = String(size || 18);
+    const n = String(size || 18);
     return (
       '<svg viewBox="0 0 24 24" width="' +
       n +

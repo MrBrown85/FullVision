@@ -17,7 +17,7 @@ import { studentPageScripts } from './helpers/student-page-context.js';
 
 const dir = new URL('../s/', import.meta.url);
 const app = readFileSync(new URL('app.ts', dir), 'utf-8');
-const start = app.indexOf('var CLASS_ROUTES = ');
+const start = app.indexOf('const CLASS_ROUTES = ');
 const block = app.slice(start, app.indexOf('});', start));
 // The recordings' routes are listed beside the module that asks them (s/rec-data-live.ts, RecDataLive.ROUTES), and
 // CLASS_ROUTES takes them in (2026120101).
@@ -66,7 +66,7 @@ describe("the student page's class routes", () => {
   });
 
   it('takes in every recording route (recording-routes.ts), through RecDataLive.ROUTES', () => {
-    expect(app).toContain('var CLASS_ROUTES = Object.assign({}, window.RecDataLive?.ROUTES, {');
+    expect(app).toContain('const CLASS_ROUTES = Object.assign({}, window.RecDataLive?.ROUTES, {');
     expect(Object.keys(RECORDING_ROUTES).filter(r => !listed.has(r))).toEqual([]);
     expect(listed.has('rec-list') && listed.has('original-start')).toBe(true);
   });

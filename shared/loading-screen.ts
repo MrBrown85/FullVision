@@ -10,7 +10,7 @@
    starts the lines with FVLoading.start(). The lines stop by themselves
    once the screen leaves the page. Styles: shared/loading-screen.css. */
 (function () {
-  var LINES: Record<string, string[]> = {
+  const LINES: Record<string, string[]> = {
     teacher: [
       'Sharpening the pencils…',
       'Taking attendance…',
@@ -56,7 +56,7 @@
 
   // html-safe: fixed markup; the one line of text goes through esc.
   function inner(kind: string) {
-    var list = lines(kind);
+    const list = lines(kind);
     return (
       '<div class="app-loading-mark" aria-hidden="true">' +
       '<svg class="app-loading-logo" viewBox="0 0 64 64">' +
@@ -96,9 +96,9 @@
     const el = root && root.querySelector ? root.querySelector('.app-loading-text') : null;
     if (!el || el.getAttribute('data-rotating')) return;
     el.setAttribute('data-rotating', '1');
-    var list = lines(kind);
-    var i = Math.max(0, list.indexOf(el.textContent));
-    var timer = setInterval(function () {
+    const list = lines(kind);
+    let i = Math.max(0, list.indexOf(el.textContent));
+    const timer = setInterval(function () {
       // A screen that is done (fading, or kept hidden as the phone keeps its own) shows no new line.
       if (!el.isConnected || (el.closest && el.closest('.is-done'))) return clearInterval(timer);
       el.classList.add('is-swapping');
@@ -114,12 +114,12 @@
      holds only the first frame the page drew itself (data-fv-drawn), so the
      logo shows before this file has loaded. */
   function mount() {
-    var els = document.querySelectorAll('[data-fv-loading]');
-    for (var n = 0; n < els.length; n++) {
-      var el = els[n];
+    const els = document.querySelectorAll('[data-fv-loading]');
+    for (let n = 0; n < els.length; n++) {
+      const el = els[n];
       if (el.firstChild && !el.hasAttribute('data-fv-drawn')) continue;
       el.removeAttribute('data-fv-drawn');
-      var kind = el.getAttribute('data-fv-loading') as string;
+      const kind = el.getAttribute('data-fv-loading') as string;
       el.classList.add('app-loading');
       // html-safe: inner() is fixed markup with one escaped line.
       el.innerHTML = inner(kind);

@@ -174,22 +174,22 @@ export interface QzHost {
   keep: (aid: string, got: QzBack) => void;
 }
 
-export var StudentQuizModel = (function () {
+export const StudentQuizModel = (function () {
   'use strict';
 
-  var KINDS = { choice: 1, true_false: 1, number: 1, text: 1, short: 1, blanks: 1, match: 1, order: 1 };
+  const KINDS = { choice: 1, true_false: 1, number: 1, text: 1, short: 1, blanks: 1, match: 1, order: 1 };
   const BODIED: () => Record<string, BodiedKit> = () => ({
     blanks: StudentQuizBlanks,
     match: StudentQuizMatch,
     order: StudentQuizOrder,
   });
-  var NUMBER_MAX = 1e12;
-  var TEXT_MAX = 5000;
-  var CHOICES_MAX = 20;
-  var KEPT = 'fv-s-quiz-';
+  const NUMBER_MAX = 1e12;
+  const TEXT_MAX = 5000;
+  const CHOICES_MAX = 20;
+  const KEPT = 'fv-s-quiz-';
   // The server says these on a save: the quiz stopped taking answers (sent here or elsewhere, closed).
-  var STOPS = { sent: 1, quiz_closed: 1, no_tries_left: 1 };
-  var SESSION_OVER: Record<string, number> = { signed_out: 1, card_stopped: 1, card_expired: 1, closed: 1 };
+  const STOPS = { sent: 1, quiz_closed: 1, no_tries_left: 1 };
+  const SESSION_OVER: Record<string, number> = { signed_out: 1, card_stopped: 1, card_expired: 1, closed: 1 };
 
   function str(v: unknown): string {
     return typeof v === 'string' ? v : '';
@@ -206,9 +206,9 @@ export var StudentQuizModel = (function () {
   function questionFrom(raw: StudentQuizRawQuestion | null | undefined): QzQuestion | null {
     if (!raw || typeof raw !== 'object' || !str(raw.id) || !has(KINDS, raw.kind) || !str(raw.prompt).trim())
       return null;
-    var choices = null;
+    let choices = null;
     if (raw.kind === 'choice' || raw.kind === 'match' || raw.kind === 'order') {
-      var list = (Array.isArray(raw.choices) ? raw.choices : [])
+      const list = (Array.isArray(raw.choices) ? raw.choices : [])
         .filter(function (c) {
           return c && str(c.id) && typeof c.text === 'string';
         })
@@ -240,10 +240,10 @@ export var StudentQuizModel = (function () {
   function answerKept(q: QzQuestion, v: unknown) {
     if (q.kind === 'choice') {
       if (!Array.isArray(v)) return undefined;
-      var ids = (q.choices || []).map(function (c) {
+      const ids = (q.choices || []).map(function (c) {
         return c.id;
       });
-      var keep = v.filter(function (x, i) {
+      const keep = v.filter(function (x, i) {
         return typeof x === 'string' && ids.indexOf(x) >= 0 && v.indexOf(x) === i;
       });
       return keep.length ? keep : undefined;
@@ -260,20 +260,20 @@ export var StudentQuizModel = (function () {
    **/
   function fromReply(res: StudentRouteReply): QzModel | null {
     if (!res || res.ok !== true || !Array.isArray(res.questions)) return null;
-    var questions = [];
-    for (var i = 0; i < res.questions.length; i++) {
-      var q = questionFrom(res.questions[i]);
+    let questions = [];
+    for (let i = 0; i < res.questions.length; i++) {
+      const q = questionFrom(res.questions[i]);
       if (!q) return null;
       questions.push(q);
     }
     questions = quizKeepPassages(questions);
-    var quiz: Partial<NonNullable<StudentRouteReply['quiz']>> =
+    const quiz: Partial<NonNullable<StudentRouteReply['quiz']>> =
       res.quiz && typeof res.quiz === 'object' ? res.quiz : {};
-    var t = res.try && typeof res.try === 'object' ? res.try : null;
-    var given = res.answers && typeof res.answers === 'object' && !Array.isArray(res.answers) ? res.answers : {};
-    var answers: QzAnswers = {};
+    const t = res.try && typeof res.try === 'object' ? res.try : null;
+    const given = res.answers && typeof res.answers === 'object' && !Array.isArray(res.answers) ? res.answers : {};
+    const answers: QzAnswers = {};
     questions.forEach(function (q) {
-      var kept = has(given, q.id) ? answerKept(q, given[q.id]) : undefined;
+      const kept = has(given, q.id) ? answerKept(q, given[q.id]) : undefined;
       if (kept !== undefined) answers[q.id] = kept;
     });
     return {
@@ -304,7 +304,7 @@ export var StudentQuizModel = (function () {
     m: { questions: QzQuestion[] },
     answers: QzAnswers,
   ): { total: number; done: number; left: number; next: number; unanswered: number[] } {
-    var unanswered: number[] = [];
+    const unanswered: number[] = [];
     m.questions.forEach(function (q, i) {
       if (!isAnswered(q, answers[q.id])) unanswered.push(i + 1);
     });
@@ -324,18 +324,18 @@ export var StudentQuizModel = (function () {
    * when it is the only one ("3,5").
    **/
   function parseNumber(text: string): { ok: true; value: number | null } | { ok: false } {
-    var t = String(text == null ? '' : text).trim();
+    let t = String(text == null ? '' : text).trim();
     if (t === '') return { ok: true, value: null };
     if (/^[-+]?\d+,\d+$/.test(t)) t = t.replace(',', '.');
     if (!/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(t)) return { ok: false };
-    var n = Number(t);
+    const n = Number(t);
     return isFinite(n) && Math.abs(n) <= NUMBER_MAX ? { ok: true, value: n } : { ok: false };
   }
 
   /** A text answer as it is saved: trimmed as the server trims it (shared/quiz-try-rules.js), nothing when that is
      empty, cut at TEXT_MAX code points as Postgres counts them, never in the middle of an emoji.*/
   function textValue(s: string): string | null {
-    var t = Array.from(quizAnswerText(String(s == null ? '' : s)))
+    const t = Array.from(quizAnswerText(String(s == null ? '' : s)))
       .slice(0, TEXT_MAX)
       .join('');
     return t === '' ? null : t;
@@ -346,8 +346,8 @@ export var StudentQuizModel = (function () {
    **/
   function choiceNext(q: { multiple: boolean }, current: unknown, id: string): string[] | null {
     if (!q.multiple) return [id];
-    var now = Array.isArray(current) ? current.filter(Boolean) : [];
-    var at = now.indexOf(id);
+    const now = Array.isArray(current) ? current.filter(Boolean) : [];
+    const at = now.indexOf(id);
     if (at >= 0) now.splice(at, 1);
     else if (now.length < CHOICES_MAX) now.push(id);
     return now.length ? now : null;
@@ -359,12 +359,12 @@ export var StudentQuizModel = (function () {
   function describe(q: QzQuestion, a: unknown) {
     if (q.kind === 'short' && Array.isArray(a)) return a.join('; ');
     if (BODIED()[q.kind] || q.kind === 'number') return (BODIED()[q.kind] || StudentQuizNumber).describe(q, a);
-    var v = answerKept(q, a);
+    const v = answerKept(q, a);
     if (v === undefined) return '';
     if (q.kind === 'choice') {
       return (v as string[])
         .map(function (id) {
-          var c = (q.choices || []).filter(function (x) {
+          const c = (q.choices || []).filter(function (x) {
             return x.id === id;
           })[0];
           return c ? c.text : '';
@@ -383,25 +383,25 @@ export var StudentQuizModel = (function () {
    * (tests give their own), `persist(pending)` keeps what is waiting.
    **/
   function createSaver(env: SaverEnv) {
-    var set = env.set || ((fn, ms) => setTimeout(fn, ms));
-    var clear = env.clear || (id => clearTimeout(id));
-    var now = env.now || (() => Date.now());
-    var PAUSE = env.pause == null ? 700 : env.pause;
-    var PAUSE_NOW = env.pauseNow == null ? 150 : env.pauseNow;
-    var pending: QzPending = {};
-    var flying: Record<string, Promise<void> | undefined> = {};
-    var timers: Record<string, number> = {};
-    var retryTimer: ReturnType<typeof setTimeout> | null = null;
-    var backoff = 0;
-    var stopped = false;
-    var lastAt = 0;
-    var offline = false;
-    var shown: SaveStatus = { kind: 'idle', at: 0 };
+    const set = env.set || ((fn, ms) => setTimeout(fn, ms));
+    const clear = env.clear || (id => clearTimeout(id));
+    const now = env.now || (() => Date.now());
+    const PAUSE = env.pause == null ? 700 : env.pause;
+    const PAUSE_NOW = env.pauseNow == null ? 150 : env.pauseNow;
+    let pending: QzPending = {};
+    const flying: Record<string, Promise<void> | undefined> = {};
+    let timers: Record<string, number> = {};
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
+    let backoff = 0;
+    let stopped = false;
+    let lastAt = 0;
+    let offline = false;
+    let shown: SaveStatus = { kind: 'idle', at: 0 };
     const refused: Record<string, true> = {}; // the server refused their answer, and the student hasn't changed it
 
     function status(): SaveStatus {
       const notSaved = Object.keys(refused);
-      var kind: SaveStatus['kind'] = Object.keys(pending).length
+      const kind: SaveStatus['kind'] = Object.keys(pending).length
         ? offline
           ? 'offline'
           : 'saving'
@@ -413,7 +413,7 @@ export var StudentQuizModel = (function () {
       return { kind: kind, at: lastAt, notSaved: notSaved };
     }
     function tell() {
-      var s = status();
+      const s = status();
       if (s.kind === shown.kind && s.at === shown.at && String(s.notSaved) === String(shown.notSaved)) return;
       shown = s;
       if (env.onStatus) env.onStatus(s);
@@ -427,15 +427,15 @@ export var StudentQuizModel = (function () {
 
     function run(qid: string): Promise<void> {
       if (stopped || !pending[qid]) return Promise.resolve();
-      var inFlight = flying[qid];
+      const inFlight = flying[qid];
       if (inFlight) return inFlight;
       if (timers[qid]) {
         clear(timers[qid]);
         delete timers[qid];
       }
-      var value = pending[qid].value;
-      var snap = JSON.stringify(value);
-      var p = Promise.resolve()
+      const value = pending[qid].value;
+      const snap = JSON.stringify(value);
+      const p = Promise.resolve()
         .then(function () {
           return env.send(qid, value);
         })
@@ -443,11 +443,11 @@ export var StudentQuizModel = (function () {
         .then(function (res) {
           delete flying[qid];
           if (stopped) return;
-          var e = res && res.ok !== true ? String((res && res.error) || 'network') : '';
+          const e = res && res.ok !== true ? String((res && res.error) || 'network') : '';
           if (!e) {
             offline = false;
             backoff = 0;
-            var at = res && typeof res.saved_at === 'string' ? Date.parse(res.saved_at) : NaN;
+            const at = res && typeof res.saved_at === 'string' ? Date.parse(res.saved_at) : NaN;
             lastAt = isNaN(at) ? now() : at;
             if (same(qid, snap)) {
               delete pending[qid];
@@ -494,7 +494,7 @@ export var StudentQuizModel = (function () {
 
     function again(wait: number) {
       if (retryTimer || stopped) return;
-      var ms = wait || Math.min(3000 * Math.pow(2, backoff), 30000);
+      const ms = wait || Math.min(3000 * Math.pow(2, backoff), 30000);
       backoff += 1;
       retryTimer = set(function () {
         retryTimer = null;
@@ -547,7 +547,7 @@ export var StudentQuizModel = (function () {
       /** Everything waiting is sent now; a Promise of true when none is left waiting.*/
       flush: function (): Promise<boolean> {
         function loop(n: number): Promise<boolean> {
-          var ids = Object.keys(pending);
+          const ids = Object.keys(pending);
           if (!ids.length) return Promise.resolve(true);
           if (stopped || n > 3) return Promise.resolve(false);
           return Promise.all(ids.map(run)).then(function () {
@@ -591,9 +591,9 @@ export var StudentQuizModel = (function () {
      if one was sent; a question's right answer, other accepted answers and
      "why" line are read only with `answers`. Nothing here is kept: s/quiz.js holds a result in memory
      and lets it go at every way out. */
-  var SHOWS = { grade: 1, right: 1, answers: 1 };
+  const SHOWS = { grade: 1, right: 1, answers: 1 };
   const RESULTS = { right: 1, partly: 1, wrong: 1, waiting: 1, out: 1, level: 1 };
-  var WHY_MAX = 500;
+  const WHY_MAX = 500;
   const NOTE_MAX = 1000;
 
   /**
@@ -602,10 +602,10 @@ export var StudentQuizModel = (function () {
   function keyKept(q: QzQuestion, v: unknown) {
     if (q.kind === 'choice') {
       if (!Array.isArray(v)) return undefined;
-      var ids = (q.choices || []).map(function (c) {
+      const ids = (q.choices || []).map(function (c) {
         return c.id;
       });
-      var keep = v.filter(function (x, i) {
+      const keep = v.filter(function (x, i) {
         return typeof x === 'string' && ids.indexOf(x) >= 0 && v.indexOf(x) === i;
       });
       return keep.length ? keep : undefined;
@@ -626,22 +626,22 @@ export var StudentQuizModel = (function () {
 
   function resultFrom(res: StudentRouteReply): QzBack | null {
     if (!res || typeof res !== 'object' || res.ok !== true || res.returned !== true) return null;
-    var shows = typeof res.shows === 'string' && has(SHOWS, res.shows) ? res.shows : '';
+    const shows = typeof res.shows === 'string' && has(SHOWS, res.shows) ? res.shows : '';
     if (!shows) return null;
-    var total: { earned: number; possible: number } | null = null;
+    let total: { earned: number; possible: number } | null = null;
     if (res.total && typeof res.total === 'object') {
-      var earned = points(res.total.earned);
-      var possible = points(res.total.possible);
+      const earned = points(res.total.earned);
+      const possible = points(res.total.possible);
       if (earned !== null && possible !== null) total = { earned: earned, possible: possible };
     }
-    var questions: QzReturnedQuestion[] = [];
+    let questions: QzReturnedQuestion[] = [];
     if (shows !== 'grade') {
       if (!Array.isArray(res.questions)) return null;
-      for (var i = 0; i < res.questions.length; i++) {
-        var raw = res.questions[i];
-        var q = questionFrom(raw);
+      for (let i = 0; i < res.questions.length; i++) {
+        const raw = res.questions[i];
+        const q = questionFrom(raw);
         if (!q) return null;
-        var key = shows === 'answers' ? keyKept(q, raw.answer) : undefined;
+        const key = shows === 'answers' ? keyKept(q, raw.answer) : undefined;
         const also =
           shows === 'answers' && Array.isArray(raw.accepted)
             ? raw.accepted.map(function (a: unknown) {
@@ -687,10 +687,10 @@ export var StudentQuizModel = (function () {
   function keptKey(enrollment: string, aid: string) {
     return KEPT + enrollment + '-' + aid;
   }
-  var written: Record<string, boolean> = {}; // what this page wrote, so a sign-out removes it even where storage cannot be listed
+  const written: Record<string, boolean> = {}; // what this page wrote, so a sign-out removes it even where storage cannot be listed
   function keepPending(enrollment: string, aid: string, pending: QzPending) {
     try {
-      var k = keptKey(enrollment, aid);
+      const k = keptKey(enrollment, aid);
       if (Object.keys(pending).length) {
         sessionStorage.setItem(k, JSON.stringify(pending));
         written[k] = true;
@@ -704,7 +704,7 @@ export var StudentQuizModel = (function () {
   }
   function keptPending(enrollment: string, aid: string): QzPending {
     try {
-      var all = JSON.parse(sessionStorage.getItem(keptKey(enrollment, aid)) || 'null');
+      const all = JSON.parse(sessionStorage.getItem(keptKey(enrollment, aid)) || 'null');
       return all && typeof all === 'object' && !Array.isArray(all) ? all : {};
     } catch (e) {
       return {};
@@ -713,9 +713,9 @@ export var StudentQuizModel = (function () {
   // Every quiz answer kept on this tab, at every sign-out and when no one is signed in; or only those `mine` says yes to.
   function wipeKept(mine: (enrollment: string) => boolean = () => true) {
     try {
-      var names = [];
-      for (var i = 0; i < sessionStorage.length; i++) {
-        var k = sessionStorage.key(i);
+      const names = [];
+      for (let i = 0; i < sessionStorage.length; i++) {
+        const k = sessionStorage.key(i);
         if (k && k.indexOf(KEPT) === 0) names.push(k);
       }
       names.concat(Object.keys(written)).forEach(function (k) {

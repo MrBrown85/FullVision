@@ -69,21 +69,21 @@ import type { ScanFound, ScanJob, ScanPicture } from './scan-label-pool.ts';
 export const ScanLabelRead = (function () {
   'use strict';
 
-  var LIBRARY_URL = '/vendor/jsqr/jsQR.js';
+  const LIBRARY_URL = '/vendor/jsqr/jsQR.js';
   /* The looking itself (shared/scan-label-look.js), loaded by its own tag before this file. */
   function Look() {
     return window.ScanLabelLook;
   }
 
-  var WHY = { NONE: 'none', TWICE: 'twice', RETIRED: 'retired', OTHER: 'other', GONE: 'gone' };
+  const WHY = { NONE: 'none', TWICE: 'twice', RETIRED: 'retired', OTHER: 'other', GONE: 'gone' };
 
   /* ── jsQR, fetched once ── */
 
   function _scriptLoad() {
     return new Promise<JsQr>(function (resolve, reject) {
-      var w = window;
+      const w = window;
       if (typeof w.jsQR === 'function') return resolve(w.jsQR);
-      var el = document.createElement('script');
+      const el = document.createElement('script');
       el.src = LIBRARY_URL;
       el.onload = function () {
         if (typeof w.jsQR === 'function') resolve(w.jsQR);
@@ -96,8 +96,8 @@ export const ScanLabelRead = (function () {
       document.head.appendChild(el);
     });
   }
-  var _load: () => Promise<JsQr | { default: JsQr }> = _scriptLoad;
-  var _lib: Promise<JsQr> | null = null;
+  let _load: () => Promise<JsQr | { default: JsQr }> = _scriptLoad;
+  let _lib: Promise<JsQr> | null = null;
 
   /* The library, fetched once. A failed fetch is forgotten, so the next read tries again. */
   function library() {
@@ -107,13 +107,13 @@ export const ScanLabelRead = (function () {
         return _load();
       })
       .then(function (mod) {
-        var fn = typeof mod === 'function' ? mod : mod && typeof mod.default === 'function' ? mod.default : null;
+        const fn = typeof mod === 'function' ? mod : mod && typeof mod.default === 'function' ? mod.default : null;
         if (!fn) throw new Error('jsQR did not load');
         return fn;
       })
       .catch(function (err) {
         _lib = null;
-        var e = new Error('The sticker reader could not load: ' + (err && err.message)) as ScanError;
+        const e = new Error('The sticker reader could not load: ' + (err && err.message)) as ScanError;
         e.reason = 'no_reader';
         throw e;
       });
@@ -137,15 +137,15 @@ export const ScanLabelRead = (function () {
     });
   }
   function _stopped() {
-    var e = new Error('The sticker read was stopped') as ScanError;
+    const e = new Error('The sticker read was stopped') as ScanError;
     e.reason = 'stopped';
     return e;
   }
 
   /* A page read on the page's own thread: before the worker, every read was this. */
   async function _readHere(picture: ScanPicture, signal: AbortSignal) {
-    var jsQR = await library();
-    var px: { width: number; height: number; data: Uint8ClampedArray };
+    const jsQR = await library();
+    let px: { width: number; height: number; data: Uint8ClampedArray };
     try {
       px = await Look().pixels(picture);
     } catch (e) {
@@ -157,12 +157,12 @@ export const ScanLabelRead = (function () {
   }
 
   function read(picture: ScanPicture, opts: { signal?: AbortSignal }): Promise<ScanFound | null> {
-    var signal = opts && opts.signal;
+    const signal = opts && opts.signal;
     if (signal && signal.aborted) return Promise.reject(_stopped());
-    var msg = Pool().usable() && _load === _scriptLoad ? Pool().message(picture) : null;
+    const msg = Pool().usable() && _load === _scriptLoad ? Pool().message(picture) : null;
     if (!msg) return _readHere(picture, signal!);
     return new Promise(function (resolve, reject) {
-      var job = {
+      const job = {
         msg: msg!,
         picture: picture,
         resolve: resolve,
@@ -187,40 +187,40 @@ export const ScanLabelRead = (function () {
   /* ── Which student each piece names ── */
 
   function resolve(reads: ScanRead[], labels: ScanLabelRow[], students: (FvStudent | string)[]) {
-    var listed: Record<string, boolean> = {};
+    const listed: Record<string, boolean> = {};
     (students || []).forEach(function (st) {
-      var id = st && typeof st === 'object' ? st.id : st;
+      const id = st && typeof st === 'object' ? st.id : st;
       if (typeof id === 'string' && id) listed[id] = true;
     });
     /* code → { sid, retired } from the class's labels; a code listed for two
        students, or both live and retired, is not trusted. */
-    var byCode: Record<string, { sid: string; retired: boolean; bad?: boolean }> = {};
+    const byCode: Record<string, { sid: string; retired: boolean; bad?: boolean }> = {};
     (labels || []).forEach(function (l) {
       if (!l || typeof l.code !== 'string' || typeof l.enrollment_id !== 'string') return;
-      var had = byCode[l.code];
-      var mine = { sid: l.enrollment_id, retired: l.retired === true };
+      const had = byCode[l.code];
+      const mine = { sid: l.enrollment_id, retired: l.retired === true };
       if (!had) byCode[l.code] = mine;
       else if (had.sid !== mine.sid || had.retired !== mine.retired) had.bad = true;
     });
-    var codes = (reads || []).map(function (r) {
-      var c = r && typeof r === 'object' ? r.code : r;
+    const codes = (reads || []).map(function (r) {
+      const c = r && typeof r === 'object' ? r.code : r;
       return typeof c === 'string' && Look().stickerCode('FVS' + c) ? c : '';
     });
-    var seen: Record<string, number> = {};
+    const seen: Record<string, number> = {};
     codes.forEach(function (c) {
       if (c) seen[c] = (seen[c] || 0) + 1;
     });
-    var bySticker = 0;
-    var pieces = codes.map(function (code, i) {
-      var r = reads[i];
-      var out = {
+    let bySticker = 0;
+    const pieces = codes.map(function (code, i) {
+      const r = reads[i];
+      const out = {
         sid: null as string | null,
         why: WHY.NONE as string | null,
         code: code || null,
         upsideDown: !!(code && r && (r as ScanFound).upsideDown === true),
       };
       if (!code) return out;
-      var label = byCode[code];
+      const label = byCode[code];
       if (seen[code] > 1) out.why = WHY.TWICE;
       else if (!label || label.bad) out.why = WHY.OTHER;
       else if (label.retired) out.why = WHY.RETIRED;

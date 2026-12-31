@@ -7,7 +7,7 @@ import { esc } from '../shared/html.ts';
 export const TeamView = (function () {
   'use strict';
 
-  var M = window.TeamModel;
+  const M = window.TeamModel;
 
   function icon(paths: string, size: number, width?: number) {
     return (
@@ -22,22 +22,22 @@ export const TeamView = (function () {
       '</svg>'
     );
   }
-  var PEOPLE =
+  const PEOPLE =
     '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M18 14a6.5 6.5 0 0 1 3.5 6"/>';
-  var PLUS = '<path d="M12 5v14M5 12h14"/>';
-  var LOCK = '<rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>';
-  var CLOSE = '<path d="M18 6L6 18M6 6l12 12"/>';
-  var LEAVE = '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/>';
-  var MIC = '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/>';
-  var CLOCK = '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>';
-  var BACK = '<path d="M15 5l-7 7 7 7"/>';
+  const PLUS = '<path d="M12 5v14M5 12h14"/>';
+  const LOCK = '<rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>';
+  const CLOSE = '<path d="M18 6L6 18M6 6l12 12"/>';
+  const LEAVE = '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/>';
+  const MIC = '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/>';
+  const CLOCK = '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>';
+  const BACK = '<path d="M15 5l-7 7 7 7"/>';
 
   /**
    * One person's round badge, in their colour.
    **/
   function face(members: { id: string }[], id: string, text: string, me: string | null, cls: string) {
-    var RM = window.RecordingModel;
-    var c = RM ? RM.colour(members, id, me) : { solid: '#0066cc' };
+    const RM = window.RecordingModel;
+    const c = RM ? RM.colour(members, id, me) : { solid: '#0066cc' };
     return (
       '<span class="sp-tm-face ' +
       cls +
@@ -53,7 +53,7 @@ export const TeamView = (function () {
    * The block on Send Your Work (69), or the one line that opens the group the student is in.
    **/
   function blockHtml(st: TeamState, aid: string, msg: string) {
-    var inGroup = st.state === 'asking' || st.state === 'ok';
+    const inGroup = st.state === 'asking' || st.state === 'ok';
     return (
       '<section class="sp-tm-block" aria-labelledby="sp-tm-block-t"><div class="sp-tm-block-head"><span class="sp-tm-block-icon" aria-hidden="true">' +
       icon(PEOPLE, 20) +
@@ -71,7 +71,7 @@ export const TeamView = (function () {
    * Your Group · KTVM · 3 People: the way back into the group the student is in.
    **/
   function openHtml(st: TeamState, aid: string) {
-    var n = st.members.length;
+    const n = st.members.length;
     return (
       '<button type="button" class="sp-tm-wide" data-act="team-open" data-piece="' +
       esc(aid) +
@@ -89,14 +89,14 @@ export const TeamView = (function () {
   }
 
   function myId(st: TeamState) {
-    var me = st.members.filter(function (m) {
+    const me = st.members.filter(function (m) {
       return m.isMe;
     })[0];
     return me ? me.id : null;
   }
 
   function startJoinHtml(aid: string) {
-    var at = ' data-piece="' + esc(aid) + '"';
+    const at = ' data-piece="' + esc(aid) + '"';
     return (
       '<div class="sp-tm-pair"><button type="button" class="sp-tm-line-btn" data-act="team-start"' +
       at +
@@ -125,7 +125,7 @@ export const TeamView = (function () {
    * Four boxes. `text` is a code to show; `typing` makes them the ones a student types into (60).
    **/
   function boxesHtml(text: string, typing: boolean) {
-    var label = text.split('').join(' ');
+    const label = text.split('').join(' ');
     return (
       '<div class="sp-tm-boxes' +
       (typing ? ' sp-tm-boxes-typing' : '') +
@@ -167,8 +167,8 @@ export const TeamView = (function () {
 
   /** In Your Group, one row a person, Remove on everyone but you.*/
   function peopleHtml(st: TeamState) {
-    var me = myId(st);
-    var rows = M.rows(st);
+    const me = myId(st);
+    const rows = M.rows(st);
     return (
       '<section class="sp-tm-card sp-tm-people" aria-label="In your group"><h2 class="sp-tm-h sp-tm-h-s">' +
       esc(M.heading(st)) +
@@ -237,7 +237,7 @@ export const TeamView = (function () {
 
   /** The screen of the group the student is in: 59, 70, or the group the teacher said No to.*/
   function groupHtml(T: { aid: string; title: string; st: TeamState; msg: string; rec: boolean }) {
-    var lay = M.layout(T.st);
+    const lay = M.layout(T.st);
     if (lay === 'refused') {
       return (
         headHtml(T.title) +
@@ -256,7 +256,7 @@ export const TeamView = (function () {
 
   /** Join Group (60).*/
   function joinHtml(T: { title: string; code: string; msg: string; parts: number; busy: boolean }) {
-    var full = M.complete(T.code);
+    const full = M.complete(T.code);
     return (
       headHtml(T.title) +
       '<section class="sp-tm-card sp-tm-code"><label class="sp-tm-h" for="sp-tm-code">Group Code</label><form class="sp-tm-typing" data-form="team-join" novalidate>' +

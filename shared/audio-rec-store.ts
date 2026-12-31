@@ -8,16 +8,16 @@
    a Promise and never throws: without IndexedDB (a private window) saving
    does nothing and recover finds nothing. */
 export const AudioRecStore = (function () {
-  var DB = 'fv-audio-rec';
-  var STORE = 'pieces';
+  const DB = 'fv-audio-rec';
+  const STORE = 'pieces';
 
-  var opening: Promise<IDBDatabase | null> | null = null;
+  let opening: Promise<IDBDatabase | null> | null = null;
 
   function open(): Promise<IDBDatabase | null> {
     if (opening) return opening;
     opening = new Promise(function (resolve) {
       try {
-        var req = indexedDB.open(DB, 1);
+        const req = indexedDB.open(DB, 1);
         req.onupgradeneeded = function () {
           req.result.createObjectStore(STORE, { keyPath: ['key', 'n'] });
         };
@@ -49,9 +49,9 @@ export const AudioRecStore = (function () {
       if (!db) return fallback;
       return new Promise<R | null>(function (resolve) {
         try {
-          var tx = db.transaction(STORE, mode);
-          var req = make(tx.objectStore(STORE));
-          var result = fallback;
+          const tx = db.transaction(STORE, mode);
+          const req = make(tx.objectStore(STORE));
+          let result = fallback;
           req.onsuccess = function () {
             result = req.result;
           };
@@ -79,11 +79,11 @@ export const AudioRecStore = (function () {
    * WebKit) refuse a Blob in IndexedDB but take an ArrayBuffer.
    **/
   function put(key: string, n: number, blob: Blob, mime: string, ms: number): Promise<boolean> {
-    var at = Date.now();
+    const at = Date.now();
     return blob
       .arrayBuffer()
       .then(function (bytes) {
-        var row = { key: key, n: n, bytes: bytes, mime: mime, ms: ms, at: at };
+        const row = { key: key, n: n, bytes: bytes, mime: mime, ms: ms, at: at };
         return run<IDBValidKey>(
           'readwrite',
           function (s) {
@@ -145,7 +145,7 @@ export const AudioRecStore = (function () {
       },
       [],
     ).then(function (list) {
-      var seen = {} as Record<string, boolean>;
+      const seen = {} as Record<string, boolean>;
       (list || []).forEach(function (k) {
         seen[String(k[0])] = true;
       });

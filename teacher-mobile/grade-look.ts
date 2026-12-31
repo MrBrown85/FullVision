@@ -15,12 +15,12 @@ import { cellOf, firstNameOf, studentAt } from './grade-shared.ts';
 export const MGradeLook = (function () {
   'use strict';
 
-  var W = window;
+  const W = window;
 
   // The grading screen's class, piece and cards, as renderSwiper last drew them.
-  var _cid: string | null = null;
-  var _aid: string | null = null;
-  var _units: PhoneGradeUnit[] = [];
+  let _cid: string | null = null;
+  let _aid: string | null = null;
+  let _units: PhoneGradeUnit[] = [];
 
   function _esc(s: string) {
     return W.MComponents.esc(s);
@@ -30,7 +30,7 @@ export const MGradeLook = (function () {
      group by its label ("Group 2"). */
   function unitName(cid: string, unit: PhoneGradeUnit) {
     if (!unit.view) return unit.st.name;
-    var firsts = unit.view.members.map(m => firstNameOf(studentAt(cid, m)));
+    const firsts = unit.view.members.map(m => firstNameOf(studentAt(cid, m)));
     return firsts.length === 2 && firsts[0] && firsts[1] ? firsts[0] + ' and ' + firsts[1] : unit.label;
   }
 
@@ -42,7 +42,7 @@ export const MGradeLook = (function () {
     _cid = cid;
     _aid = aid;
     _units = units;
-    var named = !oneStudent && units.length > 0;
+    const named = !oneStudent && units.length > 0;
     return {
       title: named ? unitName(cid, units[0]) : '',
       titleAction: named ? 'm-grade-roster' : '',
@@ -55,7 +55,7 @@ export const MGradeLook = (function () {
 
   // The bar names the card now on screen.
   function show(idx: number) {
-    var el = document.querySelector('#m-nav-bar-grade-swiper .m-nav-title-text');
+    const el = document.querySelector('#m-nav-bar-grade-swiper .m-nav-title-text');
     if (el && _cid && _units[idx]) el.textContent = unitName(_cid, _units[idx]);
   }
 
@@ -71,12 +71,12 @@ export const MGradeLook = (function () {
   // html-safe: names go through esc; the index is a number
   function openRoster() {
     if (!_cid) return;
-    var cid = _cid;
-    var segs = document.querySelectorAll('#m-grade-progress .m-prog-seg');
-    var at = W.MGrade.getCurrentIndex();
-    var rows = _units
+    const cid = _cid;
+    const segs = document.querySelectorAll('#m-grade-progress .m-prog-seg');
+    const at = W.MGrade.getCurrentIndex();
+    const rows = _units
       .map(function (unit, idx) {
-        var graded = !!segs[idx] && segs[idx].classList.contains('is-graded');
+        const graded = !!segs[idx] && segs[idx].classList.contains('is-graded');
         return (
           '<button type="button" class="m-roster-row" data-action="m-grade-jump" data-idx="' +
           idx +
@@ -100,20 +100,20 @@ export const MGradeLook = (function () {
   /* Peek: a name held in the class list shows that student's paper while the
      finger is down, and the list stays as it was. The tap that ends a peek is
      not a choice. */
-  var PEEK_MS = 450;
-  var _peekTimer: ReturnType<typeof setTimeout> | null = null;
-  var _peeked = false;
+  const PEEK_MS = 450;
+  let _peekTimer: ReturnType<typeof setTimeout> | null = null;
+  let _peeked = false;
 
   function _peek(row: Element) {
-    var sid = row.getAttribute('data-sid');
-    var idx = Number(row.getAttribute('data-idx'));
-    var unit = _units[idx];
+    const sid = row.getAttribute('data-sid');
+    const idx = Number(row.getAttribute('data-idx'));
+    const unit = _units[idx];
     if (!_cid || !_aid || !sid || !unit) return;
-    var sub = W.MGradePhotos.work(_cid, sid, _aid);
-    var files = (sub && sub.files) || [];
+    const sub = W.MGradePhotos.work(_cid, sid, _aid);
+    const files = (sub && sub.files) || [];
     if (!files.length) return;
     _peeked = true;
-    var el = document.createElement('div');
+    const el = document.createElement('div');
     el.className = 'm-peek';
     el.id = 'm-peek';
     // html-safe: the name goes through esc; ids are ours
@@ -131,7 +131,7 @@ export const MGradeLook = (function () {
 
   function _unpeek() {
     clearTimeout(_peekTimer!);
-    var el = document.getElementById('m-peek');
+    const el = document.getElementById('m-peek');
     if (el) el.remove();
     if (_peeked)
       setTimeout(function () {
@@ -140,9 +140,9 @@ export const MGradeLook = (function () {
   }
 
   document.addEventListener('pointerdown', function (e) {
-    var row = e.target instanceof Element ? e.target.closest('.m-roster-row') : null;
+    const row = e.target instanceof Element ? e.target.closest('.m-roster-row') : null;
     if (!row) return;
-    var held = row;
+    const held = row;
     clearTimeout(_peekTimer!);
     _peekTimer = setTimeout(function () {
       _peek(held);
@@ -175,9 +175,9 @@ export const MGradeLook = (function () {
      closes the sheet. */
   // html-safe: names go through esc; ids are ours; labels are fixed words
   function _statusHtml(cid: string, aid: string, sid: string) {
-    var status = _statusCode(cellOf(cid, sid, aid));
-    var ids = ' data-sid="' + sid + '" data-aid="' + aid + '"';
-    var pill = function (val: string, label: string) {
+    const status = _statusCode(cellOf(cid, sid, aid));
+    const ids = ' data-sid="' + sid + '" data-aid="' + aid + '"';
+    const pill = function (val: string, label: string) {
       return (
         '<button type="button" class="m-status-pill' +
         (status === val ? ' m-status-active' : '') +
@@ -201,7 +201,7 @@ export const MGradeLook = (function () {
     );
   }
 
-  var STATUS_WORDS: Record<string, string> = { NS: 'Missing', EXC: 'Excused', LATE: 'Late' };
+  const STATUS_WORDS: Record<string, string> = { NS: 'Missing', EXC: 'Excused', LATE: 'Late' };
 
   /* A status on a card, as a chip that takes it off when tapped: the ⋯
      sheet's own action, so the tap does what the sheet's button does. */
@@ -228,7 +228,7 @@ export const MGradeLook = (function () {
      and its Undo calls `put`, which puts the old one back (an accidental
      Excused could not be undone: Colin, 2026-11-25). */
   function statusUndo(cid: string, sid: string, aid: string, was: string | null, now: string | null, put: () => void) {
-    var said = now ? 'Marked ' + STATUS_WORDS[now] : 'Took off ' + STATUS_WORDS[was || ''];
+    const said = now ? 'Marked ' + STATUS_WORDS[now] : 'Took off ' + STATUS_WORDS[was || ''];
     W.MComponents.showToast(said, {
       low: true,
       onUndo: function () {
@@ -239,15 +239,15 @@ export const MGradeLook = (function () {
   }
 
   function openMore() {
-    var ctx = W.MGrade.moreContext();
+    const ctx = W.MGrade.moreContext();
     if (!ctx) return;
-    var cid = ctx.cid;
-    var a = ctx.a;
-    var unit = ctx.unit;
-    var html = '<div class="m-group-sheet-title">' + _esc(unitName(cid, unit)) + '</div>';
+    const cid = ctx.cid;
+    const a = ctx.a;
+    const unit = ctx.unit;
+    let html = '<div class="m-group-sheet-title">' + _esc(unitName(cid, unit)) + '</div>';
     if (unit.view) {
       unit.view.linked.forEach(function (m) {
-        var st = studentAt(cid, m);
+        const st = studentAt(cid, m);
         if (!st) return;
         html +=
           '<div class="m-more-member"><div class="m-more-member-head"><span class="m-more-member-name">' +
@@ -293,7 +293,7 @@ export const MGradeLook = (function () {
      and the next piece with work waiting. */
   // html-safe: the title goes through esc; the counts are numbers; ids are ours
   function caughtUp(info: { done: number; verb: string; notIn: number; next: { id: string; title: string } | null }) {
-    var line = info.done + ' ' + info.verb + (info.notIn ? ' · ' + info.notIn + ' not handed in' : '');
+    const line = info.done + ' ' + info.verb + (info.notIn ? ' · ' + info.notIn + ' not handed in' : '');
     return (
       '<div class="m-grade-done" id="m-grade-done"><div class="m-grade-done-card">' +
       '<div class="m-grade-done-tick" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>' +
@@ -319,8 +319,8 @@ export const MGradeLook = (function () {
      covers nothing the next student is graded with. One return is held at
      a time: the next one, or leaving the grading screen, sends it at once.
      If the app closes first, the grade is still a draft, in To Return. */
-  var HOLD_MS = 7000;
-  var _held: {
+  const HOLD_MS = 7000;
+  let _held: {
     cid: string;
     aid: string;
     sid: string;
@@ -330,7 +330,7 @@ export const MGradeLook = (function () {
 
   function hold(cid: string, aid: string, unit: PhoneGradeUnit, send: (late: boolean) => void) {
     flush();
-    var h = { cid: cid, aid: aid, sid: unit.st.id, send: send, timer: 0 };
+    const h = { cid: cid, aid: aid, sid: unit.st.id, send: send, timer: 0 };
     h.timer = setTimeout(function () {
       if (_held === h) flush();
     }, HOLD_MS);
@@ -349,7 +349,7 @@ export const MGradeLook = (function () {
 
   // Send the held return now.
   function flush() {
-    var h = _held;
+    const h = _held;
     if (!h) return;
     _held = null;
     clearTimeout(h.timer);
@@ -361,11 +361,11 @@ export const MGradeLook = (function () {
 
   // Undo: nothing is sent, and the card comes back with its grade still a draft.
   function undo() {
-    var h = _held;
+    const h = _held;
     if (!h) return;
     _held = null;
     clearTimeout(h.timer);
-    var grade = W.MGrade;
+    const grade = W.MGrade;
     grade.hideCaughtUp();
     if (grade.studentWork()) {
       // One student's work: back to that piece.
@@ -373,7 +373,7 @@ export const MGradeLook = (function () {
       grade.jumpToStudent(grade.getCurrentIndex(), true);
       return;
     }
-    var idx = grade.studentCardIndex(h.cid, h.aid, h.sid);
+    const idx = grade.studentCardIndex(h.cid, h.aid, h.sid);
     if (idx >= 0) grade.jumpToStudent(idx);
   }
 
@@ -406,9 +406,9 @@ export const MGradeLook = (function () {
   }
 
   document.addEventListener('click', function (e) {
-    var target = e.target instanceof Element ? e.target.closest('[data-action]') : null;
+    const target = e.target instanceof Element ? e.target.closest('[data-action]') : null;
     if (!target) return;
-    var action = target.getAttribute('data-action');
+    const action = target.getAttribute('data-action');
     if (action === 'm-grade-roster') return openRoster();
     if (action === 'm-grade-more') return openMore();
     if (action === 'm-grade-next-student') return W.MGrade.nextStudent();

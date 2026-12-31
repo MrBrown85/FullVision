@@ -111,8 +111,8 @@ export function sheetsOf(classes: ClassRows[], about: ExAbout): ExSheet[] {
 }
 
 // The gradebook's soft level colours (teacher/gradebook.css .gb-grid).
-var LEVEL_FILL: Record<string, string> = { 1: 'FEE2E2', 2: 'F3ECDA', 3: 'DDE9DE', 4: 'DAEAEE' };
-var LEVEL_TEXT: Record<string, string> = { 1: '991B1B', 2: '7A5A1E', 3: '365C3A', 4: '2A5868' };
+const LEVEL_FILL: Record<string, string> = { 1: 'FEE2E2', 2: 'F3ECDA', 3: 'DDE9DE', 4: 'DAEAEE' };
+const LEVEL_TEXT: Record<string, string> = { 1: '991B1B', 2: '7A5A1E', 3: '365C3A', 4: '2A5868' };
 
 /* ── The workbook ──────────────────────────────────────────── */
 
@@ -196,7 +196,7 @@ function gridSheet(wb: ExWorkbook, s: ExGridSheet) {
     }),
   );
   dates.font = { color: { argb: 'FF5B616B' } };
-  for (var i = 3; i <= n; i++) dates.getCell(i).numFmt = 'yyyy-mm-dd';
+  for (let i = 3; i <= n; i++) dates.getCell(i).numFmt = 'yyyy-mm-dd';
   ws.addRow(g.categories).font = { color: { argb: 'FF5B616B' } };
   const head = ws.addRow(g.header);
   headerRow(ws, 3);

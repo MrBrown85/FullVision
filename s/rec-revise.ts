@@ -25,21 +25,21 @@ export interface RecReviseState {
 import type { StudentPageState } from './student.ts';
 export const RecRevise = (function () {
   'use strict';
-  var S: StudentPageState | null = null;
+  let S: StudentPageState | null = null;
 
   const on = window.RecUi.on;
 
   /** Opens the screen on a piece returned for revision.*/
   function open(aid: string) {
     if (!S || !on()) return;
-    var view = (StudentPage as StudentPageFull).viewOf ? (StudentPage as StudentPageFull).viewOf(S) : null;
-    var piece = view && view.work.filter(x => x.id === aid)[0];
+    const view = (StudentPage as StudentPageFull).viewOf ? (StudentPage as StudentPageFull).viewOf(S) : null;
+    const piece = view && view.work.filter(x => x.id === aid)[0];
     Promise.all([window.RecData.load(aid), window.RecData.urls(aid), window.RecData.feedback(aid)]).then(function (
       got: [Recording, Record<string, string>, { comments: RecComment[]; criteria: RecCriterion[] }],
     ) {
-      var rec = got[0];
-      var by = (rec.revise && rec.revise.sendBy) || (piece && piece.revision && piece.revision.reviseBy) || '';
-      var s = window.RecCardModel.split(got[2].comments);
+      const rec = got[0];
+      const by = (rec.revise && rec.revise.sendBy) || (piece && piece.revision && piece.revision.reviseBy) || '';
+      const s = window.RecCardModel.split(got[2].comments);
       window.RecPlay.stop();
       S!.rcr = {
         aid: aid,
@@ -94,7 +94,7 @@ export const RecRevise = (function () {
    * Edit a Part, in A3's screens.
    **/
   function edit(H: RecReviseState, id: string) {
-    var E = window.RecEdit;
+    const E = window.RecEdit;
     if (!E) return;
     window.RecStudent.enter(H.aid, 'revise', function (R: RecScreen) {
       R.step = 'home';
@@ -104,15 +104,15 @@ export const RecRevise = (function () {
   }
 
   function play(key: string) {
-    var H = S!.rcr;
-    var part = H!.rec.parts.filter((x: RecPart) => 'part:' + x.id === key)[0];
+    const H = S!.rcr;
+    const part = H!.rec.parts.filter((x: RecPart) => 'part:' + x.id === key)[0];
     if (part) window.RecPlay.toggle(key, () => window.RecPlay.oneSource(part, H!.urls));
   }
 
   function click(act: string, el: Element) {
-    var H = S && S.screen === 'rec-revise' && S.rcr;
+    const H = S && S.screen === 'rec-revise' && S.rcr;
     if (!H || act.indexOf('rcr-') !== 0) return;
-    var part = el.getAttribute('data-part') || '';
+    const part = el.getAttribute('data-part') || '';
     if (act === 'rcr-back') return leave();
     if (act === 'rcr-send') return send(H);
     if (act === 'rcr-again') return again(H, part);
@@ -121,12 +121,12 @@ export const RecRevise = (function () {
   }
 
   // Leaving the recording screens that Record Again opened comes back here, not to Assignments.
-  var RS = window.RecStudent;
-  var baseExit = RS && RS.exit;
+  const RS = window.RecStudent;
+  const baseExit = RS && RS.exit;
   if (baseExit) {
     RS.exit = function (list?: boolean) {
-      var R = S && S.rec;
-      var aid = R && R.from === 'revise' && on() ? R.aid : '';
+      const R = S && S.rec;
+      const aid = R && R.from === 'revise' && on() ? R.aid : '';
       baseExit(list);
       if (aid) {
         window.RecCard.refresh();

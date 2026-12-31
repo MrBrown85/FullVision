@@ -17,7 +17,7 @@ export const StudentPageReflections = (function () {
   'use strict';
 
   /* Handed over by StudentPageView (configure). */
-  var DAY: Intl.DateTimeFormatOptions,
+  let DAY: Intl.DateTimeFormatOptions,
     NEXT_ARROW: string,
     SEP: string,
     fmtDate: (iso: string | null | undefined, opts: Intl.DateTimeFormatOptions) => string,
@@ -36,9 +36,9 @@ export const StudentPageReflections = (function () {
      picked on the right. Start is the student page's own press
      (s/app.js); in the preview nothing answers it. ───────── */
 
-  var DONE_MARK =
+  const DONE_MARK =
     '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-  var SOON_MARK =
+  const SOON_MARK =
     '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>';
 
   // When a questionnaire is open, was sent, or opens.
@@ -57,7 +57,7 @@ export const StudentPageReflections = (function () {
       '<ul class="sp-side">' +
       items
         .map(function (x) {
-          var on = x === picked;
+          const on = x === picked;
           return (
             '<li><button type="button" class="sp-side-row' +
             (on ? ' sp-side-on' : '') +
@@ -89,10 +89,10 @@ export const StudentPageReflections = (function () {
 
   // One questionnaire as a card: when, its title, what it asks and how long, Start.
   function formCard(view: SvView, q: SvForm, desk: boolean) {
-    var sub = desk
+    const sub = desk
       ? [view.course && view.course.name, aboutMinutes(q)].filter(Boolean).join(SEP)
       : [q.line, aboutMinutes(q)].filter(Boolean).join(SEP);
-    var when = formWhen(q);
+    const when = formWhen(q);
     return (
       '<section class="sp-form-card">' +
       (when
@@ -110,7 +110,7 @@ export const StudentPageReflections = (function () {
 
   // A row of the phone's list: a mark, the title and its line; a button when it opens something.
   function formRow(x: SvForm, line: string, mark: string[], act: string) {
-    var inner =
+    const inner =
       (mark ? '<span class="sp-form-mark sp-form-mark-' + mark[0] + '">' + mark[1] + '</span>' : '') +
       '<span class="sp-row-text"><span class="sp-row-title">' +
       esc(x.title) +
@@ -139,16 +139,16 @@ export const StudentPageReflections = (function () {
   }
 
   function questionnairesBody(view: SvView, ui: SvUi) {
-    var items = view.questionnaires;
-    var of = function (state: string) {
+    const items = view.questionnaires;
+    const of = function (state: string) {
       return items.filter(function (q) {
         return q.state === state;
       });
     };
-    var open = of('open');
-    var done = of('sent');
-    var soon = of('soon');
-    var rows = function (list: SvForm[], mark: string[]) {
+    const open = of('open');
+    const done = of('sent');
+    const soon = of('soon');
+    const rows = function (list: SvForm[], mark: string[]) {
       return list.length
         ? '<ul class="sp-list">' +
             list
@@ -159,7 +159,7 @@ export const StudentPageReflections = (function () {
             '</ul>'
         : '';
     };
-    var picked = pieceIn(items, ui.form);
+    const picked = pieceIn(items, ui.form);
     return (
       '<h1 class="sp-page-title" tabindex="-1">Reflect</h1>' +
       '<div class="sp-split sp-forms">' +

@@ -32,16 +32,16 @@
    come. */
 import { esc } from '../shared/html.ts';
 
-export var StudentPageCarousel = (function () {
+export const StudentPageCarousel = (function () {
   'use strict';
 
-  var SEP = ' · ';
+  const SEP = ' · ';
   // How far below (or above) the screen a carousel starts fetching its first page.
-  var NEAR = '200px 0px';
+  const NEAR = '200px 0px';
   // The only addresses a page is drawn from: this device's own copies, or Demo Mode's pictures.
-  var PAGE_URL = /^(blob:|(\.\.)?\/assets\/sample-handouts\/)[^"'<>\s]*$/;
+  const PAGE_URL = /^(blob:|(\.\.)?\/assets\/sample-handouts\/)[^"'<>\s]*$/;
 
-  var ARROW =
+  const ARROW =
     '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg>';
 
   /* ── The pure half ─────────────────────────────────────────── */
@@ -53,7 +53,7 @@ export var StudentPageCarousel = (function () {
   // A piece's handouts in order: [ { rid, title, pages } ], 1 to 20 pages each.
   function handoutsOf(p: SvPiece | null | undefined) {
     return (p && Array.isArray(p.resources) ? p.resources : []).filter(function (r) {
-      var n = r && Number(r.pages);
+      const n = r && Number(r.pages);
       return !!r && r.kind === 'handout' && typeof r.id === 'string' && !!r.id && n >= 1 && n <= 20 && n % 1 === 0;
     });
   }
@@ -62,10 +62,10 @@ export var StudentPageCarousel = (function () {
      page (from 0, within its handout), of (its handout's pages), at (from 0,
      in the carousel) } ]. */
   function slidesOf(p: SvPiece) {
-    var out: import('../types/strict/L1-09').CarSlide[] = [];
+    const out: import('../types/strict/L1-09').CarSlide[] = [];
     handoutsOf(p).forEach(function (r) {
-      var n = Number(r.pages);
-      for (var k = 0; k < n; k++) {
+      const n = Number(r.pages);
+      for (let k = 0; k < n; k++) {
         out.push({ rid: r.id, title: r.title || 'Handout', page: k, of: n, at: out.length });
       }
     });
@@ -79,7 +79,7 @@ export var StudentPageCarousel = (function () {
 
   // i kept to 0 … n − 1.
   function clamp(i: unknown, n: number) {
-    var x = Math.floor(Number(i) || 0);
+    const x = Math.floor(Number(i) || 0);
     return n > 0 ? Math.max(0, Math.min(n - 1, x)) : 0;
   }
 
@@ -96,15 +96,15 @@ export var StudentPageCarousel = (function () {
   /* The pages to fetch for a carousel showing page i of n: that page, and
      the next when the student is looking at it (on screen, or swiping). */
   function wanted(i: number, n: number, looking: boolean) {
-    var at = clamp(i, n);
+    const at = clamp(i, n);
     if (!n) return [];
     return looking && at + 1 < n ? [at, at + 1] : [at];
   }
 
   // A page's shape as CSS aspect-ratio (its width / its height), kept between 1 / 2 and 2 / 1; '' when unknown.
   function ratioOf(w: unknown, h: unknown) {
-    var x = Number(w);
-    var y = Number(h);
+    const x = Number(w);
+    const y = Number(h);
     if (!(x > 0) || !(y > 0)) return '';
     if (x > 2 * y) return '2 / 1';
     if (y > 2 * x) return '1 / 2';
@@ -138,16 +138,16 @@ export var StudentPageCarousel = (function () {
      pictures are not in it: attach() puts each in when it is here. */
   function html(p: SvPiece) {
     if (!shows(p)) return '';
-    var slides = slidesOf(p);
-    var n = slides.length;
-    var many = n > 1;
-    var handouts = handoutsOf(p);
-    var name =
+    const slides = slidesOf(p);
+    const n = slides.length;
+    const many = n > 1;
+    const handouts = handoutsOf(p);
+    const name =
       handouts.length === 1
         ? handouts[0].title + SEP + (n === 1 ? '1 page' : n + ' pages')
         : handouts.length + ' handouts' + SEP + n + ' pages';
-    var dots = '';
-    for (var k = 0; many && k < n; k++) dots += '<span class="sp-car-dot' + (k ? '' : ' sp-car-dot-on') + '"></span>';
+    let dots = '';
+    for (let k = 0; many && k < n; k++) dots += '<span class="sp-car-dot' + (k ? '' : ' sp-car-dot-on') + '"></span>';
     return (
       '<section class="sp-car" data-car="' +
       esc(p.id) +
@@ -182,10 +182,10 @@ export var StudentPageCarousel = (function () {
 
   /* ── The page's half ───────────────────────────────────────── */
 
-  var at: Record<string, number> = {}; // piece id → the page its carousel shows, kept across a redraw
-  var ratios: Record<string, string> = {}; // piece id → its first page's shape, so a redraw keeps it
-  var wired: WeakMap<object, import('../types/strict/L1-09').CarWired> = new WeakMap(); // a carousel on the page → { near, look }: what to fetch as it comes near, or into view
-  var watching: WeakMap<object, IntersectionObserver[]> = new WeakMap(); // a page drawn → its two observers
+  const at: Record<string, number> = {}; // piece id → the page its carousel shows, kept across a redraw
+  const ratios: Record<string, string> = {}; // piece id → its first page's shape, so a redraw keeps it
+  const wired: WeakMap<object, import('../types/strict/L1-09').CarWired> = new WeakMap(); // a carousel on the page → { near, look }: what to fetch as it comes near, or into view
+  const watching: WeakMap<object, IntersectionObserver[]> = new WeakMap(); // a page drawn → its two observers
 
   function slidesIn(el: import('../types/strict/L1-09').CarEl): HTMLElement[] {
     return Array.prototype.slice.call(el.querySelectorAll('.sp-car-slide'));
@@ -199,7 +199,7 @@ export var StudentPageCarousel = (function () {
     source: import('../types/strict/L1-09').CarSource,
   ) {
     if (!url || !PAGE_URL.test(url) || !slide.isConnected) return;
-    var img = slide.querySelector('img');
+    let img = slide.querySelector('img');
     if (img && img.getAttribute('src') === url) return;
     if (!img) {
       img = document.createElement('img');
@@ -210,18 +210,18 @@ export var StudentPageCarousel = (function () {
       img.addEventListener('load', function () {
         slide.classList.add('sp-car-in');
         if (slide.getAttribute('data-at') !== '0') return;
-        var r = ratioOf((img as HTMLImageElement).naturalWidth, (img as HTMLImageElement).naturalHeight);
-        var pid = el.getAttribute('data-car') || '';
+        const r = ratioOf((img as HTMLImageElement).naturalWidth, (img as HTMLImageElement).naturalHeight);
+        const pid = el.getAttribute('data-car') || '';
         if (!r || ratios[pid] === r) return;
         ratios[pid] = r;
-        var track = el.querySelector('.sp-car-track');
+        const track = el.querySelector('.sp-car-track');
         if (track) track.style.setProperty('--sp-car-ratio', r);
       });
       img.addEventListener('error', function () {
         if ((img as HTMLImageElement).getAttribute('data-again')) return (img as HTMLImageElement).remove();
         (img as HTMLImageElement).setAttribute('data-again', '1');
-        var rid = slide.getAttribute('data-resource');
-        var page = Number(slide.getAttribute('data-page'));
+        const rid = slide.getAttribute('data-resource');
+        const page = Number(slide.getAttribute('data-page'));
         Promise.resolve(source.load(el.getAttribute('data-car'), rid, page, true)).then(function (again) {
           if (again && PAGE_URL.test(again) && again !== (img as HTMLImageElement).getAttribute('src'))
             (img as HTMLImageElement).src = again;
@@ -238,11 +238,11 @@ export var StudentPageCarousel = (function () {
     i: number,
     source: import('../types/strict/L1-09').CarSource,
   ) {
-    var slide = slidesIn(el)[i];
+    const slide = slidesIn(el)[i];
     if (!slide || slide.querySelector('img')) return;
-    var rid = slide.getAttribute('data-resource');
-    var page = Number(slide.getAttribute('data-page'));
-    var known = source.known(rid, page);
+    const rid = slide.getAttribute('data-resource');
+    const page = Number(slide.getAttribute('data-page'));
+    const known = source.known(rid, page);
     if (known) return put(el, slide, known, source);
     Promise.resolve(source.load(el.getAttribute('data-car'), rid, page, false)).then(
       function (url) {
@@ -256,41 +256,41 @@ export var StudentPageCarousel = (function () {
 
   // Dots, count, name and arrows for page i.
   function mark(el: import('../types/strict/L1-09').CarEl, i: number) {
-    var slides = slidesIn(el);
-    var n = slides.length;
-    var dots = el.querySelectorAll('.sp-car-dot');
-    for (var k = 0; k < dots.length; k++) dots[k].classList.toggle('sp-car-dot-on', k === i);
-    var count = el.querySelector('.sp-car-count');
+    const slides = slidesIn(el);
+    const n = slides.length;
+    const dots = el.querySelectorAll('.sp-car-dot');
+    for (let k = 0; k < dots.length; k++) dots[k].classList.toggle('sp-car-dot-on', k === i);
+    const count = el.querySelector('.sp-car-count');
     if (count) count.textContent = countText(i, n);
-    var cap = el.querySelector('.sp-car-caption');
-    var s = slides[i];
+    const cap = el.querySelector('.sp-car-caption');
+    const s = slides[i];
     if (cap && s) {
-      var title = s.getAttribute('data-name') || '';
+      const title = s.getAttribute('data-name') || '';
       if (cap.textContent !== title) cap.textContent = title;
     }
-    var prev = el.querySelector('.sp-car-prev');
-    var next = el.querySelector('.sp-car-next');
-    var had = document.activeElement;
+    const prev = el.querySelector('.sp-car-prev');
+    const next = el.querySelector('.sp-car-next');
+    const had = document.activeElement;
     if (prev) prev.hidden = i <= 0;
     if (next) next.hidden = i >= n - 1;
     // An arrow that went away had the keyboard: the pages keep it.
     if ((prev && had === prev && prev.hidden) || (next && had === next && next.hidden)) {
-      var track = el.querySelector('.sp-car-track');
+      const track = el.querySelector('.sp-car-track');
       if (track) track.focus({ preventScroll: true });
     }
   }
 
   function wire(el: import('../types/strict/L1-09').CarEl, source: import('../types/strict/L1-09').CarSource) {
-    var track = el.querySelector('.sp-car-track');
+    const track = el.querySelector('.sp-car-track');
     if (!track || wired.has(el)) return;
-    var pid = el.getAttribute('data-car') || '';
-    var n = slidesIn(el).length;
-    var cur = clamp(at[pid], n);
+    const pid = el.getAttribute('data-car') || '';
+    const n = slidesIn(el).length;
+    let cur = clamp(at[pid], n);
     if (ratios[pid]) track.style.setProperty('--sp-car-ratio', ratios[pid]);
     // A redraw keeps the page the student was on.
     if (cur && track.clientWidth) track.scrollLeft = cur * track.clientWidth;
     mark(el, cur);
-    var me = {
+    const me = {
       near: function () {
         wanted(cur, n, false).forEach(function (i) {
           fetchPage(el, i, source);
@@ -309,7 +309,7 @@ export var StudentPageCarousel = (function () {
        scroll to end, and a page between two (snap not landed yet) counts as
        the one more than half in view. */
     function follow() {
-      var i = indexAt((track as HTMLElement).scrollLeft, (track as HTMLElement).clientWidth, n);
+      const i = indexAt((track as HTMLElement).scrollLeft, (track as HTMLElement).clientWidth, n);
       if (i !== cur) {
         cur = i;
         at[pid] = i;
@@ -320,7 +320,7 @@ export var StudentPageCarousel = (function () {
     track.addEventListener('scroll', follow, { passive: true });
     track.addEventListener('scrollend', follow, { passive: true });
     function go(d: number) {
-      var to = clamp(cur + d, n);
+      const to = clamp(cur + d, n);
       if (to === cur) return;
       fetchPage(el, to, source);
       (track as HTMLElement).scrollTo({
@@ -329,7 +329,7 @@ export var StudentPageCarousel = (function () {
       });
     }
     el.addEventListener('click', function (e) {
-      var b =
+      const b =
         (e.target as HTMLElement | null) && (e.target as HTMLElement).closest
           ? (e.target as HTMLElement).closest('[data-car-go]')
           : null;
@@ -353,8 +353,8 @@ export var StudentPageCarousel = (function () {
     opts?: { scrollRoot?: Element | null },
   ) {
     if (!root || !root.querySelectorAll || !source) return;
-    var els = Array.prototype.slice.call(root.querySelectorAll('.sp-car'));
-    var was = watching.get(root);
+    const els = Array.prototype.slice.call(root.querySelectorAll('.sp-car'));
+    const was = watching.get(root);
     if (was)
       was.forEach(function (o) {
         o.disconnect();
@@ -366,25 +366,25 @@ export var StudentPageCarousel = (function () {
     });
     if (typeof IntersectionObserver !== 'function') {
       els.forEach(function (el) {
-        var w = wired.get(el);
+        const w = wired.get(el);
         if (w) w.near();
       });
       return;
     }
-    var box = (opts && opts.scrollRoot) || null;
-    var near = new IntersectionObserver(
+    const box = (opts && opts.scrollRoot) || null;
+    const near = new IntersectionObserver(
       function (entries) {
         entries.forEach(function (e) {
-          var w = e.isIntersecting && wired.get(e.target);
+          const w = e.isIntersecting && wired.get(e.target);
           if (w) w.near();
         });
       },
       { root: box, rootMargin: NEAR },
     );
-    var seen = new IntersectionObserver(
+    const seen = new IntersectionObserver(
       function (entries) {
         entries.forEach(function (e) {
-          var w = e.isIntersecting && wired.get(e.target);
+          const w = e.isIntersecting && wired.get(e.target);
           if (w) w.look();
         });
       },

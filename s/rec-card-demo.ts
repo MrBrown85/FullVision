@@ -16,14 +16,14 @@
      mark:true) with empty text, and criteria whose names are the page's own criterion names. */
 (function () {
   'use strict';
-  var RS = window.RecStudent;
-  var RD = window.RecData;
+  const RS = window.RecStudent;
+  const RD = window.RecData;
   if (!RS || !RD) return;
-  var H = 3600000;
-  var preset = '';
+  const H = 3600000;
+  let preset = '';
 
   function day(offset: number) {
-    var t = new Date(Date.now() + offset * 86400000);
+    const t = new Date(Date.now() + offset * 86400000);
     return t.getFullYear() + '-' + ('0' + (t.getMonth() + 1)).slice(-2) + '-' + ('0' + t.getDate()).slice(-2);
   }
 
@@ -35,7 +35,7 @@
     }
   }
 
-  var PIECE: Record<string, (isoDay: (n: number) => string) => Record<string, unknown>> = {
+  const PIECE: Record<string, (isoDay: (n: number) => string) => Record<string, unknown>> = {
     returned: function (isoDay) {
       return {
         due_date: isoDay(-4),
@@ -61,28 +61,28 @@
     },
   };
 
-  var baseStart = RS.demoStart;
+  const baseStart = RS.demoStart;
   RS.demoStart = function (state, kind: string) {
-    var ok = baseStart(state, kind);
-    var m = /^rec(?:-([a-z]+))?$/.exec(kind || '');
+    const ok = baseStart(state, kind);
+    const m = /^rec(?:-([a-z]+))?$/.exec(kind || '');
     preset = ok && m ? m[1] || 'none' : '';
     // A returned recording has Reflect on Feedback on, as artboard 33 shows it (the page sets demoReflect after this returns).
     if (preset === 'returned')
       Object.defineProperty(state, 'demoReflect', { get: () => true, set: () => {}, configurable: true });
     return ok;
   };
-  var basePiece = RS.demoPiece;
+  const basePiece = RS.demoPiece;
   RS.demoPiece = function (isoDay: (n: number) => string) {
-    var p = basePiece(isoDay);
+    const p = basePiece(isoDay);
     return PIECE[preset] ? Object.assign(p, PIECE[preset](isoDay)) : p;
   };
 
   /** The preset's dates, moved to now.*/
   function redate(rec: Recording) {
-    var now = Date.now();
-    var back = rec.status === 'returned' || rec.status === 'revise';
-    var dp = rec.parts.filter((p: RecPart) => /^dp-/.test(p.id));
-    var end = back ? now - 74 * H : rec.status === 'sent' ? now - 22 * H : now - H;
+    const now = Date.now();
+    const back = rec.status === 'returned' || rec.status === 'revise';
+    const dp = rec.parts.filter((p: RecPart) => /^dp-/.test(p.id));
+    const end = back ? now - 74 * H : rec.status === 'sent' ? now - 22 * H : now - H;
     dp.forEach(function (p: RecPart, i: number) {
       p.at = new Date(end - (dp.length - 1 - i) * 3 * H).toISOString();
     });
@@ -98,24 +98,24 @@
     return rec;
   }
 
-  var baseLoad = RD.load;
+  const baseLoad = RD.load;
   RD.load = function () {
     return baseLoad
       .apply(RD, arguments as ArrayLike<unknown> as [string])
       .then((rec: Recording) => (demoOn() ? redate(rec) : rec));
   };
 
-  var baseFeedback = RD.feedback;
+  const baseFeedback = RD.feedback;
   RD.feedback = function () {
     return baseFeedback.apply(RD, arguments as ArrayLike<unknown> as [string]).then(function (fb: {
       comments: RecComment[];
       criteria: RecCriterion[];
     }) {
       if (!demoOn() || !fb.criteria.length) return fb;
-      var crit = fb.criteria.map(c =>
+      const crit = fb.criteria.map(c =>
         c.id === 'creative' ? { id: 'creative', name: 'Questioning and Predicting', level: 2 } : c,
       );
-      var marks = fb.comments.map(c => ({ id: 'mk-' + c.id, at: c.at, crit: c.crit, text: '' }));
+      const marks = fb.comments.map(c => ({ id: 'mk-' + c.id, at: c.at, crit: c.crit, text: '' }));
       return { criteria: crit, comments: fb.comments.concat(marks) };
     });
   };

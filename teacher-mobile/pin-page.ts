@@ -14,7 +14,7 @@
   function _pinPage() {
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
     function typing() {
-      var a = document.activeElement;
+      const a = document.activeElement;
       return a instanceof HTMLElement && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
     }
     function settle() {

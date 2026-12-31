@@ -14,13 +14,13 @@ export const ReportSheets = (function () {
   'use strict';
 
   /* One ruled line, from reports.css (.report-ruled repeats every 22px). */
-  var LINE_PX = 22;
+  const LINE_PX = 22;
   /* A v5 (grid) form's rows were 20px; a comment box's chrome about 40px. */
-  var ROW_PX = 20;
-  var BOX_PX = 40;
+  const ROW_PX = 20;
+  const BOX_PX = 40;
 
   function _c(block: string, size?: string, extra?: Partial<RsCell>): RsCell {
-    var cell: RsCell = { block: block, size: size || 'row' };
+    const cell: RsCell = { block: block, size: size || 'row' };
     if (extra)
       Object.keys(extra).forEach(function (k) {
         cell[k] = extra[k];
@@ -31,7 +31,7 @@ export const ReportSheets = (function () {
     return { cells: cells };
   }
   /* The Report Card starter, from the audit canvas. */
-  var FORM_REPORT_CARD: RsForm = {
+  const FORM_REPORT_CARD: RsForm = {
     v: 6,
     id: 'report-card',
     name: 'Report Card',
@@ -63,7 +63,7 @@ export const ReportSheets = (function () {
      of the palette; a saved layout that has one keeps it. An option's
      `choices` are numbers or { v, label }; a `text` option is a line the
      teacher writes. */
-  var BLOCKS: Record<string, RsBlockDef> = {
+  const BLOCKS: Record<string, RsBlockDef> = {
     header: {
       label: 'Letterhead',
       locked: true,
@@ -276,14 +276,14 @@ export const ReportSheets = (function () {
   };
 
   function _int(v: unknown, d: number): number {
-    var n = v == null || v === '' ? NaN : Number(v);
+    const n = v == null || v === '' ? NaN : Number(v);
     return isFinite(n) ? Math.round(n) : d;
   }
   function _clamp(n: number, lo: number, hi: number) {
     return Math.max(lo, Math.min(hi, n));
   }
   function canHalf(id: string) {
-    var def = BLOCKS[id];
+    const def = BLOCKS[id];
     return !!def && def.half !== false && !def.pinnable;
   }
   function _linesOf(def: RsBlockDef, v: unknown): number | undefined {
@@ -295,21 +295,21 @@ export const ReportSheets = (function () {
      its no-evidence rule, its lines. */
   function _cleanCell(raw: RsLegacyCell | null | undefined): RsCell | null {
     if (!raw || typeof raw !== 'object') return null;
-    var def = BLOCKS[raw.block];
+    const def = BLOCKS[raw.block];
     if (!def) return null;
-    var cell: RsCell = { block: raw.block, size: raw.size === 'half' && canHalf(raw.block) ? 'half' : 'row' };
+    const cell: RsCell = { block: raw.block, size: raw.size === 'half' && canHalf(raw.block) ? 'half' : 'row' };
     if (raw.options && typeof raw.options === 'object' && !Array.isArray(raw.options)) {
       cell.options = JSON.parse(JSON.stringify(raw.options));
     }
     if (def.noEvidence && (raw.noEvidence === 'hide' || raw.noEvidence === 'show')) cell.noEvidence = raw.noEvidence;
-    var lines = _linesOf(def, raw.lines);
+    const lines = _linesOf(def, raw.lines);
     if (lines != null) cell.lines = lines;
     return cell;
   }
 
   /* ── Migration from the earlier shapes ────────────────────────── */
   function _v3ToPages(raw: RsV3): RsV4 & { v: number } {
-    var toRows = function (list: (RsV3Item | null)[] | undefined): RsLegacyRow[] {
+    const toRows = function (list: (RsV3Item | null)[] | undefined): RsLegacyRow[] {
       return (list || [])
         .map(function (it) {
           if (!it) return null;
@@ -320,7 +320,7 @@ export const ReportSheets = (function () {
               }),
             };
           }
-          var cell: RsLegacyCell = { block: it.block, span: 12 };
+          const cell: RsLegacyCell = { block: it.block, span: 12 };
           if (it.room && it.room.lines) {
             cell.height = 'fixed';
             cell.lines = it.room.lines;
@@ -329,7 +329,7 @@ export const ReportSheets = (function () {
         })
         .filter(Boolean) as RsLegacyRow[];
     };
-    var pinned: string | null = null;
+    let pinned: string | null = null;
     (raw.front || []).concat(raw.back || []).forEach(function (it) {
       if (it && it.pinned) pinned = it.block;
     });
@@ -345,10 +345,10 @@ export const ReportSheets = (function () {
   /* A v4 row's spans, made to add up to 12 as v4 did (12; 6+6; 8+4; 4+8;
      4+4+4). */
   function _rowSpans(cells: RsLegacyCell[]): number[] {
-    var spans = cells.map(function (c) {
+    const spans = cells.map(function (c) {
       return [12, 8, 6, 4].indexOf(Number(c.span)) >= 0 ? Number(c.span) : 12;
     });
-    var sum = spans.reduce(function (a, s) {
+    const sum = spans.reduce(function (a, s) {
       return a + s;
     }, 0);
     if (sum === 12) return spans;
@@ -359,7 +359,7 @@ export const ReportSheets = (function () {
   /* A v4 cell's room in grid rows: its lines for the comment, response and
      text blocks (the comment held 8 unless set to Fit Content). */
   function _v4Rows(c: RsLegacyCell): number {
-    var lines = Number(c.lines);
+    const lines = Number(c.lines);
     if (BLOCKS[c.block].fill && c.height === 'fixed' && lines >= 1)
       return Math.ceil((lines * LINE_PX + BOX_PX) / ROW_PX);
     if (c.block === 'teacher-narrative' && c.height !== 'fit') return Math.ceil((8 * LINE_PX + BOX_PX) / ROW_PX);
@@ -368,12 +368,12 @@ export const ReportSheets = (function () {
   /* v4 (pages of rows of cells with spans) to v5: each row's cells side by
      side at the row's running y, x and w from the spans. */
   function _v4ToV5(base: RsV4): RsV5 & { v: number } {
-    var seen: Record<string, boolean> = {};
-    var pages = base.pages.map(function (pg) {
-      var y = 0;
-      var blocks: RsV5Block[] = [];
+    const seen: Record<string, boolean> = {};
+    const pages = base.pages.map(function (pg) {
+      let y = 0;
+      const blocks: RsV5Block[] = [];
       ((pg && pg.rows) || []).forEach(function (row) {
-        var cells = ((row && row.cells) || [])
+        const cells = ((row && row.cells) || [])
           .filter(function (c) {
             if (!c || !BLOCKS[c.block] || seen[c.block]) return false;
             seen[c.block] = true;
@@ -381,12 +381,12 @@ export const ReportSheets = (function () {
           })
           .slice(0, 3);
         if (!cells.length) return;
-        var spans = _rowSpans(cells);
-        var x = 0;
-        var rowH = 0;
+        const spans = _rowSpans(cells);
+        let x = 0;
+        let rowH = 0;
         cells.forEach(function (c, i) {
-          var h = _v4Rows(c);
-          var b: RsV5Block = { block: c.block, x: x, y: y, w: spans[i], h: h };
+          const h = _v4Rows(c);
+          const b: RsV5Block = { block: c.block, x: x, y: y, w: spans[i], h: h };
           if (c.options) b.options = c.options;
           if (c.noEvidence) b.noEvidence = c.noEvidence;
           blocks.push(b);
@@ -413,8 +413,8 @@ export const ReportSheets = (function () {
      Side, become a pair; a lone block at most half wide that may go Side
      by Side keeps that width. A fill block's rows become lines. */
   function _v5ToV6(base: RsV5): RsSaved {
-    var sides = (base.pages || []).map(function (pg) {
-      var blocks = ((pg && pg.blocks) || [])
+    const sides = (base.pages || []).map(function (pg) {
+      const blocks = ((pg && pg.blocks) || [])
         .filter(function (b) {
           return b && BLOCKS[b.block];
         })
@@ -423,11 +423,11 @@ export const ReportSheets = (function () {
           if (a.block === 'header' || b.block === 'header') return a.block === 'header' ? -1 : 1;
           return (Number(a.y) || 0) - (Number(b.y) || 0) || (Number(a.x) || 0) - (Number(b.x) || 0);
         });
-      var rows: RsRow[] = [];
-      for (var i = 0; i < blocks.length; i++) {
-        var a = blocks[i];
-        var cell = _fromV5Block(a);
-        var b = blocks[i + 1];
+      const rows: RsRow[] = [];
+      for (let i = 0; i < blocks.length; i++) {
+        const a = blocks[i];
+        const cell = _fromV5Block(a);
+        const b = blocks[i + 1];
         if (
           b &&
           Number(b.y) === Number(a.y) &&
@@ -437,7 +437,7 @@ export const ReportSheets = (function () {
           canHalf(b.block)
         ) {
           cell.size = 'half';
-          var other = _fromV5Block(b);
+          const other = _fromV5Block(b);
           other.size = 'half';
           rows.push({ cells: [cell, other] });
           i++;
@@ -459,8 +459,8 @@ export const ReportSheets = (function () {
     };
   }
   function _fromV5Block(b: RsV5Block): RsCell {
-    var def = BLOCKS[b.block];
-    var cell: RsCell = { block: b.block, size: 'row' };
+    const def = BLOCKS[b.block];
+    const cell: RsCell = { block: b.block, size: 'row' };
     if (b.options) cell.options = b.options;
     if (b.noEvidence) cell.noEvidence = b.noEvidence;
     if (def.fill && def.lines && b.h != null) {
@@ -477,7 +477,7 @@ export const ReportSheets = (function () {
      pairs) and the old presets ({preset, blocks}) migrate here; nothing
      saved is lost. Absent → the Report Card. */
   function normalizeForm(raw: RsSaved | null | undefined): RsForm {
-    var base: RsSaved | null = raw && typeof raw === 'object' ? raw : null;
+    let base: RsSaved | null = raw && typeof raw === 'object' ? raw : null;
     if (base && !Array.isArray(base.pages) && !Array.isArray(base.sides)) {
       if (Array.isArray(base.front) || Array.isArray(base.back)) base = _v3ToPages(base as RsV3);
       else base = null;
@@ -492,12 +492,12 @@ export const ReportSheets = (function () {
       base = _v4ToV5(base as RsV4);
     }
     if (!Array.isArray(base.sides)) base = _v5ToV6(base as RsV5);
-    var seen: Record<string, boolean> = {};
-    var head = null as RsCell | null;
-    var sides = (base.sides as RsSide[]).map(function (sd) {
-      var rows: RsRow[] = [];
+    const seen: Record<string, boolean> = {};
+    let head = null as RsCell | null;
+    let sides = (base.sides as RsSide[]).map(function (sd) {
+      const rows: RsRow[] = [];
       ((sd && sd.rows) || []).forEach(function (row) {
-        var cells = ((row && row.cells) || [])
+        const cells = ((row && row.cells) || [])
           .map(_cleanCell)
           .filter(function (c: RsCell | null) {
             if (!c || seen[c.block]) return false;
@@ -527,16 +527,16 @@ export const ReportSheets = (function () {
       return { rows: rows };
     });
     if (!sides.length) sides = [{ rows: [] }];
-    var header: RsCell = { block: 'header', size: 'row' };
+    const header: RsCell = { block: 'header', size: 'row' };
     if (head && head.options) header.options = head.options;
     seen.header = true;
     sides[0].rows.unshift({ cells: [header] });
-    var pinned =
+    const pinned =
       base.pinned && BLOCKS[base.pinned] && BLOCKS[base.pinned].pinnable && seen[base.pinned] ? base.pinned : null;
     if (pinned) {
       // The pinned block is the last row of its side, alone, at Row width.
       sides.forEach(function (sd) {
-        var at = -1;
+        let at = -1;
         sd.rows.forEach(function (row, i) {
           if (
             row.cells.some(function (c) {
@@ -546,23 +546,23 @@ export const ReportSheets = (function () {
             at = i;
         });
         if (at < 0) return;
-        var row = sd.rows.splice(at, 1)[0];
-        var rest = row.cells.filter(function (c) {
+        const row = sd.rows.splice(at, 1)[0];
+        const rest = row.cells.filter(function (c) {
           return c.block !== pinned;
         });
         if (rest.length) sd.rows.splice(at, 0, { cells: rest });
-        var cell = row.cells.find(function (c) {
+        const cell = row.cells.find(function (c) {
           return c.block === pinned;
         }) as RsCell;
         cell.size = 'row';
         sd.rows.push({ cells: [cell] });
       });
     }
-    var per: Record<string, { hide: string[] }> = {};
+    const per: Record<string, { hide: string[] }> = {};
     if (base.perStudent && typeof base.perStudent === 'object') {
       Object.keys(base.perStudent).forEach(function (sid) {
-        var e = ((base as RsSaved).perStudent as NonNullable<RsSaved['perStudent']>)[sid];
-        var hide = Array.isArray(e && e.hide)
+        const e = ((base as RsSaved).perStudent as NonNullable<RsSaved['perStudent']>)[sid];
+        const hide = Array.isArray(e && e.hide)
           ? (e.hide as string[]).filter(function (id) {
               return BLOCKS[id] && id !== 'header';
             })
@@ -570,7 +570,7 @@ export const ReportSheets = (function () {
         if (hide.length) per[sid] = { hide: hide };
       });
     }
-    var out: RsForm = {
+    const out: RsForm = {
       v: 6,
       id: base.id || 'report-card',
       name: base.name || 'Report Card',
@@ -582,9 +582,9 @@ export const ReportSheets = (function () {
     // Front Only remembered the side each folded block came from, so Front
     // and Back could put it back. Only a one-sided form keeps it.
     if (sides.length === 1 && base.folded && typeof base.folded === 'object') {
-      var folded: Record<string, number> = {};
+      const folded: Record<string, number> = {};
       Object.keys(base.folded).forEach(function (id) {
-        var at = Number(((base as RsSaved).folded as Record<string, unknown>)[id]);
+        const at = Number(((base as RsSaved).folded as Record<string, unknown>)[id]);
         if (seen[id] && id !== 'header' && at >= 1 && at === Math.floor(at)) folded[id] = at;
       });
       if (Object.keys(folded).length) out.folded = folded;
@@ -594,7 +594,7 @@ export const ReportSheets = (function () {
 
   /* ── Reading the form ─────────────────────────────────────────── */
   function hiddenFor(f: RsForm, sid: string): string[] {
-    var e = f.perStudent && f.perStudent[sid];
+    const e = f.perStudent && f.perStudent[sid];
     return e && e.hide ? e.hide.slice() : [];
   }
 

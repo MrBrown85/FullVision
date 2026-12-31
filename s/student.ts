@@ -150,14 +150,14 @@ export interface StudentPageState {
   rch?: import('./rec-feedback-play.ts').RecHearState | null;
   rcr?: import('./rec-revise.ts').RecReviseState | null;
 }
-export var StudentPage = (function () {
+export let StudentPage = (function () {
   'use strict';
 
   // A slip's code is six characters, a card's eight (Colin, Nov 10), from
   // the same alphabet. Only the server says which a code is.
-  var CODE_RE = /^[ABCDEFGHJKMNPQRTUVWXYZ2346789]{6}(?:[ABCDEFGHJKMNPQRTUVWXYZ2346789]{2})?$/;
+  const CODE_RE = /^[ABCDEFGHJKMNPQRTUVWXYZ2346789]{6}(?:[ABCDEFGHJKMNPQRTUVWXYZ2346789]{2})?$/;
 
-  var MESSAGES: Record<string, string> = {
+  const MESSAGES: Record<string, string> = {
     not_found:
       'This code was not recognized. Check the letters and numbers on your card. If you have a newer card, use that one. If not, ask your teacher for a new card.',
     used: 'This slip is already used. Ask your teacher for a new slip if you need to change something.',
@@ -186,7 +186,7 @@ export var StudentPage = (function () {
     card_network: 'FullVision could not be reached. Check the internet connection and try again.',
     signed_out: 'You are signed out. Scan or type your card to open your page again.',
   };
-  var MONTHS = [
+  const MONTHS = [
     'January',
     'February',
     'March',
@@ -202,7 +202,7 @@ export var StudentPage = (function () {
   ];
 
   // Set by start() (freshState, then share()) before any use.
-  var S = null as unknown as StudentPageState;
+  let S = null as unknown as StudentPageState;
 
   function freshState() {
     return {
@@ -273,23 +273,23 @@ export var StudentPage = (function () {
 
   /* "Science 8 · Block B", as the class list shows it. */
   function className(course: { name?: string; block?: unknown } | null | undefined) {
-    var name = (course && course.name) || '';
-    var b = String((course && course.block) || '').trim();
+    const name = (course && course.name) || '';
+    const b = String((course && course.block) || '').trim();
     if (!b) return name;
-    var label = /^[A-Za-z0-9]{1,2}$/.test(b) ? 'Block ' + b.toUpperCase() : b;
+    const label = /^[A-Za-z0-9]{1,2}$/.test(b) ? 'Block ' + b.toUpperCase() : b;
     return name.toLowerCase().indexOf(label.toLowerCase()) >= 0 ? name : name + ' \u00b7 ' + label;
   }
 
   /* As it is printed: a slip's K7M-4QX, a card's K7M4-QX2P. Anything
      else is shown as typed. */
   function prettyCode(c: string) {
-    var half = c.length === 6 || c.length === 8 ? c.length / 2 : 0;
+    const half = c.length === 6 || c.length === 8 ? c.length / 2 : 0;
     return half ? c.slice(0, half) + '-' + c.slice(half) : c;
   }
 
   function fmtDate(iso: string | null | undefined, opts?: Intl.DateTimeFormatOptions) {
     if (!iso) return '';
-    var t = new Date(String(iso).length === 10 ? iso + 'T12:00:00' : iso);
+    const t = new Date(String(iso).length === 10 ? iso + 'T12:00:00' : iso);
     return isNaN(t.getTime()) ? '' : t.toLocaleDateString('en-CA', opts || { month: 'long', day: 'numeric' });
   }
 
@@ -343,11 +343,11 @@ export var StudentPage = (function () {
   // The desktop's loading screen with lines for students
   // (shared/loading-screen.js); paint() starts the lines turning.
   // The page's name while it does not know whose page it is opening.
-  var NEITHER = 'FullVision';
+  const NEITHER = 'FullVision';
 
   function renderLoading(state: StudentPageState | null | undefined) {
-    var heading = (state && state.heading) || '';
-    var body = window.FVLoading
+    const heading = (state && state.heading) || '';
+    const body = window.FVLoading
       ? window.FVLoading.html('student', 'Opening your page', true)
       : '<p class="sp-lead sp-msg-calm" role="status">Loading Page…</p>';
     return (
@@ -402,11 +402,11 @@ export var StudentPage = (function () {
   /* Who are you? A birthday or student number, or the slip's or card's
      password. */
   function identityFields(state: StudentPageState) {
-    var by = state.data!.check;
-    var paper = paperOf(state.data!);
-    var msg = state.message ? '<p class="sp-msg" role="alert" id="sp-check-msg">' + esc(state.message) + '</p>' : '';
+    const by = state.data!.check;
+    const paper = paperOf(state.data!);
+    const msg = state.message ? '<p class="sp-msg" role="alert" id="sp-check-msg">' + esc(state.message) + '</p>' : '';
     // With a message up, each field says it is the one the message is about.
-    var told = state.message ? ' aria-describedby="sp-check-msg" aria-invalid="true"' : '';
+    const told = state.message ? ' aria-describedby="sp-check-msg" aria-invalid="true"' : '';
     if (by === 'password') {
       return (
         '<p class="sp-lead">To confirm your identity, type the password printed on your ' +
@@ -423,7 +423,7 @@ export var StudentPage = (function () {
     }
     // A password printed before the teacher added a birthday or number still
     // works: the same box takes it.
-    var pw = !!state.data!.also_password;
+    const pw = !!state.data!.also_password;
     return (
       '<p class="sp-lead">To confirm your identity, enter your birthday or your student number' +
       (pw ? ', or the password on your ' + paper : '') +
@@ -444,14 +444,14 @@ export var StudentPage = (function () {
 
   // `told` is extra attributes for each picker (identityFields' pointer at its message).
   function birthdayPickers(state: StudentPageState, told: string) {
-    var b = state.bday || {};
-    var now = new Date().getFullYear();
-    var years: number[] = [];
-    for (var y = now - 5; y >= now - 25; y--) years.push(y);
-    var opt = function (v: string | number, label: string | number, cur: unknown) {
+    const b = state.bday || {};
+    const now = new Date().getFullYear();
+    const years: number[] = [];
+    for (let y = now - 5; y >= now - 25; y--) years.push(y);
+    const opt = function (v: string | number, label: string | number, cur: unknown) {
       return '<option value="' + v + '"' + (String(cur) === String(v) ? ' selected' : '') + '>' + label + '</option>';
     };
-    var sel = function (id: string, label: string, opts: string) {
+    const sel = function (id: string, label: string, opts: string) {
       return (
         '<div class="sp-bday-f"><label class="sp-sub-label" for="' +
         id +
@@ -466,8 +466,8 @@ export var StudentPage = (function () {
         '</select></div>'
       );
     };
-    var days = '';
-    for (var d = 1; d <= 31; d++) days += opt(d, d, b.d);
+    let days = '';
+    for (let d = 1; d <= 31; d++) days += opt(d, d, b.d);
     return (
       '<div class="sp-bday">' +
       sel(
@@ -526,13 +526,13 @@ export var StudentPage = (function () {
      and root, the same objects as the ones here: share(S, root) hands them
      over again each time either is replaced. test adds to
      StudentPage._test. */
-  var SCREENS: Record<string, (state: StudentPageState) => string> = {
+  const SCREENS: Record<string, (state: StudentPageState) => string> = {
     loading: renderLoading,
     notme: renderNotMe,
     message: renderMessage,
     unreached: renderUnreached,
   };
-  var files: import('../types/strict/L1-09').StudentScreenFile[] = [];
+  const files: import('../types/strict/L1-09').StudentScreenFile[] = [];
 
   function addScreens(f: import('../types/strict/L1-09').StudentScreenFile) {
     files.push(f);
@@ -554,7 +554,7 @@ export var StudentPage = (function () {
   /* ── The edge function ─────────────────────────────────────── */
 
   function endpoint() {
-    var base = ((window.__ENV && window.__ENV.SUPABASE_URL) || '').replace(/\/$/, '');
+    const base = ((window.__ENV && window.__ENV.SUPABASE_URL) || '').replace(/\/$/, '');
     return base + '/functions/v1/student-submit?forceFunctionRegion=ca-central-1';
   }
 
@@ -566,12 +566,12 @@ export var StudentPage = (function () {
      is dropped: its promise never settles, so nothing that waited on it
      runs. This is the one place that is decided, for a slip, a card and
      Demo Mode alike: `call` goes through it, and so does app.js's `ask`. */
-  var turn = 0;
+  let turn = 0;
   function newTurn() {
     turn += 1;
   }
   function whileCurrent<T>(promise: T | PromiseLike<T>) {
-    var mine = turn;
+    const mine = turn;
     return new Promise<T>(function (resolve) {
       Promise.resolve(promise).then(function (value) {
         if (mine === turn) resolve(value);
@@ -603,7 +603,7 @@ export var StudentPage = (function () {
   }
 
   function messageFor(res: StudentRouteReply) {
-    var e = (res && res.error) || 'network';
+    const e = (res && res.error) || 'network';
     if (e === 'not_open_yet' && res.opens_on) return 'These questions open on ' + fmtDate(res.opens_on) + '.';
     return MESSAGES[e] || MESSAGES.network;
   }
@@ -615,10 +615,10 @@ export var StudentPage = (function () {
      and the questionnaire, all of a card's drafts under one key, and that
      key goes at every sign-out (app.js), as everything else of the
      student's does (ruling 138). */
-  var CARD_DRAFTS = 'fv-s-card-drafts';
+  const CARD_DRAFTS = 'fv-s-card-drafts';
   function cardDrafts(): Record<string, { answers: StudentPageState['answers']; part: number }> {
     try {
-      var all = JSON.parse(sessionStorage.getItem(CARD_DRAFTS) || 'null');
+      const all = JSON.parse(sessionStorage.getItem(CARD_DRAFTS) || 'null');
       return all && typeof all === 'object' ? all : {};
     } catch (e) {
       return {};
@@ -629,10 +629,10 @@ export var StudentPage = (function () {
   /* While a student types, the draft is kept once they pause (DRAFT_PAUSE_MS), not on every key:
      each keep turns every answer into text. Any other keep, a clear, and the page being hidden or
      closed keep or drop it at once. */
-  var DRAFT_PAUSE_MS = 400;
-  var draftLater = null as number | null;
+  const DRAFT_PAUSE_MS = 400;
+  let draftLater = null as number | null;
   function saveDraftSoon() {
-    var mine = S;
+    const mine = S;
     clearTimeout(draftLater as number);
     draftLater = setTimeout(function () {
       draftLater = null;
@@ -648,7 +648,7 @@ export var StudentPage = (function () {
     if (!S || S.demo) return;
     try {
       if (S.cardForm) {
-        var all = cardDrafts();
+        const all = cardDrafts();
         all[cardDraftId()] = { answers: S.answers, part: S.part };
         sessionStorage.setItem(CARD_DRAFTS, JSON.stringify(all));
         return;
@@ -662,7 +662,7 @@ export var StudentPage = (function () {
   }
   function loadDraft() {
     try {
-      var d = S.cardForm ? cardDrafts()[cardDraftId()] : JSON.parse(sessionStorage.getItem(draftKey()) || 'null');
+      const d = S.cardForm ? cardDrafts()[cardDraftId()] : JSON.parse(sessionStorage.getItem(draftKey()) || 'null');
       if (d && d.answers && typeof d.answers === 'object') S.answers = d.answers;
     } catch (e) {
       /* nothing saved */
@@ -673,7 +673,7 @@ export var StudentPage = (function () {
     draftLater = null;
     try {
       if (S.cardForm) {
-        var all = cardDrafts();
+        const all = cardDrafts();
         delete all[cardDraftId()];
         if (Object.keys(all).length) sessionStorage.setItem(CARD_DRAFTS, JSON.stringify(all));
         else sessionStorage.removeItem(CARD_DRAFTS);
@@ -701,9 +701,9 @@ export var StudentPage = (function () {
     // The teacher-built sample (s/questionnaire.js): no template behind it.
     if (which === 'custom' && (api as typeof api & { demoCustom?: () => unknown }).demoCustom)
       return (api as typeof api & { demoCustom: () => unknown }).demoCustom();
-    var tpls = typeof QUESTIONNAIRE_TEMPLATES !== 'undefined' ? QUESTIONNAIRE_TEMPLATES : [];
+    const tpls = typeof QUESTIONNAIRE_TEMPLATES !== 'undefined' ? QUESTIONNAIRE_TEMPLATES : [];
     function part(id: string, extra?: Record<string, unknown>) {
-      var t = tpls.find(function (x) {
+      const t = tpls.find(function (x) {
         return x.id === id;
       });
       if (!t) return null;
@@ -721,7 +721,7 @@ export var StudentPage = (function () {
         extra || {},
       );
     }
-    var parts =
+    const parts =
       which === 'about' ? [part('about-me')] : [part('core-8-1'), part('goal-checkin', { title: 'Goal Check-In' })];
     return {
       ok: true,
@@ -751,7 +751,7 @@ export var StudentPage = (function () {
   /* ── Flow ──────────────────────────────────────────────────── */
 
   // Set by start() before any use.
-  var root = null as unknown as HTMLElement;
+  let root = null as unknown as HTMLElement;
 
   function paint(focusSel?: string | null) {
     if (!root) return;
@@ -765,7 +765,7 @@ export var StudentPage = (function () {
     files.forEach(function (f) {
       if (f.drawn) f.drawn(root, S);
     });
-    var f = (focusSel ? root.querySelector(focusSel) : null) as HTMLElement | null;
+    const f = (focusSel ? root.querySelector(focusSel) : null) as HTMLElement | null;
     if (f && !(f.tagName === 'SELECT' && window.SendWordFrom && window.SendWordFrom.touch())) f.focus(); // a phone's picker opens on focus
   }
 
@@ -777,10 +777,10 @@ export var StudentPage = (function () {
      the press is over; a press counts for 700 ms at most, so a lift the
      page never hears of holds nothing back. Each `run` checks for itself
      that its screen is still the one showing. */
-  var PRESS_MS = 700;
-  var pressAt = 0;
-  var pressTimer = 0;
-  var waiting: Array<() => void> = [];
+  const PRESS_MS = 700;
+  let pressAt = 0;
+  let pressTimer = 0;
+  const waiting: Array<() => void> = [];
   // True while a press is under way: `run` is kept and goes when it ends.
   function later(run: () => void) {
     if (!pressAt || Date.now() - pressAt >= PRESS_MS) return false;
@@ -802,8 +802,8 @@ export var StudentPage = (function () {
   function pageY() {
     return typeof window !== 'undefined' ? window.scrollY || window.pageYOffset || 0 : 0;
   }
-  var listAt = null as { y: number; tab: string; segment: string } | null; // { y, tab, segment }: the list's scroll when something opened over it
-  var listScroll = {
+  let listAt = null as { y: number; tab: string; segment: string } | null; // { y, tab, segment }: the list's scroll when something opened over it
+  const listScroll = {
     before: function (u: import('../types/strict/L1-09').ListState) {
       return { over: overList(u), y: pageY(), tab: u.tab, segment: u.segment };
     },
@@ -816,13 +816,13 @@ export var StudentPage = (function () {
       u: import('../types/strict/L1-09').ListState,
       top: boolean,
     ) {
-      var same = function (at: { tab: string; segment: string } | null) {
+      const same = function (at: { tab: string; segment: string } | null) {
         return !!at && at.tab === u.tab && at.segment === u.segment;
       };
-      var isOver = overList(u);
+      const isOver = overList(u);
       // Opened over the list it was tapped on: that list's scroll is kept for the way back.
       if (!was.over && isOver) listAt = same(was) ? was : null;
-      var back = was.over && !isOver && same(listAt) ? listAt : null;
+      const back = was.over && !isOver && same(listAt) ? listAt : null;
       if (!isOver) listAt = null;
       if (typeof window === 'undefined' || typeof window.scrollTo !== 'function') return;
       if (!back) {
@@ -830,7 +830,7 @@ export var StudentPage = (function () {
         return;
       }
       // The list may still be growing (thumbnails): tried again for a few frames while it is too short.
-      var tries = 10;
+      let tries = 10;
       (function set() {
         window.scrollTo(0, back.y);
         if (Math.abs(pageY() - back.y) > 1 && tries-- > 0 && typeof requestAnimationFrame === 'function')
@@ -877,11 +877,11 @@ export var StudentPage = (function () {
      back its focus and caret: a page drawn again under the student's
      typing, as a photo is ready. */
   function paintKeepingCaret() {
-    var el = (typeof document !== 'undefined' ? document.activeElement : null) as HTMLTextAreaElement | null;
-    var at = (el && el.id && el.tagName === 'TEXTAREA' ? [el.id, el.selectionStart, el.selectionEnd] : null) as
+    const el = (typeof document !== 'undefined' ? document.activeElement : null) as HTMLTextAreaElement | null;
+    const at = (el && el.id && el.tagName === 'TEXTAREA' ? [el.id, el.selectionStart, el.selectionEnd] : null) as
       [string, number, number] | null;
     paint();
-    var box = (at && document.getElementById(at[0])) as HTMLTextAreaElement | null;
+    const box = (at && document.getElementById(at[0])) as HTMLTextAreaElement | null;
     if (!box || !root.contains(box)) return;
     box.focus({ preventScroll: true });
     if (box.setSelectionRange)
@@ -892,9 +892,9 @@ export var StudentPage = (function () {
      one, or the first; the arrow keys move inside it. */
   function rovingRadios(el: HTMLElement) {
     el.querySelectorAll('[role="radiogroup"]').forEach(function (g) {
-      var radios = Array.prototype.slice.call(g.querySelectorAll('[role="radio"]'));
+      const radios = Array.prototype.slice.call(g.querySelectorAll('[role="radio"]'));
       if (!radios.length) return;
-      var on = radios.filter(function (r) {
+      const on = radios.filter(function (r) {
         return r.getAttribute('aria-checked') === 'true';
       })[0];
       radios.forEach(function (r) {
@@ -941,7 +941,7 @@ export var StudentPage = (function () {
      `from` is 'card' when the code was typed on one of the card's screens:
      a code that opens nothing is then answered there (app.js's `refused`). */
   function openCode(code: string, from?: string) {
-    var c = cleanCode(code);
+    const c = cleanCode(code);
     S.typed = prettyCode(c);
     if (!CODE_RE.test(c)) {
       S.message = MESSAGES.not_found;
@@ -959,10 +959,10 @@ export var StudentPage = (function () {
     if (!S.demo) S.heading = NEITHER;
     S.screen = 'loading';
     paint();
-    var cards = files.filter(function (f) {
+    const cards = files.filter(function (f) {
       return !!f.card;
     })[0] as import('../types/strict/L1-09').CardScreenFile | undefined;
-    var onCard = from === 'card' ? cards : null;
+    const onCard = from === 'card' ? cards : null;
     return (cards ? cards.card(c) : Promise.resolve(false)).then(function (said) {
       if (said === true) return undefined;
       return notACard(said, onCard);
@@ -975,7 +975,7 @@ export var StudentPage = (function () {
      'locked' or 'busy' when the function said so, else the code could not
      be looked up. */
   function unreached(cards: import('../types/strict/L1-09').CardScreenFile | null | undefined, why: string) {
-    var e = why === 'locked' || why === 'busy' ? why : 'network';
+    const e = why === 'locked' || why === 'busy' ? why : 'network';
     if (cards && cards.refused({ ok: false, error: e })) return;
     S.message = e === 'network' ? '' : MESSAGES[e];
     S.screen = 'unreached';
@@ -994,7 +994,7 @@ export var StudentPage = (function () {
       unreached(cards, cardSaid === 'locked' ? 'locked' : 'network');
       return;
     }
-    var res = { ok: false, error: 'not_found' };
+    const res = { ok: false, error: 'not_found' };
     // Typed on a card's screen and it opened nothing: that screen answers.
     if (cards && cards.refused(res)) return;
     S.message = messageFor(res);
@@ -1007,7 +1007,7 @@ export var StudentPage = (function () {
      it, "0123456" on "999" would be a second wrong try, and five lock the
      card. A birthday picker needs nothing: choosing replaces its choice. */
   function selectAnswer(sel: string | null | undefined) {
-    var el = (sel && root ? root.querySelector(sel) : null) as HTMLInputElement | null;
+    const el = (sel && root ? root.querySelector(sel) : null) as HTMLInputElement | null;
     if (el && el.tagName === 'INPUT' && typeof el.select === 'function') el.select();
   }
 
@@ -1022,17 +1022,17 @@ export var StudentPage = (function () {
                 message(reply) → the card's words for a refusal,
                 stops(reply) → whether that refusal ends the check }. */
   function verifyIdentity(card?: import('../types/strict/L1-09').CardCheck | null) {
-    var by = S.data!.check;
-    var paper = paperOf(S.data!);
+    const by = S.data!.check;
+    const paper = paperOf(S.data!);
     // Prettier moves this cast to the wrong brackets, so it leaves the line alone.
     // prettier-ignore
-    var typed = (((root.querySelector('#sp-ident') || {}) as HTMLInputElement).value || '').trim();
-    var m = ((root.querySelector('#sp-bm') || {}) as HTMLInputElement).value || '';
-    var dd = ((root.querySelector('#sp-bd') || {}) as HTMLInputElement).value || '';
-    var y = ((root.querySelector('#sp-by') || {}) as HTMLInputElement).value || '';
+    const typed = (((root.querySelector('#sp-ident') || {}) as HTMLInputElement).value || '').trim();
+    const m = ((root.querySelector('#sp-bm') || {}) as HTMLInputElement).value || '';
+    const dd = ((root.querySelector('#sp-bd') || {}) as HTMLInputElement).value || '';
+    const y = ((root.querySelector('#sp-by') || {}) as HTMLInputElement).value || '';
     S.number = typed;
     S.bday = { m: m, d: dd, y: y };
-    var ident: StudentIdent = {
+    const ident: StudentIdent = {
       birthday: null,
       student_number: null,
       password: null,
@@ -1040,7 +1040,7 @@ export var StudentPage = (function () {
     /* On a card, a message leaves the focus on the field it is about: the
        one typed in, or the first. The screen was drawn again, so without
        this the focus is on nothing. A slip's check is as it was. */
-    var back = card ? (by === 'password' || typed ? '#sp-ident' : '#sp-bm') : undefined;
+    const back = card ? (by === 'password' || typed ? '#sp-ident' : '#sp-bm') : undefined;
     if (by === 'password') {
       if (!typed) {
         S.message = 'Type the password printed on your ' + paper + '.';
@@ -1049,7 +1049,7 @@ export var StudentPage = (function () {
       }
       ident.password = typed;
     } else {
-      var some = m || dd || y;
+      const some = m || dd || y;
       if (some && !(m && dd && y) && !typed) {
         S.message = 'Choose the month, day and year you were born.';
         paint(card ? '#sp-bm' : undefined);
@@ -1065,7 +1065,7 @@ export var StudentPage = (function () {
       }
     }
     S.message = '';
-    var done = function (res: StudentRouteReply) {
+    const done = function (res: StudentRouteReply) {
       S.sending = false;
       if (res && res.ok && card) return card.ok(res);
       if (res && res.ok) {
@@ -1081,10 +1081,10 @@ export var StudentPage = (function () {
         window.scrollTo(0, 0);
         return;
       }
-      var e = res && res.error;
+      const e = res && res.error;
       if (e === 'slip_locked' && !S.demo) markSlipLocked(S.code);
       if (e === 'wrong_identity') {
-        var wrong = by !== 'password' ? 'wrong_identity' : card ? 'wrong_card_password' : 'wrong_password';
+        const wrong = by !== 'password' ? 'wrong_identity' : card ? 'wrong_card_password' : 'wrong_password';
         S.message = MESSAGES[wrong] + triesLeftText(res.tries_left, paper);
       } else if (card && card.message) {
         // A card's refusals have the card's own words. One the function
@@ -1119,9 +1119,9 @@ export var StudentPage = (function () {
   }
 
   function onClick(e: MouseEvent) {
-    var el = (e.target as import('../types/strict/L1-09').EvTarget).closest('[data-act]');
+    const el = (e.target as import('../types/strict/L1-09').EvTarget).closest('[data-act]');
     if (!el || !root.contains(el)) return;
-    var act = el.dataset.act;
+    const act = el.dataset.act;
     if (act === 'notme') {
       S.screen = 'notme';
       paint();
@@ -1143,7 +1143,7 @@ export var StudentPage = (function () {
   }
 
   function onInput(e: Event) {
-    var el = e.target as HTMLInputElement;
+    const el = e.target as HTMLInputElement;
     if (el.id === 'sp-code') {
       S.typed = el.value;
       return;
@@ -1159,36 +1159,36 @@ export var StudentPage = (function () {
 
   // A file chosen (s/send.js's camera and file buttons).
   function onChange(e: Event) {
-    var el = e.target as HTMLInputElement;
+    const el = e.target as HTMLInputElement;
     files.forEach(function (f) {
       if (f.change) f.change(el);
     });
   }
 
   function onSubmit(e: Event) {
-    var form = (e.target as import('../types/strict/L1-09').EvTarget).closest('[data-form]');
+    const form = (e.target as import('../types/strict/L1-09').EvTarget).closest('[data-form]');
     if (!form) return;
     e.preventDefault();
-    var name = form.getAttribute('data-form');
+    const name = form.getAttribute('data-form');
     if (name !== 'code') {
       files.forEach(function (f) {
         if (f.submit) f.submit(name, form as HTMLElement);
       });
       return;
     }
-    var input = form.querySelector('#sp-code') as HTMLInputElement | null;
+    const input = form.querySelector('#sp-code') as HTMLInputElement | null;
     openCode(input ? input.value : '');
   }
 
-  var ARROWS: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
+  const ARROWS: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
   function onKeydown(e: KeyboardEvent) {
     // Arrow keys, Home and End choose within a set of choices.
-    var t = e.target as import('../types/strict/L1-09').EvTarget | null;
-    var group = t && t.getAttribute && t.getAttribute('role') === 'radio' && t.closest('[role="radiogroup"]');
+    const t = e.target as import('../types/strict/L1-09').EvTarget | null;
+    const group = t && t.getAttribute && t.getAttribute('role') === 'radio' && t.closest('[role="radiogroup"]');
     if (group && (ARROWS[e.key] || e.key === 'Home' || e.key === 'End')) {
-      var radios = Array.prototype.slice.call(group.querySelectorAll('[role="radio"]'));
-      var i = radios.indexOf(t);
-      var n =
+      const radios = Array.prototype.slice.call(group.querySelectorAll('[role="radio"]'));
+      const i = radios.indexOf(t);
+      const n =
         e.key === 'Home'
           ? 0
           : e.key === 'End'
@@ -1205,14 +1205,14 @@ export var StudentPage = (function () {
       /-other$/.test((e.target as import('../types/strict/L1-09').EvTarget).id || '')
     ) {
       e.preventDefault();
-      var add = (e.target as import('../types/strict/L1-09').EvTarget).parentNode.querySelector(
+      const add = (e.target as import('../types/strict/L1-09').EvTarget).parentNode.querySelector(
         '[data-act="other-add"]',
       );
       if (add) add.click();
     }
     // Enter in a card's Is This You? box answers it, as Yes, That's Me does.
     if (e.key === 'Enter' && e.target && (e.target as import('../types/strict/L1-09').EvTarget).id === 'sp-ident') {
-      var yes = root.querySelector('[data-act="card-yes"]') as HTMLButtonElement | null;
+      const yes = root.querySelector('[data-act="card-yes"]') as HTMLButtonElement | null;
       if (yes && !yes.disabled) {
         e.preventDefault();
         yes.click();
@@ -1233,9 +1233,9 @@ export var StudentPage = (function () {
     root.addEventListener('submit', onSubmit);
     root.addEventListener('change', onChange);
     root.addEventListener('keydown', onKeydown);
-    var h = String(hash || '').replace(/^#/, '');
+    const h = String(hash || '').replace(/^#/, '');
     // A screen file's own address (app.js: #demo-card).
-    var theirs = files.some(function (f) {
+    const theirs = files.some(function (f) {
       return !!(f.start && f.start(h));
     });
     if (theirs) return;
@@ -1272,14 +1272,14 @@ export var StudentPage = (function () {
      this file, and one from before student cards leaves out app.js and
      assignments.js: one that hasn't joined is fetched here by import() with its literal path (each is a module), one
      after the other in the page's order. One that fails is let go, as its tag's onerror was. */
-  var SCREEN_FILES: Array<[string, () => Promise<unknown>]> = [
+  const SCREEN_FILES: Array<[string, () => Promise<unknown>]> = [
     ['questionnaire', () => import('./questionnaire.ts')],
     ['app', () => import('./app.ts')],
     ['assignments', () => import('./assignments.ts')],
   ];
   function whenScreensAreIn(done: () => void) {
     function fetchMissing() {
-      var missing = SCREEN_FILES.filter(function (f) {
+      const missing = SCREEN_FILES.filter(function (f) {
         return !files.some(function (g) {
           return g.file === f[0];
         });
@@ -1307,12 +1307,12 @@ export var StudentPage = (function () {
     });
   }
 
-  var app = typeof document !== 'undefined' && document.getElementById ? document.getElementById('app') : null;
+  const app = typeof document !== 'undefined' && document.getElementById ? document.getElementById('app') : null;
   if (app && typeof app.addEventListener === 'function' && typeof location !== 'undefined') {
     whenScreensAreIn(function () {
       start(app as HTMLElement, location.hash);
       window.addEventListener('hashchange', function () {
-        var h = location.hash.replace(/^#/, '');
+        const h = location.hash.replace(/^#/, '');
         if (h && cleanCode(h) !== S.code) {
           root.replaceWith((root = root.cloneNode(false) as HTMLElement));
           start(root, location.hash);
@@ -1321,7 +1321,7 @@ export var StudentPage = (function () {
     });
   }
 
-  var api = {
+  const api = {
     addScreens: addScreens,
     // What the screen files use.
     MESSAGES: MESSAGES,

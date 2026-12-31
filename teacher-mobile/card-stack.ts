@@ -22,35 +22,35 @@ export const MCardStack = (function () {
   ): { goTo: Function; destroy: Function; refresh: Function; getCurrentIndex: Function } | null {
     if (!containerEl || !cards || cards.length === 0) return null;
 
-    var _cards = cards;
-    var _idx = 0;
-    var _renderCard = opts.renderCard;
-    var _onSwipe = opts.onSwipe || function () {};
-    var _onTap = opts.onTap || function () {};
-    var _destroyed = false;
-    var _animating = false;
+    let _cards = cards;
+    let _idx = 0;
+    const _renderCard = opts.renderCard;
+    const _onSwipe = opts.onSwipe || function () {};
+    const _onTap = opts.onTap || function () {};
+    let _destroyed = false;
+    let _animating = false;
 
     // Touch state
-    var _startX = 0,
+    let _startX = 0,
       _startY = 0,
       _startTime = 0;
-    var _deltaX = 0,
+    let _deltaX = 0,
       _isDragging = false,
       _committed = false;
-    var _dragDir: string | null = null; // 'left' | 'right' — direction locked once per gesture
-    var DEAD_ZONE = 10;
-    var SWIPE_THRESHOLD = 100;
-    var VELOCITY_THRESHOLD = 0.4; // px/ms
+    let _dragDir: string | null = null; // 'left' | 'right' — direction locked once per gesture
+    const DEAD_ZONE = 10;
+    const SWIPE_THRESHOLD = 100;
+    const VELOCITY_THRESHOLD = 0.4; // px/ms
 
     // DOM
-    var _els: HTMLElement[] = []; // currently rendered card elements (up to 3)
+    let _els: HTMLElement[] = []; // currently rendered card elements (up to 3)
 
     function _mod(n: number) {
       return ((n % _cards.length) + _cards.length) % _cards.length;
     }
 
     function _buildCard(idx: number, depth: number) {
-      var el = document.createElement('div');
+      const el = document.createElement('div');
       el.className = 'm-card-stack-item';
       el.setAttribute('data-depth', String(depth));
       el.setAttribute('data-idx', String(idx));
@@ -62,9 +62,9 @@ export const MCardStack = (function () {
     function _render() {
       containerEl.innerHTML = '';
       _els = [];
-      var depth = Math.min(3, _cards.length);
-      for (var d = depth - 1; d >= 0; d--) {
-        var el = _buildCard(_mod(_idx + d), d);
+      const depth = Math.min(3, _cards.length);
+      for (let d = depth - 1; d >= 0; d--) {
+        const el = _buildCard(_mod(_idx + d), d);
         containerEl.appendChild(el);
         _els[d] = el;
       }
@@ -74,9 +74,9 @@ export const MCardStack = (function () {
     // Swap depth-1 card to show the destination for the given drag direction.
     // Called once per gesture when direction is first locked in.
     function _updateBehindCard(dir: string) {
-      var behindEl = _els[1];
+      const behindEl = _els[1];
       if (!behindEl) return;
-      var behindIdx = dir === 'right' ? _mod(_idx - 1) : _mod(_idx + 1);
+      const behindIdx = dir === 'right' ? _mod(_idx - 1) : _mod(_idx + 1);
       // html-safe: renderCard is MStudentCard.render (see _buildCard).
       behindEl.innerHTML = _renderCard(_cards[behindIdx], behindIdx);
       behindEl.setAttribute('data-idx', String(behindIdx));
@@ -89,7 +89,7 @@ export const MCardStack = (function () {
         opts.counterEl.textContent = _idx + 1 + ' of ' + _cards.length;
         return;
       }
-      var counter = containerEl.querySelector('.m-card-counter');
+      let counter = containerEl.querySelector('.m-card-counter');
       if (!counter) {
         counter = document.createElement('div');
         counter.className = 'm-card-counter';
@@ -107,7 +107,7 @@ export const MCardStack = (function () {
 
     function _onTouchStart(e: TouchEvent | MouseEvent) {
       if (_destroyed || _animating) return;
-      var touch = _touchOf(e);
+      const touch = _touchOf(e);
       _startX = touch.clientX;
       _startY = touch.clientY;
       _startTime = Date.now();
@@ -119,15 +119,15 @@ export const MCardStack = (function () {
 
     function _onTouchMove(e: TouchEvent | MouseEvent) {
       if (_destroyed || _committed) return;
-      var touch = _touchOf(e);
-      var dx = touch.clientX - _startX;
-      var dy = touch.clientY - _startY;
+      const touch = _touchOf(e);
+      const dx = touch.clientX - _startX;
+      const dy = touch.clientY - _startY;
 
       if (!_isDragging) {
         // Clearly sideways, so reading down a card never starts a swipe.
         if (Math.abs(dx) > DEAD_ZONE && Math.abs(dx) > Math.abs(dy) * 1.5) {
           _isDragging = true;
-          var active = _els[0];
+          const active = _els[0];
           if (active) active.classList.add('m-card-dragging');
           e.preventDefault();
         } else if (Math.abs(dy) > DEAD_ZONE) {
@@ -141,22 +141,22 @@ export const MCardStack = (function () {
       _deltaX = dx;
 
       // Lock drag direction on first significant movement and update peek card.
-      var dir = dx < 0 ? 'left' : 'right';
+      const dir = dx < 0 ? 'left' : 'right';
       if (dir !== _dragDir) {
         _dragDir = dir;
         _updateBehindCard(dir);
       }
 
-      var active = _els[0];
+      const active = _els[0];
       if (active) {
-        var rotate = dx * 0.04;
+        const rotate = dx * 0.04;
         active.style.transform = 'translateX(' + dx + 'px) rotate(' + rotate + 'deg)';
       }
     }
 
     function _onTouchEnd(e: TouchEvent | MouseEvent) {
       if (_destroyed) return;
-      var active = _els[0];
+      const active = _els[0];
       if (active) active.classList.remove('m-card-dragging');
 
       if (!_isDragging) {
@@ -167,9 +167,9 @@ export const MCardStack = (function () {
         return;
       }
 
-      var elapsed = Date.now() - _startTime;
-      var velocity = Math.abs(_deltaX) / Math.max(elapsed, 1);
-      var shouldSwipe = Math.abs(_deltaX) > SWIPE_THRESHOLD || velocity > VELOCITY_THRESHOLD;
+      const elapsed = Date.now() - _startTime;
+      const velocity = Math.abs(_deltaX) / Math.max(elapsed, 1);
+      const shouldSwipe = Math.abs(_deltaX) > SWIPE_THRESHOLD || velocity > VELOCITY_THRESHOLD;
 
       if (shouldSwipe && _deltaX < 0 && _cards.length > 1) {
         _animateExit('left');
@@ -182,7 +182,7 @@ export const MCardStack = (function () {
     }
 
     function _springBack() {
-      var active = _els[0];
+      const active = _els[0];
       if (!active) return;
       active.classList.remove('m-card-dragging');
       active.classList.add('m-card-spring');
@@ -193,7 +193,7 @@ export const MCardStack = (function () {
     }
 
     function _animateExit(dir: string) {
-      var active = _els[0];
+      const active = _els[0];
       if (!active) return;
       _animating = true;
 
@@ -201,8 +201,8 @@ export const MCardStack = (function () {
       active.classList.add(dir === 'left' ? 'm-card-exit-left' : 'm-card-exit-right');
       active.setAttribute('data-depth', 'exit');
 
-      var swipedIdx = _idx;
-      var swipedData = _cards[_idx];
+      const swipedIdx = _idx;
+      const swipedData = _cards[_idx];
 
       // Advance index with wrap
       _idx = dir === 'left' ? _mod(_idx + 1) : _mod(_idx - 1);
@@ -215,7 +215,7 @@ export const MCardStack = (function () {
       _els.shift();
       if (_els[0]) _setDepth(_els[0], 0);
       if (_els[1]) {
-        var nextIdx = _mod(_idx + 1);
+        const nextIdx = _mod(_idx + 1);
         if (_els[1].getAttribute('data-idx') !== String(nextIdx)) {
           // html-safe: renderCard is MStudentCard.render (see _buildCard).
           _els[1].innerHTML = _renderCard(_cards[nextIdx], nextIdx);
@@ -240,9 +240,9 @@ export const MCardStack = (function () {
 
     // Add the cards still missing at the back of the stack, faded in.
     function _fillBehind() {
-      var depth = Math.min(3, _cards.length);
-      for (var d = _els.length; d < depth; d++) {
-        var el = _buildCard(_mod(_idx + d), d);
+      const depth = Math.min(3, _cards.length);
+      for (let d = _els.length; d < depth; d++) {
+        const el = _buildCard(_mod(_idx + d), d);
         el.classList.add('m-card-enter');
         containerEl.insertBefore(el, containerEl.firstChild);
         _els[d] = el;
@@ -276,8 +276,8 @@ export const MCardStack = (function () {
       }
     }
 
-    var _mouseDown = false;
-    var _mouseDragged = false;
+    let _mouseDown = false;
+    let _mouseDragged = false;
     function _onMouseDown(e: MouseEvent) {
       // prettier-ignore
       if (e.button !== 0 || ((e.target as Element).closest && (e.target as Element).closest('button, input, textarea, select, a'))) return;

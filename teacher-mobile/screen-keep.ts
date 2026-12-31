@@ -13,7 +13,7 @@
    back at its top with its open row shut. */
 export const MScreenKeep = (function () {
   'use strict';
-  var W = window;
+  const W = window;
 
   function _all(screen: Element, sel: string): Element[] {
     return Array.prototype.slice.call(screen.querySelectorAll(sel));
@@ -22,9 +22,9 @@ export const MScreenKeep = (function () {
     return card.getAttribute('data-sid');
   }
 
-  var TAPPED =
+  const TAPPED =
     '.m-section-card[aria-expanded="true"], .m-sp-more[aria-expanded="true"], .m-seg-btn.m-seg-active[data-action="m-grade-seg"]';
-  var UNTAPPED =
+  const UNTAPPED =
     '.m-section-card[aria-expanded="false"], .m-sp-more[aria-expanded="false"], .m-seg-btn[data-action="m-grade-seg"]:not(.m-seg-active)';
   function _tapKey(screen: Element, el: Element) {
     if (el.classList.contains('m-sp-more')) return 'more:' + _all(screen, '.m-sp-more').indexOf(el);
@@ -32,9 +32,9 @@ export const MScreenKeep = (function () {
   }
 
   function capture(screen: Element) {
-    var content = screen.querySelector('.m-screen-content');
-    var cards = _all(screen, '#m-swiper .m-swiper-card');
-    var idx = cards.length ? W.MGrade.getCurrentIndex() : 0;
+    const content = screen.querySelector('.m-screen-content');
+    const cards = _all(screen, '#m-swiper .m-swiper-card');
+    const idx = cards.length ? W.MGrade.getCurrentIndex() : 0;
     return {
       scrollTop: content ? content.scrollTop : 0,
       // The rows open on the screen (<details>), by their label.
@@ -60,12 +60,12 @@ export const MScreenKeep = (function () {
   function restore(screen: Element, kept: ReturnType<typeof capture> | null | undefined) {
     if (!kept) return;
     _all(screen, 'details > summary .m-sp-row-label').forEach(function (l) {
-      var row = l.closest('details') as HTMLDetailsElement | null;
+      const row = l.closest('details') as HTMLDetailsElement | null;
       if (row && kept.open.indexOf(l.textContent) !== -1) row.open = true;
     });
     // Tapped again, as the teacher did, where the redraw shut it.
     kept.tapped.forEach(function (key) {
-      var el = _all(screen, UNTAPPED).filter(function (e) {
+      const el = _all(screen, UNTAPPED).filter(function (e) {
         return _tapKey(screen, e) === key;
       })[0] as HTMLElement | undefined;
       if (!el) return;
@@ -74,22 +74,22 @@ export const MScreenKeep = (function () {
       if (el.classList.contains('m-sp-more') && el.parentElement) el.parentElement.classList.add('is-long');
       el.click();
     });
-    var g = kept.grade;
-    var cards = _all(screen, '#m-swiper .m-swiper-card');
+    const g = kept.grade;
+    const cards = _all(screen, '#m-swiper .m-swiper-card');
     if (g && cards.length) {
       // The same student, wherever their card now is; their place only if they are gone.
-      var at = cards.map(_sid).indexOf(g.sid);
+      const at = cards.map(_sid).indexOf(g.sid);
       W.MGrade.jumpToStudent(at !== -1 ? at : Math.min(g.idx, cards.length - 1), true);
       W.MGrade.setCardScrolls(g.scrolls);
     }
-    var content = screen.querySelector('.m-screen-content');
+    const content = screen.querySelector('.m-screen-content');
     if (!content) return;
     // Bulletins fills its feed a moment after its screen is drawn, and its
     // pictures give it height later still: the scroll is set again each
     // frame until the content is long enough (half a second at most), or
     // the teacher touches the screen.
-    var tries = 30;
-    var stop = function () {
+    let tries = 30;
+    const stop = function () {
       tries = 0;
     };
     content.addEventListener('touchstart', stop, { once: true, passive: true });

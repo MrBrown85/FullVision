@@ -15,12 +15,12 @@ import { word } from './words.ts';
 type SetSlots = { slots: Record<string, string>; facts: Record<string, string[]> };
 /* The course-set sentences' slots, and the competency behind each. */
 function _setSlotsOf(f: CbFacts): SetSlots {
-  var factsOf: Record<string, string[]> = {};
-  var setSlots: Record<string, string> = {};
+  const factsOf: Record<string, string[]> = {};
+  const setSlots: Record<string, string> = {};
   (f.comps || []).forEach(function (c) {
-    var e = c.bankId ? setEntry(c.bankId) : null;
+    const e = c.bankId ? setEntry(c.bankId) : null;
     if (!e) return;
-    var k = 'comp:' + c.id;
+    const k = 'comp:' + c.id;
     if (isProficient(c.level)) {
       setSlots['sets_' + c.id] = e.key;
       factsOf['sets_' + c.id] = [k];

@@ -15,20 +15,20 @@ export type HandoutPdfPage = { bytes?: Uint8Array | null; width?: number; height
 export const HandoutPdf = (function () {
   'use strict';
 
-  var LONG_SIDE = 792;
+  const LONG_SIDE = 792;
 
   /* The size of a JPEG, read from its start-of-frame marker; null when
      these bytes are not a JPEG this writer can hold as it is (1 or 3
      colour parts). */
   function jpegInfo(bytes: Uint8Array | null | undefined) {
     if (!bytes || bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return null;
-    var i = 2;
+    let i = 2;
     while (i + 3 < bytes.length) {
       if (bytes[i] !== 0xff) {
         i += 1;
         continue;
       }
-      var m = bytes[i + 1];
+      const m = bytes[i + 1];
       if (m === 0xff) {
         i += 1;
         continue;
@@ -39,13 +39,13 @@ export const HandoutPdf = (function () {
         continue;
       }
       if (m === 0xd9 || m === 0xda) return null;
-      var len = (bytes[i + 2] << 8) | bytes[i + 3];
-      var isFrame = m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc;
+      const len = (bytes[i + 2] << 8) | bytes[i + 3];
+      const isFrame = m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc;
       if (isFrame) {
         if (i + 9 >= bytes.length) return null;
-        var height = (bytes[i + 5] << 8) | bytes[i + 6];
-        var width = (bytes[i + 7] << 8) | bytes[i + 8];
-        var components = bytes[i + 9];
+        const height = (bytes[i + 5] << 8) | bytes[i + 6];
+        const width = (bytes[i + 7] << 8) | bytes[i + 8];
+        const components = bytes[i + 9];
         if (!width || !height || (components !== 1 && components !== 3)) return null;
         return { width: width, height: height, components: components };
       }
@@ -55,55 +55,55 @@ export const HandoutPdf = (function () {
   }
 
   function ascii(text: string) {
-    var out = new Uint8Array(text.length);
-    for (var i = 0; i < text.length; i++) out[i] = text.charCodeAt(i) & 0xff;
+    const out = new Uint8Array(text.length);
+    for (let i = 0; i < text.length; i++) out[i] = text.charCodeAt(i) & 0xff;
     return out;
   }
 
   // The page's size in points: the picture's shape, its long side 792.
   function pageSize(width: number, height: number) {
-    var long = Math.max(width, height);
-    var w = Math.max(1, Math.round((width * LONG_SIDE) / long));
-    var h = Math.max(1, Math.round((height * LONG_SIDE) / long));
+    const long = Math.max(width, height);
+    const w = Math.max(1, Math.round((width * LONG_SIDE) / long));
+    const h = Math.max(1, Math.round((height * LONG_SIDE) / long));
     return { w: w, h: h };
   }
 
   function build(pages: HandoutPdfPage[]): Uint8Array {
     if (!Array.isArray(pages) || !pages.length) throw new Error('no pages');
-    var chunks: Uint8Array[] = [];
-    var size = 0;
-    var offsets: number[] = [];
+    const chunks: Uint8Array[] = [];
+    let size = 0;
+    const offsets: number[] = [];
     function put(part: string | Uint8Array) {
-      var b = typeof part === 'string' ? ascii(part) : part;
+      const b = typeof part === 'string' ? ascii(part) : part;
       chunks.push(b);
       size += b.length;
     }
     function begin(num: number) {
       offsets[num] = size;
     }
-    var n = pages.length;
+    const n = pages.length;
     // Objects: 1 catalog, 2 page tree, then for page k (from 0): 3+3k the page, 4+3k its drawing, 5+3k its picture.
-    var kids = [];
-    for (var k = 0; k < n; k++) kids.push(3 + 3 * k + ' 0 R');
+    const kids = [];
+    for (let k = 0; k < n; k++) kids.push(3 + 3 * k + ' 0 R');
     // Four bytes above 127 after the header tell a program this file is binary.
     put('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
     begin(1);
     put('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
     begin(2);
     put('2 0 obj\n<< /Type /Pages /Kids [' + kids.join(' ') + '] /Count ' + n + ' >>\nendobj\n');
-    for (var p = 0; p < n; p++) {
-      var pg = pages[p];
-      var info = pg && pg.bytes ? jpegInfo(pg.bytes) : null;
-      var width = (pg && pg.width) || (info && info.width) || 0;
-      var height = (pg && pg.height) || (info && info.height) || 0;
-      var comps = (pg && pg.components) || (info && info.components) || 0;
+    for (let p = 0; p < n; p++) {
+      const pg = pages[p];
+      const info = pg && pg.bytes ? jpegInfo(pg.bytes) : null;
+      const width = (pg && pg.width) || (info && info.width) || 0;
+      const height = (pg && pg.height) || (info && info.height) || 0;
+      const comps = (pg && pg.components) || (info && info.components) || 0;
       if (!width || !height || (comps !== 1 && comps !== 3) || !pg.bytes)
         throw new Error('page ' + (p + 1) + ' is not a JPEG');
-      var sz = pageSize(width, height);
-      var pageNum = 3 + 3 * p;
-      var drawNum = pageNum + 1;
-      var imgNum = pageNum + 2;
-      var draw = 'q ' + sz.w + ' 0 0 ' + sz.h + ' 0 0 cm /Im0 Do Q';
+      const sz = pageSize(width, height);
+      const pageNum = 3 + 3 * p;
+      const drawNum = pageNum + 1;
+      const imgNum = pageNum + 2;
+      const draw = 'q ' + sz.w + ' 0 0 ' + sz.h + ' 0 0 cm /Im0 Do Q';
       begin(pageNum);
       put(
         pageNum +
@@ -135,14 +135,14 @@ export const HandoutPdf = (function () {
       put(pg.bytes);
       put('\nendstream\nendobj\n');
     }
-    var total = 3 + 3 * n;
-    var xref = size;
-    var table = 'xref\n0 ' + total + '\n0000000000 65535 f \n';
-    for (var o = 1; o < total; o++) table += ('0000000000' + offsets[o]).slice(-10) + ' 00000 n \n';
+    const total = 3 + 3 * n;
+    const xref = size;
+    let table = 'xref\n0 ' + total + '\n0000000000 65535 f \n';
+    for (let o = 1; o < total; o++) table += ('0000000000' + offsets[o]).slice(-10) + ' 00000 n \n';
     put(table);
     put('trailer\n<< /Size ' + total + ' /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF\n');
-    var out = new Uint8Array(size);
-    var at = 0;
+    const out = new Uint8Array(size);
+    let at = 0;
     chunks.forEach(function (c) {
       out.set(c, at);
       at += c.length;

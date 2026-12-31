@@ -12,8 +12,8 @@
 export const WritingHtml = (function () {
   'use strict';
 
-  var ESC: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
-  var TAGS: Record<string, string> = { b: 'strong', i: 'em', u: 'u' };
+  const ESC: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  const TAGS: Record<string, string> = { b: 'strong', i: 'em', u: 'u' };
 
   function esc(s: string) {
     return String(s).replace(/[&<>"']/g, function (c) {
@@ -23,7 +23,7 @@ export const WritingHtml = (function () {
 
   /** One run: its text inside its marks, the link outermost.*/
   function run(r: import('../types/strict/L0-04').WritingRun) {
-    var html = esc(r.x);
+    let html = esc(r.x);
     (['u', 'i', 'b'] as const).forEach(function (k) {
       if (r[k]) html = '<' + TAGS[k] + '>' + html + '</' + TAGS[k] + '>';
     });
@@ -42,10 +42,10 @@ export const WritingHtml = (function () {
    * A list whose items carry levels, as nested lists.
    **/
   function list(tag: string, items: import('../types/strict/L0-04').WritingItem[]) {
-    var html = '<' + tag + '>';
-    var depth = 0;
+    let html = '<' + tag + '>';
+    let depth = 0;
     items.forEach(function (it, n) {
-      var lvl = it.lvl || 0;
+      const lvl = it.lvl || 0;
       if (n > 0 && lvl > depth) {
         // A deeper item opens a list inside the item before (left open for it).
         for (; depth < lvl; depth++) html += '<' + tag + '>';
@@ -61,7 +61,7 @@ export const WritingHtml = (function () {
   }
 
   function table(rows: { c: import('../types/strict/L0-04').WritingRun[] }[][]) {
-    var body = rows
+    const body = rows
       .map(function (row) {
         return (
           '<tr>' +
@@ -83,7 +83,7 @@ export const WritingHtml = (function () {
       .map(function (b: import('../types/strict/L0-04').WritingBlock) {
         if (b.t === 'ul' || b.t === 'ol') return list(b.t, b.items || []);
         if (b.t === 'table') return table(b.rows || []);
-        var tag = b.t === 'h1' || b.t === 'h2' ? b.t : 'p';
+        const tag = b.t === 'h1' || b.t === 'h2' ? b.t : 'p';
         return '<' + tag + '>' + line(b.c) + '</' + tag + '>';
       })
       .join('');

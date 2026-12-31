@@ -30,10 +30,10 @@ interface GaOpen {
 export const MGradeAudioComment = (function () {
   'use strict';
 
-  var M = window.MGradeAudioModel;
-  var open: GaOpen | null = null;
+  const M = window.MGradeAudioModel;
+  let open: GaOpen | null = null;
 
-  var ICON = {
+  const ICON = {
     replay:
       '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>',
     check:
@@ -49,10 +49,10 @@ export const MGradeAudioComment = (function () {
 
   // html-safe: names and the comment go through esc; ids and times are ours
   function chipsHtml() {
-    var list = open!.criteria.concat([{ id: '', name: 'General' }]);
+    const list = open!.criteria.concat([{ id: '', name: 'General' }]);
     return list
       .map(function (c) {
-        var on = (open!.crit || '') === c.id;
+        const on = (open!.crit || '') === c.id;
         return (
           '<button type="button" class="m-ra-chip" data-mga="about" data-crit="' +
           esc(c.id) +
@@ -69,7 +69,7 @@ export const MGradeAudioComment = (function () {
 
   // html-safe: described above
   function sheetHtml() {
-    var when = whenText();
+    const when = whenText();
     return (
       '<div class="m-ra-sheet" role="dialog" aria-modal="true" aria-labelledby="m-ra-title">' +
       '<div class="m-ra-sheet-head"><button type="button" class="m-ra-cancel" data-mga="cancel">Cancel</button>' +
@@ -109,24 +109,24 @@ export const MGradeAudioComment = (function () {
 
   /** The words typed so far are kept while the sheet is redrawn. */
   function keepText() {
-    var f = document.getElementById('m-ra-text') as HTMLTextAreaElement | null;
+    const f = document.getElementById('m-ra-text') as HTMLTextAreaElement | null;
     if (f && open) open.text = String(f.value || '');
   }
 
   /** The title, the window and the part say the moment now; the field and chips stay as they are. */
   function paintMoment() {
-    var when = whenText();
-    var t = document.getElementById('m-ra-title');
+    const when = whenText();
+    const t = document.getElementById('m-ra-title');
     if (t) t.textContent = 'Comment at ' + when;
-    var line = document.querySelector('.m-ra-hear-line');
+    const line = document.querySelector('.m-ra-hear-line');
     if (line) line.textContent = 'Hear ' + M.windowText(open!.at) + ' Again';
-    var where = document.querySelector('.m-ra-hear-where');
+    const where = document.querySelector('.m-ra-hear-where');
     if (where) where.textContent = M.whereText(open!.rec, open!.at);
-    var btn = document.querySelector('.m-ra-hear-btn');
+    const btn = document.querySelector('.m-ra-hear-btn');
     if (btn) btn.setAttribute('aria-label', 'Replay ' + M.windowText(open!.at));
-    var f = document.getElementById('m-ra-text') as HTMLTextAreaElement | null;
+    const f = document.getElementById('m-ra-text') as HTMLTextAreaElement | null;
     if (f) f.placeholder = 'Your comment at ' + when;
-    var lab = document.querySelector('.m-ra-sr');
+    const lab = document.querySelector('.m-ra-sr');
     if (lab) lab.textContent = 'Your comment at ' + when;
   }
 
@@ -135,7 +135,7 @@ export const MGradeAudioComment = (function () {
    *
    */
   function openSheet(box: GaBox, at: number, id: string) {
-    var s = window.MGradeAudio.sessionOf(box);
+    const s = window.MGradeAudio.sessionOf(box);
     if (!s) return;
     const old = (id && commentsOf(s.cell, s.owner).find(c => c.id === id)) || null;
     open = {
@@ -155,7 +155,7 @@ export const MGradeAudioComment = (function () {
         open = null;
       },
     });
-    var f = document.getElementById('m-ra-text');
+    const f = document.getElementById('m-ra-text');
     if (f) f.focus({ preventScroll: true });
   }
 
@@ -189,14 +189,14 @@ export const MGradeAudioComment = (function () {
   function pick(chip: HTMLElement) {
     keepText();
     open!.crit = chip.getAttribute('data-crit') || null;
-    var box = document.querySelector('.m-ra-chips');
+    const box = document.querySelector('.m-ra-chips');
     if (box) box.innerHTML = chipsHtml(); // html-safe: chipsHtml escapes the names
   }
 
   function onClick(e: Event) {
-    var el = e.target && (e.target as Element).closest && (e.target as Element).closest<HTMLElement>('[data-mga]');
+    const el = e.target && (e.target as Element).closest && (e.target as Element).closest<HTMLElement>('[data-mga]');
     if (!el || !open || !el.closest('.m-ra-sheet')) return;
-    var w = el.getAttribute('data-mga');
+    const w = el.getAttribute('data-mga');
     if (w === 'cancel') return window.MComponents.dismissSheet();
     if (w === 'hear') return window.MGradeAudio.hear(open.box, M.windowOf(open.at));
     if (w === 'earlier') return move(-1);
@@ -204,8 +204,8 @@ export const MGradeAudioComment = (function () {
     if (w === 'about') return pick(el);
     if (w === 'delete') return save('');
     if (w === 'save') {
-      var f = document.getElementById('m-ra-text') as HTMLTextAreaElement | null;
-      var text = f ? String(f.value || '').trim() : '';
+      const f = document.getElementById('m-ra-text') as HTMLTextAreaElement | null;
+      const text = f ? String(f.value || '').trim() : '';
       // A new comment with no words is nothing to save; an old one emptied is taken away.
       return text || open.was ? save(text) : window.MComponents.dismissSheet();
     }

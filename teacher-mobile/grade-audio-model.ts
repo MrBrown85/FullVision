@@ -12,10 +12,10 @@ export const MGradeAudioModel = (function () {
   'use strict';
 
   /** How much of the recording a comment hears again, and how far a nudge moves it, in ms. */
-  var WINDOW_MS = 5000;
-  var NUDGE_MS = 5000;
-  var SKIP_MS = 10000;
-  var SPEEDS = [1, 1.5, 2];
+  const WINDOW_MS = 5000;
+  const NUDGE_MS = 5000;
+  const SKIP_MS = 10000;
+  const SPEEDS = [1, 1.5, 2];
 
   function fmt(ms: number) {
     return RecordingModel.fmt(ms);
@@ -36,10 +36,10 @@ export const MGradeAudioModel = (function () {
    * Who spoke a part, by first name: its speakers, else whoever recorded it.
    **/
   function whoOf(rec: GaRec, part: RecPart) {
-    var ids = part.speakers && part.speakers.length ? part.speakers : part.by ? [part.by] : [];
+    const ids = part.speakers && part.speakers.length ? part.speakers : part.by ? [part.by] : [];
     return ids
       .map(function (id: string) {
-        var m = (rec.members || []).find(function (x) {
+        const m = (rec.members || []).find(function (x) {
           return x.id === id;
         });
         return m ? firstName(m.name) : '';
@@ -52,7 +52,7 @@ export const MGradeAudioModel = (function () {
    * The part's own name: "Opening", or '' while it is still "Part 3".
    **/
   function ownName(part: RecPart, n: number) {
-    var name = String(part.name || '').trim();
+    const name = String(part.name || '').trim();
     return name && name !== 'Part ' + n ? name : '';
   }
 
@@ -62,10 +62,10 @@ export const MGradeAudioModel = (function () {
    */
   function partRows(rec: GaRec, playingIndex: number) {
     return (rec.parts || []).map(function (part, i) {
-      var n = i + 1;
-      var name = ownName(part, n);
-      var who = whoOf(rec, part);
-      var len = fmt(RecordingModel.partMs(part));
+      const n = i + 1;
+      const name = ownName(part, n);
+      const who = whoOf(rec, part);
+      const len = fmt(RecordingModel.partMs(part));
       return {
         id: part.id,
         index: i,
@@ -82,11 +82,11 @@ export const MGradeAudioModel = (function () {
    *@param at ms into the whole recording
    */
   function whereText(rec: GaRec, at: number) {
-    var loc = RecordingModel.locate(rec.parts || [], at);
+    const loc = RecordingModel.locate(rec.parts || [], at);
     if (!loc || !loc.part) return '';
-    var n = loc.index + 1;
-    var name = ownName(loc.part, n);
-    var who = whoOf(rec, loc.part);
+    const n = loc.index + 1;
+    const name = ownName(loc.part, n);
+    const who = whoOf(rec, loc.part);
     return ['Part ' + n, name, who].filter(Boolean).join(' · ');
   }
 
@@ -97,7 +97,7 @@ export const MGradeAudioModel = (function () {
 
   /** "5:01 to 5:06".*/
   function windowText(at: number) {
-    var w = windowOf(at);
+    const w = windowOf(at);
     return fmt(w.from) + ' to ' + fmt(w.to);
   }
 
@@ -119,7 +119,7 @@ export const MGradeAudioModel = (function () {
    * A pin's name, as a screen reader says it: "Comment at 2:14, Communicating".
    **/
   function pinLabel(c: { at: number; crit: string | null }, names: Record<string, string>) {
-    var name = c.crit ? names[c.crit] : '';
+    const name = c.crit ? names[c.crit] : '';
     return 'Comment at ' + fmt(c.at) + (name ? ', ' + name : '');
   }
 
@@ -127,14 +127,14 @@ export const MGradeAudioModel = (function () {
    * Comments by criterion, each list in time order; General (no criterion) under ''.
    **/
   function byCriterion(comments: RecComment[]) {
-    var out: Record<string, RecComment[]> = {};
+    const out: Record<string, RecComment[]> = {};
     (comments || [])
       .slice()
       .sort(function (a, b) {
         return a.at - b.at;
       })
       .forEach(function (c) {
-        var k = c.crit || '';
+        const k = c.crit || '';
         (out[k] = out[k] || []).push(c);
       });
     return out;
@@ -145,14 +145,14 @@ export const MGradeAudioModel = (function () {
    * with the part's kept ranges laid end to end as they play.
    **/
   function peaksOf(parts: RecPart[], n: number) {
-    var segs = RecordingModel.segments(parts || []);
-    var total = RecordingModel.total(parts || []);
-    var out = [];
-    for (var i = 0; i < n; i++) {
-      var a = (i / n) * total;
-      var b = ((i + 1) / n) * total;
-      var top = 0;
-      for (var k = 0; k < 3; k++) top = Math.max(top, peakAt(segs, a + ((b - a) * (k + 0.5)) / 3));
+    const segs = RecordingModel.segments(parts || []);
+    const total = RecordingModel.total(parts || []);
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * total;
+      const b = ((i + 1) / n) * total;
+      let top = 0;
+      for (let k = 0; k < 3; k++) top = Math.max(top, peakAt(segs, a + ((b - a) * (k + 0.5)) / 3));
       out.push(top);
     }
     return out;
@@ -162,18 +162,18 @@ export const MGradeAudioModel = (function () {
    * The part's peak under timeline time t, 0 when the part has none.
    **/
   function peakAt(segs: AudioSegment[], t: number) {
-    var seg = segs.find(function (s) {
+    const seg = segs.find(function (s) {
       return t >= s.offset && t <= s.offset + (s.to - s.from);
     });
-    var peaks = seg && seg.part.peaks;
+    const peaks = seg && seg.part.peaks;
     if (!peaks || !peaks.length || !(seg!.part.ms > 0)) return 0;
-    var file = seg!.from + (t - seg!.offset);
+    const file = seg!.from + (t - seg!.offset);
     return Number(peaks[clamp(Math.floor((file / seg!.part.ms) * peaks.length), 0, peaks.length - 1)]) || 0;
   }
 
   /** The speed after this one: 1×, 1.5×, 2×, round again.*/
   function nextSpeed(rate: number) {
-    var i = SPEEDS.indexOf(rate);
+    const i = SPEEDS.indexOf(rate);
     return SPEEDS[(i + 1) % SPEEDS.length];
   }
 

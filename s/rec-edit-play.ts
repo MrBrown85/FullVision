@@ -9,9 +9,9 @@ import type { RecEditState } from './rec-edit.ts';
    Play builds the player again from the edited ranges. */
 export const RecEditPlay = (function () {
   'use strict';
-  var E0: RecEditState | null = null; // the edit that has a player
-  var player: AudioPlayerApi | null = null;
-  var offs: (() => void)[] = [];
+  let E0: RecEditState | null = null; // the edit that has a player
+  let player: AudioPlayerApi | null = null;
+  let offs: (() => void)[] = [];
 
   function stop(E: RecEditState | undefined | null) {
     if (!E) return;
@@ -36,12 +36,12 @@ export const RecEditPlay = (function () {
    * The player for this edit's kept ranges.
    **/
   function build(R: RecScreen, E: RecEditState, sync: () => void, tick: () => void) {
-    var part = { id: E.id, ms: E.part.ms, keep: E.keep } as RecPart;
-    var p = window.AudioPlayer.create({
+    const part = { id: E.id, ms: E.part.ms, keep: E.keep } as RecPart;
+    const p = window.AudioPlayer.create({
       segments: window.RecordingModel.segments([part]),
       urlOf: () => R.urls[E.id],
     });
-    var Mth = window.RecEditMath;
+    const Mth = window.RecEditMath;
     offs = [
       p.on('time', function (ms: number) {
         if (E0 !== E) return;
@@ -77,7 +77,7 @@ export const RecEditPlay = (function () {
     }
     stop(E);
     build(R, E, sync, tick);
-    var sp = window.RecEditMath.span(E.keep);
+    const sp = window.RecEditMath.span(E.keep);
     if (E.at >= sp[1] - 100) E.at = sp[0];
     player!.seek(window.RecEditMath.toKept(E.keep, E.at));
     E.playing = true;

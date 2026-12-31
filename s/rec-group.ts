@@ -26,15 +26,15 @@ export interface RecGroupHooks {
 
 export const RecGroup = (function () {
   'use strict';
-  var U = window.RecUi;
-  var G = window.RecGroupModel;
+  const U = window.RecUi;
+  const G = window.RecGroupModel;
   const M = U.M;
-  var PEOPLE =
+  const PEOPLE =
     '<circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20a6.5 6.5 0 0 1 13 0"></path><circle cx="17.5" cy="9" r="2.8"></circle><path d="M17 14.3a5.2 5.2 0 0 1 4.6 5.2"></path>';
 
   /** The people icon (the part's sheet and Who's Speaking). */
   function peopleIcon(size: number) {
-    var n = size || 20;
+    const n = size || 20;
     return (
       '<svg width="' +
       n +
@@ -50,7 +50,7 @@ export const RecGroup = (function () {
    * One person's circle: their colour, their initials.
    **/
   function face(rec: Recording, id: string) {
-    var c = M().colour(rec.members, id, rec.me);
+    const c = M().colour(rec.members, id, rec.me);
     return '<span class="sp-rec-face" style="background:' + c.solid + '">' + esc(G.initials(rec, id)) + '</span>';
   }
 
@@ -58,7 +58,7 @@ export const RecGroup = (function () {
    * The circles of a part's speakers, three at most and a "+N" for the rest.
    **/
   function faces(rec: Recording, ids: string[]) {
-    var shown = ids.slice(0, 3).map(id => face(rec, id));
+    const shown = ids.slice(0, 3).map(id => face(rec, id));
     if (ids.length > 3) shown.push('<span class="sp-rec-face sp-rec-face-more">+' + (ids.length - 3) + '</span>');
     return (
       '<span class="sp-rec-faces" role="img" aria-label="' +
@@ -71,7 +71,7 @@ export const RecGroup = (function () {
 
   /** The group in the header: the first faces and the count (not a button: nothing opens from it).*/
   function people(rec: Recording) {
-    var n = rec.members.length;
+    const n = rec.members.length;
     return (
       '<span class="sp-rec-people" role="img" aria-label="' +
       esc(n + ' people in this recording') +
@@ -87,7 +87,7 @@ export const RecGroup = (function () {
 
   /** The line for the new parts, with Play New.*/
   function banner(rec: Recording) {
-    var b = G.banner(rec);
+    const b = G.banner(rec);
     if (!b) return '';
     return (
       '<div class="sp-rec-gnew"><span class="sp-rec-gdot" aria-hidden="true"></span><span class="sp-rec-gnew-words"><b>' +
@@ -105,10 +105,10 @@ export const RecGroup = (function () {
 
   /** All and Mine, and the length of what is shown.*/
   function filterBar(R: RecScreen) {
-    var rec = R.rec;
-    var mode = R.gfilter === 'mine' ? 'mine' : 'all';
-    var mineN = G.mine(rec).length;
-    var seg = (k: string, words: string) =>
+    const rec = R.rec;
+    const mode = R.gfilter === 'mine' ? 'mine' : 'all';
+    const mineN = G.mine(rec).length;
+    const seg = (k: string, words: string) =>
       '<button type="button" class="sp-rec-seg-b" data-act="rec-group-filter" data-filter="' +
       k +
       '" aria-pressed="' +
@@ -116,8 +116,8 @@ export const RecGroup = (function () {
       '">' +
       esc(words) +
       '</button>';
-    var all = M().fmt(M().total(rec.parts)) + ' in All';
-    var total =
+    const all = M().fmt(M().total(rec.parts)) + ' in All';
+    const total =
       mode === 'all'
         ? '<button type="button" class="sp-rec-gtotal" data-act="rec-play" data-key="all" data-play="all" data-name="all the parts" aria-label="Play all the parts">' +
           '<span class="sp-rec-play-on">' +
@@ -144,12 +144,12 @@ export const RecGroup = (function () {
    * One part: play, its name and who speaks, the faces.
    **/
   function row(R: RecScreen, x: { p: RecPart; i: number }, lock: boolean) {
-    var rec = R.rec;
-    var p = x.p;
-    var name = M().label(p, x.i + 1);
-    var c = M().colour(rec.members, p.by, rec.me);
-    var drag = !lock && R.gfilter !== 'mine';
-    var words =
+    const rec = R.rec;
+    const p = x.p;
+    const name = M().label(p, x.i + 1);
+    const c = M().colour(rec.members, p.by, rec.me);
+    const drag = !lock && R.gfilter !== 'mine';
+    const words =
       '<span class="sp-rec-row-words"><span class="sp-rec-row-name">' +
       esc(x.i + 1 + ' · ' + name) +
       (p.isNew && p.by !== rec.me ? '<span class="sp-rec-new">New</span>' : '') +
@@ -191,11 +191,11 @@ export const RecGroup = (function () {
    * The parts under the filter, then the ones going up.
    **/
   function list(R: RecScreen, h: RecGroupHooks, lock: boolean) {
-    var shown = G.view(R.rec, R.gfilter === 'mine' ? 'mine' : 'all');
-    var rows = shown.map((x: { p: RecPart; i: number }) =>
+    const shown = G.view(R.rec, R.gfilter === 'mine' ? 'mine' : 'all');
+    const rows = shown.map((x: { p: RecPart; i: number }) =>
       R.renaming === x.p.id ? h.rename(R, x.p, x.i) : row(R, x, lock),
     );
-    var ups = (R.uploads || []).map(h.upload);
+    const ups = (R.uploads || []).map(h.upload);
     if (!rows.length && !ups.length) {
       return R.rec.parts.length ? '<p class="sp-rec-fine">You have not recorded a part.</p>' : '';
     }
@@ -206,7 +206,7 @@ export const RecGroup = (function () {
    * The sticky foot: Record Part in place of Play All (Play All is the total beside the filter), and Send.
    **/
   function foot(R: RecScreen, h: RecGroupHooks) {
-    var html = String(h.foot(R));
+    const html = String(h.foot(R));
     return html
       .replace(
         '<div class="sp-rec-foot">',
@@ -223,7 +223,7 @@ export const RecGroup = (function () {
    * The recording while it can change.
    **/
   function openBody(R: RecScreen, h: RecGroupHooks) {
-    var rec = R.rec;
+    const rec = R.rec;
     if (!rec.parts.length && !(R.uploads || []).length) {
       return U.btn('primary', 'rec-record', 'mic', 'Record Here', ' style="min-height:56px"');
     }
@@ -243,7 +243,7 @@ export const RecGroup = (function () {
    * The recording once sent: the A2 screen with the group's list in place of its own.
    **/
   function sentBody(R: RecScreen, h: RecGroupHooks) {
-    var html = String(h.sent(R));
+    const html = String(h.sent(R));
     return html.replace(/<ol class="sp-rec-list">[\s\S]*<\/ol>/, list(R, h, true));
   }
 
@@ -252,8 +252,8 @@ export const RecGroup = (function () {
    *@param h the pieces of RecHome: open, foot, sent, rename, upload
    */
   function html(R: RecScreen, h: RecGroupHooks) {
-    var rec = R.rec;
-    var open = h.open(rec);
+    const rec = R.rec;
+    const open = h.open(rec);
     queue();
     return (
       U.nav({ back: 'rec-back', title: 'Your Recording', sub: R.title, right: people(rec) }) +
@@ -281,7 +281,7 @@ export const RecGroup = (function () {
 
   /** Play New: just the new parts, in order.*/
   function playNew(R: RecScreen) {
-    var fresh = G.newParts(R.rec);
+    const fresh = G.newParts(R.rec);
     window.RecPlay.toggle('new', () => ({
       segments: M().segments(fresh),
       urlOf: (p: RecPart) => R.urls[p.id],
@@ -299,15 +299,15 @@ export const RecGroup = (function () {
   }
 
   /* "N More Parts Below": rows under the sticky foot, said above it. */
-  var pending = false;
+  let pending = false;
 
   function update() {
     pending = false;
-    var cue = document.querySelector('[data-gbelow]');
-    var foot = cue && cue.parentElement;
+    const cue = document.querySelector('[data-gbelow]');
+    const foot = cue && cue.parentElement;
     if (!cue || !foot) return;
-    var top = foot.getBoundingClientRect().top;
-    var n = 0;
+    const top = foot.getBoundingClientRect().top;
+    let n = 0;
     document.querySelectorAll('.sp-rec-grow').forEach(function (r) {
       if (r.getBoundingClientRect().top >= top - 1) n += 1;
     });

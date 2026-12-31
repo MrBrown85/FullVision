@@ -10,14 +10,14 @@ import { esc } from '../shared/html.ts';
 
 export const RecSheet = (function () {
   'use strict';
-  var U = window.RecUi;
+  const U = window.RecUi;
 
   /**
    * One action row.
    *
    */
   function action(act: string, ic: string, label: string, o?: { off?: boolean; danger?: boolean }) {
-    var off = !!(o && o.off);
+    const off = !!(o && o.off);
     return (
       '<button type="button" class="sp-rec-act' +
       (o && o.danger ? ' is-danger' : '') +
@@ -33,9 +33,9 @@ export const RecSheet = (function () {
   }
 
   function actions(R: RecScreen, p: RecPart, i: number) {
-    var rec = R.rec;
-    var mine = p.by === rec.me;
-    var rows = [action('rec-rename', 'rename', 'Rename')];
+    const rec = R.rec;
+    const mine = p.by === rec.me;
+    const rows = [action('rec-rename', 'rename', 'Rename')];
     if (window.RecGroup && window.RecGroup.is(rec)) rows.push(window.RecGroup.sheetAction(R, p));
     if (mine && window.RecEdit) rows.push(action('rec-edit', 'edit', 'Edit (Trim and Cut)'));
     if (mine) rows.push(action('rec-redo', 'mic', 'Record Again'));
@@ -59,15 +59,15 @@ export const RecSheet = (function () {
 
   /** The sheet for the part named in R.sheet, or ''.*/
   function html(R: RecScreen) {
-    var M = window.RecordingModel;
-    var rec = R.rec;
-    var i = rec.parts.findIndex(x => x.id === R.sheet);
+    const M = window.RecordingModel;
+    const rec = R.rec;
+    const i = rec.parts.findIndex(x => x.id === R.sheet);
     if (i < 0) return '';
-    var p = rec.parts[i];
+    const p = rec.parts[i];
     if (R.sheetAsk === 'who' && window.RecGroupWho) return window.RecGroupWho.html(R, p, i);
-    var name = M.label(p, i + 1);
-    var c = M.colour(rec.members, p.by, rec.me);
-    var line =
+    const name = M.label(p, i + 1);
+    const c = M.colour(rec.members, p.by, rec.me);
+    const line =
       (p.name ? 'Part ' + (i + 1) + ' · ' : '') +
       '<span style="color:' +
       c.text +

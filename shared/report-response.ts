@@ -18,10 +18,10 @@ import { esc } from './html.ts';
 export const ReportResponse = (function () {
   'use strict';
 
-  var KEY = 'parent-response';
+  const KEY = 'parent-response';
 
   /* The part's options in One Report's panel. */
-  var OPTIONS = [
+  const OPTIONS = [
     {
       key: 'place',
       label: 'Place',
@@ -39,7 +39,7 @@ export const ReportResponse = (function () {
   /* Does the response dock at the foot of the last side (as it always
      did), or print after the part above it. m: One Report's model. */
   function docks(m: { options?: Record<string, Record<string, unknown>> } | null | undefined) {
-    var o = (m && m.options && m.options[KEY]) || {};
+    const o = (m && m.options && m.options[KEY]) || {};
     return o.place !== 'follow';
   }
 

@@ -31,10 +31,10 @@ export const AudioWave = (function () {
    * One row of bars.
    **/
   function waveBars(peaks: number[], cls: string) {
-    var out = '<div class="aw-bars ' + cls + '" aria-hidden="true">';
+    let out = '<div class="aw-bars ' + cls + '" aria-hidden="true">';
     peaks.forEach(function (p, i) {
       // A silent slice still shows a dot, so the length of the recording reads.
-      var h = Math.max(4, Math.min(100, Math.round(Number(p) || 0)));
+      const h = Math.max(4, Math.min(100, Math.round(Number(p) || 0)));
       out += '<span class="aw-bar" data-i="' + i + '" style="height:' + h + '%"></span>';
     });
     return out + '</div>';
@@ -46,8 +46,8 @@ export const AudioWave = (function () {
    * @param peaks 0–100 @param [opts] height in px (student 120–150, grader 120, voice note 30)
    */
   function waveHtml(peaks: number[], opts: { height?: number }) {
-    var list = Array.isArray(peaks) && peaks.length ? peaks : [0];
-    var height = Math.max(16, Math.round((opts && opts.height) || 120));
+    const list = Array.isArray(peaks) && peaks.length ? peaks : [0];
+    const height = Math.max(16, Math.round((opts && opts.height) || 120));
     return (
       '<div class="aw" data-aw style="height:' +
       height +
@@ -72,21 +72,21 @@ export const AudioWave = (function () {
   }
 
   function waveLoop(w: HTMLElement, loop: number[] | null) {
-    var band = w.querySelector('.aw-loop') as HTMLElement | null;
+    const band = w.querySelector('.aw-loop') as HTMLElement | null;
     if (!band) return;
     if (!loop || loop.length < 2) {
       band.hidden = true;
       return;
     }
-    var a = waveFrac(Math.min(loop[0], loop[1]));
-    var b = waveFrac(Math.max(loop[0], loop[1]));
+    const a = waveFrac(Math.min(loop[0], loop[1]));
+    const b = waveFrac(Math.max(loop[0], loop[1]));
     band.hidden = false;
     band.style.left = wavePct(a);
     band.style.width = wavePct(b - a);
   }
 
   function waveBoundaries(w: HTMLElement, list: number[]) {
-    var marks = w.querySelector('.aw-marks');
+    const marks = w.querySelector('.aw-marks');
     if (!marks) return;
     marks.innerHTML = (list || [])
       .map(function (at) {
@@ -96,7 +96,7 @@ export const AudioWave = (function () {
   }
 
   function wavePins(w: HTMLElement, pins: { id: string; at: number; label: string; name?: string }[]) {
-    var box = w.querySelector('.aw-pins');
+    const box = w.querySelector('.aw-pins');
     if (!box) return;
     box.innerHTML = (pins || [])
       .map(function (p) {
@@ -119,13 +119,13 @@ export const AudioWave = (function () {
    * Greys the bars inside the trimmed ranges.
    **/
   function waveTrimmed(w: HTMLElement, ranges: number[][]) {
-    var layers = w.querySelectorAll('.aw-bars');
+    const layers = w.querySelectorAll('.aw-bars');
     layers.forEach(function (layer) {
-      var spans = layer.children;
-      var n = spans.length;
-      for (var i = 0; i < n; i++) {
-        var mid = (i + 0.5) / n;
-        var cut = (ranges || []).some(function (r) {
+      const spans = layer.children;
+      const n = spans.length;
+      for (let i = 0; i < n; i++) {
+        const mid = (i + 0.5) / n;
+        const cut = (ranges || []).some(function (r) {
           return mid >= Math.min(r[0], r[1]) && mid < Math.max(r[0], r[1]);
         });
         spans[i].classList.toggle('aw-cut', cut);
@@ -147,7 +147,7 @@ export const AudioWave = (function () {
       trimmed?: number[][];
     },
   ) {
-    var w = waveRoot(el);
+    const w = waveRoot(el);
     if (!w || !state) return;
     if (state.played !== undefined) w.style.setProperty('--aw-played', wavePct(state.played));
     if (state.loop !== undefined) waveLoop(w, state.loop);
@@ -160,9 +160,9 @@ export const AudioWave = (function () {
    * The fraction of the waveform under clientX.
    **/
   function waveAt(el: Element, clientX: number) {
-    var w = waveRoot(el);
+    const w = waveRoot(el);
     if (!w) return 0;
-    var box = w.getBoundingClientRect();
+    const box = w.getBoundingClientRect();
     return box.width > 0 ? waveFrac((clientX - box.left) / box.width) : 0;
   }
 

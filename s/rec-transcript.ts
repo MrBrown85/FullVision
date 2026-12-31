@@ -52,12 +52,12 @@ export interface RecTrView {
 import type { StudentPageState } from './student.ts';
 export const RecTranscript = (function () {
   'use strict';
-  let X = window.RecTranscriptModel;
-  let V = window.RecTranscriptView;
-  let Run = window.RecTranscriptRun;
-  let RETRY = ['download', 'failed', 'space', 'not-available'];
-  var S: StudentPageState | null = null;
-  var root: HTMLElement | null = null;
+  const X = window.RecTranscriptModel;
+  const V = window.RecTranscriptView;
+  const Run = window.RecTranscriptRun;
+  const RETRY = ['download', 'failed', 'space', 'not-available'];
+  let S: StudentPageState | null = null;
+  let root: HTMLElement | null = null;
   let timer = 0;
   let kept: Record<string, { tr?: RecTrDone | null; v?: RecTrView | null; unseen?: boolean }> = {};
 
@@ -72,7 +72,7 @@ export const RecTranscript = (function () {
 
   /** A recording screen opens: what this piece has kept this visit comes back.*/
   function restore(R: RecScreen) {
-    let k = R && kept[R.aid];
+    const k = R && kept[R.aid];
     if (!k) return;
     R.tr = k.tr || null;
     R.trv = k.v || null;
@@ -83,7 +83,7 @@ export const RecTranscript = (function () {
   }
 
   function on() {
-    let w = window;
+    const w = window;
     return !!(w.BuildFlags && w.BuildFlags.on('recordings') && engine() && engine().supported());
   }
 
@@ -94,10 +94,10 @@ export const RecTranscript = (function () {
 
   /** The status chip and the button on Your Recording, as one box that is changed in place when a run moves.*/
   function inner(R: RecScreen) {
-    let v = R.trv;
-    let running = !!(v && v.phase === 'making');
-    let k = kept[R.aid] || {};
-    let chipHtml = running
+    const v = R.trv;
+    const running = !!(v && v.phase === 'making');
+    const k = kept[R.aid] || {};
+    const chipHtml = running
       ? V.statusChip('making', v)
       : v && v.phase === 'failed' && v.away
         ? V.statusChip('failed', v)
@@ -118,18 +118,18 @@ export const RecTranscript = (function () {
   /** Draws the status and button again, in place, when the student is on Your Recording.*/
   function refreshHome(R: RecScreen) {
     if (!R || !S || S.rec !== R || S.screen !== 'rec' || !root) return;
-    let box = root.querySelector('[data-trh]');
+    const box = root.querySelector('[data-trh]');
     // html-safe: this file's own view markup; the words in it go through esc
     if (box) box.innerHTML = inner(R);
   }
 
   function chip(R: RecScreen) {
-    let tr = mine(R);
+    const tr = mine(R);
     return tr && tr.send ? 'Saved · Transcript Goes With It' : '';
   }
 
   function sendOpts(R: RecScreen) {
-    let tr = mine(R);
+    const tr = mine(R);
     return tr && tr.send ? { transcript: tr.transcript } : {};
   }
 
@@ -148,13 +148,13 @@ export const RecTranscript = (function () {
 
   /** The lit line, from where the recording is playing. */
   function tick() {
-    let R = S && S.rec;
-    let tr = mine(R!);
+    const R = S && S.rec;
+    const tr = mine(R!);
     if (!S || S.screen !== 'rec-tr' || !R || !tr || !root) return stopTick();
-    let P = window.RecPlay;
-    let playing = P.playingKey() === 'all';
-    let ms = P.time();
-    let flat = X.sections(R.rec, tr.transcript, window.RecordingModel).reduce(
+    const P = window.RecPlay;
+    const playing = P.playingKey() === 'all';
+    const ms = P.time();
+    const flat = X.sections(R.rec, tr.transcript, window.RecordingModel).reduce(
       (all, s) => all.concat(s.lines),
       [] as RecTranscript['lines'],
     );
@@ -188,7 +188,7 @@ export const RecTranscript = (function () {
    * The run's state changed: the progress rows (or the chip) move without a redraw.
    **/
   function moved(aid: string, v: RecTrView) {
-    let R = cur(aid);
+    const R = cur(aid);
     if (!R || R.trv !== v || !root) return;
     if (S!.screen === 'rec-tr') V.update(root, v, v.parts!, R.title);
     else if (S!.screen === 'rec') V.chipUpdate(root, v);
@@ -198,12 +198,12 @@ export const RecTranscript = (function () {
    * A run ended with words: they are kept for the piece. On its screen they are shown; elsewhere the chip says they are ready.
    **/
   function finished(aid: string, v: RecTrView, t: RecTranscript, lang: string, sig: string, prev: RecTrDone | null) {
-    let k = slot(aid);
+    const k = slot(aid);
     if (k.v !== v) return;
     k.tr = { transcript: t, lang: lang, sig: sig, send: !!(prev && prev.send) };
     k.v = { phase: 'made' };
-    let R = cur(aid);
-    let here = !!R && R.trv === v && S!.screen === 'rec-tr';
+    const R = cur(aid);
+    const here = !!R && R.trv === v && S!.screen === 'rec-tr';
     if (R) {
       R.tr = k.tr;
       R.trv = k.v;
@@ -214,10 +214,10 @@ export const RecTranscript = (function () {
   }
 
   function failedRun(aid: string, v: RecTrView, err: { code?: string; message?: string; retryAfter?: number }) {
-    let k = slot(aid);
+    const k = slot(aid);
     if (k.v !== v) return;
-    let R = cur(aid);
-    let here = !!R && R.trv === v && S!.screen === 'rec-tr';
+    const R = cur(aid);
+    const here = !!R && R.trv === v && S!.screen === 'rec-tr';
     if (err && err.code === 'cancelled') {
       k.v = null;
       if (R) R.trv = null;
@@ -238,11 +238,11 @@ export const RecTranscript = (function () {
   function start(R: RecScreen, lang: string) {
     window.RecPlay.stop();
     stopTick();
-    let aid = R.aid;
-    let prev = mine(R);
-    let parts = Run.partsFor(R);
-    let heard = parts.filter((p: RecTrPart) => p.blob || p.url);
-    let v = {
+    const aid = R.aid;
+    const prev = mine(R);
+    const parts = Run.partsFor(R);
+    const heard = parts.filter((p: RecTrPart) => p.blob || p.url);
+    const v = {
       phase: 'making',
       parts: heard,
       warm: false,
@@ -261,7 +261,7 @@ export const RecTranscript = (function () {
       v.warm = w;
       moved(aid, v);
     });
-    let sig = X.signature(R.rec.parts);
+    const sig = X.signature(R.rec.parts);
     Run.go(heard, lang, function (p) {
       Object.assign(v, X.fold(v, p));
       moved(aid, v);
@@ -273,7 +273,7 @@ export const RecTranscript = (function () {
 
   /** The default language: the class's own. */
   function classLang() {
-    let c = S && S.page && S.page.course;
+    const c = S && S.page && S.page.course;
     return X.langFor((c && c.name) as string);
   }
 
@@ -281,9 +281,9 @@ export const RecTranscript = (function () {
    * A press on a line: play from there; the line already lit and playing is paused.
    **/
   function lineTap(R: RecScreen, el: Element) {
-    let at = Number(el.getAttribute('data-at')) || 0;
-    let M = window.RecordingModel;
-    let src = () => ({ segments: M.segments(R.rec.parts), urlOf: (p: RecPart) => R.urls[p.id] });
+    const at = Number(el.getAttribute('data-at')) || 0;
+    const M = window.RecordingModel;
+    const src = () => ({ segments: M.segments(R.rec.parts), urlOf: (p: RecPart) => R.urls[p.id] });
     if (el.classList.contains('is-lit') && window.RecPlay.playingKey() === 'all') {
       return window.RecPlay.toggle('all', src);
     }
@@ -291,9 +291,9 @@ export const RecTranscript = (function () {
   }
 
   function click(act: string, el: Element) {
-    let R = S && S.rec;
+    const R = S && S.rec;
     if (act.indexOf('rec-tr-') !== 0 || !R) return;
-    let T: Record<string, () => unknown> = {
+    const T: Record<string, () => unknown> = {
       'rec-tr-start': () => start(R, (R.tr && R.tr.lang) || classLang()),
       'rec-tr-open': () => {
         if (R.trv && R.trv.phase === 'making') {
@@ -305,7 +305,7 @@ export const RecTranscript = (function () {
       'rec-tr-cancel': () => engine().cancel(),
       'rec-tr-back': () => backToRecording(R),
       'rec-tr-send': () => {
-        let tr = mine(R);
+        const tr = mine(R);
         if (!tr) return;
         tr.send = !tr.send;
         window.RecStudent.paint('#sp-trs-sw');
@@ -317,7 +317,7 @@ export const RecTranscript = (function () {
 
   /** The language menu changed: write it out again in that language.*/
   function change(el: HTMLInputElement) {
-    let R = S && S.rec;
+    const R = S && S.rec;
     if (!R || !el || !el.dataset || el.dataset.trs !== 'lang') return;
     if (mine(R) && mine(R)!.lang === el.value) return;
     start(R, el.value);
@@ -325,8 +325,8 @@ export const RecTranscript = (function () {
 
   /** The screen.*/
   function render(state: StudentPageState) {
-    let R = state.rec;
-    let v = R && R.trv;
+    const R = state.rec;
+    const v = R && R.trv;
     let body = '';
     if (R && R.rec && v && v.phase === 'making') body = V.making(v, v.parts!, R.title!);
     else if (R && R.rec && v && v.phase === 'failed') body = V.failed(v.err!, !!v.again);

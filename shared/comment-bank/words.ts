@@ -15,13 +15,13 @@ export const word = (v: number) => wordOf(v);
 
 /* Text that ends a sentence: its own . ! ? or … kept, else a period. */
 export function _ended(text: string | null | undefined) {
-  var t = String(text || '').trim();
+  const t = String(text || '').trim();
   if (!t) return '';
   return /[.!?…]$/.test(t) ? t : t + '.';
 }
 
 export function _quote(text: string | null | undefined) {
-  var t = _ended(text);
+  const t = _ended(text);
   return t ? '“' + t + '”' : '';
 }
 

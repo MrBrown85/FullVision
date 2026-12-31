@@ -27,7 +27,7 @@ import {
 } from './sign-in.ts';
 
 export function portalRedirect(user: import('./sign-in.ts').SignInUser | null | undefined) {
-  var portal = getPortal(user!);
+  const portal = getPortal(user!);
 
   switch (portal) {
     case 'student':
@@ -50,7 +50,7 @@ export function maybePromptRestoreAccount(user: import('./sign-in.ts').SignInUse
    page shows Choose a New Password instead of going on to the gradebook.
    Supabase puts the link's tokens, or an error for a used or expired link,
    in the address; the client reads them as the page loads. */
-export var RESET_EXPIRED =
+export const RESET_EXPIRED =
   'This reset link has expired or was already used. Enter your email and choose Forgot password? to get a new one.';
 
 export function isResetLink() {
@@ -59,8 +59,8 @@ export function isResetLink() {
 
 /* The error Supabase puts in the address for a used or expired link. */
 export function linkError() {
-  var hash = new URLSearchParams(location.hash.replace(/^#/, ''));
-  var query = new URLSearchParams(location.search);
+  const hash = new URLSearchParams(location.hash.replace(/^#/, ''));
+  const query = new URLSearchParams(location.search);
   return hash.get('error') || hash.get('error_code') || query.get('error') || query.get('error_code') || null;
 }
 
@@ -84,7 +84,7 @@ export function resetLinkFailed() {
 
 export async function startPasswordReset(sb: FvSupabase) {
   if (linkError()) return resetLinkFailed();
-  var result = await sb.auth.getSession();
+  const result = await sb.auth.getSession();
   if (!result.data.session) return resetLinkFailed();
   // The tokens have been read; keep them out of the address bar and history.
   history.replaceState(null, '', location.pathname + '?reset=1');
@@ -94,17 +94,17 @@ export async function startPasswordReset(sb: FvSupabase) {
 export async function handleResetSubmit(e: Event) {
   e.preventDefault();
   hideMessages();
-  var password = (document.getElementById('rs-password') as HTMLInputElement).value;
+  const password = (document.getElementById('rs-password') as HTMLInputElement).value;
   if (password !== (document.getElementById('rs-confirm') as HTMLInputElement).value) {
     showError('Passwords do not match.');
     return;
   }
-  var btn = document.getElementById('rs-submit') as HTMLButtonElement;
+  const btn = document.getElementById('rs-submit') as HTMLButtonElement;
   btn.disabled = true;
   btn.textContent = 'Saving...';
   try {
-    var sb = getSupabase() as FvSupabase;
-    var result = await sb.auth.updateUser({ password: password });
+    const sb = getSupabase() as FvSupabase;
+    const result = await sb.auth.updateUser({ password: password });
     if (result.error) throw result.error;
     showSuccess('Your password is changed. Opening FullVision…');
     setTimeout(function () {
@@ -122,7 +122,7 @@ export async function handleResetSubmit(e: Event) {
    login.html?confirmed=1 (or the front page, which sends it here). The
    page says Opening your gradebook… while the client reads the link's
    tokens, then goes on into the app like any signed-in visit. */
-export var CONFIRM_EXPIRED =
+export const CONFIRM_EXPIRED =
   "This link has expired or was already used. Sign in below; if your email isn't confirmed yet, we'll offer to send a new link.";
 
 export function isConfirmLink() {
@@ -133,7 +133,7 @@ export function isConfirmLink() {
 
 /* Continue with Google comes back to login.html?signin=google: with tokens
    when the teacher went ahead, with an error when they cancelled. */
-export var GOOGLE_FAILED = "Google sign-in didn't finish. Try again, or use your email and password below.";
+export const GOOGLE_FAILED = "Google sign-in didn't finish. Try again, or use your email and password below.";
 
 export function isGoogleReturn() {
   return new URLSearchParams(location.search).get('signin') === 'google';
@@ -164,13 +164,13 @@ export function confirmLinkFailed(message: string) {
 
 /* Check Your Inbox, after Create Account or a sign-in the server refused
    because the address isn't confirmed yet. */
-export var stopInbox: null | (() => void) = null;
-export var inboxEmail = '';
+export let stopInbox: null | (() => void) = null;
+export let inboxEmail = '';
 
 export function showInbox(email: string, justSent: boolean) {
   inboxEmail = email;
   setFormsHidden(true);
-  var panel = document.getElementById('panel-inbox') as HTMLElement;
+  const panel = document.getElementById('panel-inbox') as HTMLElement;
   panel.hidden = false;
   const emailEl = document.getElementById('inbox-email');
   const resendBtn = document.getElementById('inbox-resend') as HTMLButtonElement | null;
@@ -186,7 +186,7 @@ export function showInbox(email: string, justSent: boolean) {
     clearMessages: hideMessages,
     onSignedIn: goIn,
   });
-  var title = document.getElementById('inbox-title') as HTMLElement;
+  const title = document.getElementById('inbox-title') as HTMLElement;
   title.tabIndex = -1;
   title.focus();
 }
@@ -207,7 +207,7 @@ export async function goIn(user: import('./sign-in.ts').SignInUser | null | unde
 /* ── Redirect if already logged in ─────────────────────────── */
 (async function () {
   if (isResetLink()) {
-    var resetSb = getSupabase();
+    const resetSb = getSupabase();
     if (resetSb) {
       try {
         await startPasswordReset(resetSb);
@@ -228,25 +228,25 @@ export async function goIn(user: import('./sign-in.ts').SignInUser | null | unde
     return;
   }
   // Dev mode: only skip login on localhost when explicitly opted in with ?dev=1
-  var hasConfig = !!(window.__ENV && window.__ENV.SUPABASE_URL && !window.__ENV.SUPABASE_URL.startsWith('__'));
-  var isDevOptIn = new URLSearchParams(location.search).get('dev') === '1';
+  const hasConfig = !!(window.__ENV && window.__ENV.SUPABASE_URL && !window.__ENV.SUPABASE_URL.startsWith('__'));
+  const isDevOptIn = new URLSearchParams(location.search).get('dev') === '1';
   if (location.hostname === 'localhost' && !hasConfig && isDevOptIn) {
     window.location.href = '/dashboard';
     return;
   }
-  var fromGoogle = isGoogleReturn();
-  var confirming = isConfirmLink() || fromGoogle;
-  var failedMessage = fromGoogle ? GOOGLE_FAILED : CONFIRM_EXPIRED;
+  const fromGoogle = isGoogleReturn();
+  const confirming = isConfirmLink() || fromGoogle;
+  const failedMessage = fromGoogle ? GOOGLE_FAILED : CONFIRM_EXPIRED;
   if (confirming && linkError()) return confirmLinkFailed(failedMessage);
   if (confirming) showOpening();
   try {
-    var sb = getSupabase();
+    const sb = getSupabase();
     if (sb) {
-      var result = await sb.auth.getSession();
-      var session = result.data.session;
+      const result = await sb.auth.getSession();
+      const session = result.data.session;
       if (session) {
-        var user = fromGoogle ? await ensureDisplayName(session.user!) : session.user;
-        var shouldRedirect;
+        const user = fromGoogle ? await ensureDisplayName(session.user!) : session.user;
+        let shouldRedirect;
         try {
           shouldRedirect = await maybePromptRestoreAccount(user);
         } catch (err) {
@@ -277,7 +277,7 @@ export async function goIn(user: import('./sign-in.ts').SignInUser | null | unde
 
 /* ── Tab switching ─────────────────────────────────────────── */
 export function switchTab(tab: string | undefined) {
-  var isSignIn = tab === 'signin';
+  const isSignIn = tab === 'signin';
   (document.getElementById('tab-signin') as HTMLElement).classList.toggle('active', isSignIn);
   (document.getElementById('tab-signup') as HTMLElement).classList.toggle('active', !isSignIn);
   (document.getElementById('tab-signin') as HTMLElement).setAttribute('aria-selected', isSignIn as unknown as string);
@@ -293,14 +293,14 @@ export function hideMessages() {
 }
 
 export function showError(msg: string) {
-  var el = document.getElementById('auth-error') as HTMLElement;
+  const el = document.getElementById('auth-error') as HTMLElement;
   el.textContent = msg;
   el.classList.add('visible');
   (document.getElementById('auth-success') as HTMLElement).classList.remove('visible');
 }
 
 export function showSuccess(msg: string) {
-  var el = document.getElementById('auth-success') as HTMLElement;
+  const el = document.getElementById('auth-success') as HTMLElement;
   el.textContent = msg;
   el.classList.add('visible');
   (document.getElementById('auth-error') as HTMLElement).classList.remove('visible');
@@ -310,14 +310,14 @@ export function showSuccess(msg: string) {
 export async function handleSignIn(e: Event) {
   e.preventDefault();
   hideMessages();
-  var btn = document.getElementById('si-submit') as HTMLButtonElement;
+  const btn = document.getElementById('si-submit') as HTMLButtonElement;
   btn.disabled = true;
   btn.textContent = 'Signing in...';
-  var email = (document.getElementById('si-email') as HTMLInputElement).value.trim();
+  const email = (document.getElementById('si-email') as HTMLInputElement).value.trim();
   try {
-    var password = (document.getElementById('si-password') as HTMLInputElement).value;
-    var result = await signIn(email, password);
-    var shouldRedirect = await maybePromptRestoreAccount(result.user);
+    const password = (document.getElementById('si-password') as HTMLInputElement).value;
+    const result = await signIn(email, password);
+    const shouldRedirect = await maybePromptRestoreAccount(result.user);
     if (!shouldRedirect) {
       btn.disabled = false;
       btn.textContent = 'Sign In';
@@ -340,20 +340,20 @@ export async function handleSignIn(e: Event) {
 export async function handleSignUp(e: Event) {
   e.preventDefault();
   hideMessages();
-  var password = (document.getElementById('su-password') as HTMLInputElement).value;
-  var confirm = (document.getElementById('su-confirm') as HTMLInputElement).value;
+  const password = (document.getElementById('su-password') as HTMLInputElement).value;
+  const confirm = (document.getElementById('su-confirm') as HTMLInputElement).value;
   if (password !== confirm) {
     showError('Passwords do not match.');
     return;
   }
-  var btn = document.getElementById('su-submit') as HTMLButtonElement;
+  const btn = document.getElementById('su-submit') as HTMLButtonElement;
   btn.disabled = true;
   btn.textContent = 'Creating account...';
   try {
-    var name = (document.getElementById('su-name') as HTMLInputElement).value.trim();
-    var email = (document.getElementById('su-email') as HTMLInputElement).value.trim();
-    var data = await signUp(email, password, name);
-    var outcome = signUpOutcome(data);
+    const name = (document.getElementById('su-name') as HTMLInputElement).value.trim();
+    const email = (document.getElementById('su-email') as HTMLInputElement).value.trim();
+    const data = await signUp(email, password, name);
+    const outcome = signUpOutcome(data);
     btn.disabled = false;
     btn.textContent = 'Create Account';
     if (outcome === 'signed-in') {
@@ -381,7 +381,7 @@ export async function handleSignUp(e: Event) {
 /* The page leaves for Google; the teacher comes back to ?signin=google. */
 export async function handleGoogle(btn: HTMLButtonElement) {
   hideMessages();
-  var label = btn.querySelector('span') as HTMLElement;
+  const label = btn.querySelector('span') as HTMLElement;
   btn.disabled = true;
   label.textContent = 'Opening Google…';
   try {
@@ -395,7 +395,7 @@ export async function handleGoogle(btn: HTMLButtonElement) {
 
 /* ── Delegated click handler ───────────────────────────────── */
 document.addEventListener('click', function (e) {
-  var btn = (e.target as Element).closest('[data-action]') as HTMLElement | null;
+  const btn = (e.target as Element).closest('[data-action]') as HTMLElement | null;
   if (!btn) return;
   switch (btn.dataset.action) {
     case 'switch-tab':
@@ -434,15 +434,15 @@ export function enterDemoMode() {
 /* ── Forgot password ───────────────────────────────────────── */
 export async function handleForgot() {
   hideMessages();
-  var email = (document.getElementById('si-email') as HTMLInputElement).value.trim();
+  const email = (document.getElementById('si-email') as HTMLInputElement).value.trim();
   if (!email) {
     showError('Enter your email address first, then click "Forgot password?"');
     return;
   }
   try {
-    var sb = getSupabase() as FvSupabase;
+    const sb = getSupabase() as FvSupabase;
     // The link comes back to this page, which shows Choose a New Password.
-    var result = await sb.auth.resetPasswordForEmail(email, {
+    const result = await sb.auth.resetPasswordForEmail(email, {
       redirectTo: resetPasswordRedirect(),
     });
     if (result.error) throw result.error;

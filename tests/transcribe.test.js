@@ -397,7 +397,7 @@ describe('the worker keeps only whole, pinned files', () => {
 
 describe('the pinned files and the site', () => {
   it('the page asks for the version the build fetches', () => {
-    expect(read('shared/transcribe.ts')).toContain("var VERSION = '" + pin.version + "'");
+    expect(read('shared/transcribe.ts')).toContain("const VERSION = '" + pin.version + "'");
     expect(pin.files.map(f => f.path)).toContain('onnx/encoder_model_quantized.onnx');
     for (const f of pin.files) expect(f.sha256).toMatch(/^[0-9a-f]{64}$/);
   });

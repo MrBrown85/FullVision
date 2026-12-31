@@ -24,7 +24,7 @@ export const FbRubricGrid = (function () {
 
   // The column heads: the level names of the first row, highest first.
   function headHtml(rows: SvRow[]) {
-    let levels = (rows[0] && rows[0].whole) || [];
+    const levels = (rows[0] && rows[0].whole) || [];
     return (
       '<thead><tr><th scope="col" class="sp-fbg-corner"><span class="sp-vh">Criterion</span></th>' +
       levels
@@ -39,7 +39,7 @@ export const FbRubricGrid = (function () {
   }
 
   function cellHtml(row: SvRow, l: import('../types/strict/L1-09').SvWhole, o: FbGridOpts) {
-    let four = (row.whole || []).length === 4;
+    const four = (row.whole || []).length === 4;
     return (
       '<td class="sp-fbg-cell sp-fbr-c' +
       lvClass(l.level) +
@@ -58,7 +58,7 @@ export const FbRubricGrid = (function () {
   }
 
   function saidHtml(row: SvRow) {
-    let whose = window.RowOwner ? RowOwner.lineHtml(row) : '';
+    const whose = window.RowOwner ? RowOwner.lineHtml(row) : '';
     if (!row.comment && !row.own) return whose;
     return (
       whose +
@@ -68,8 +68,8 @@ export const FbRubricGrid = (function () {
   }
 
   function rowHtml(row: SvRow, o: FbGridOpts, span: number) {
-    let fix = (o.fixing || []).indexOf(row.name) >= 0;
-    let said = saidHtml(row);
+    const fix = (o.fixing || []).indexOf(row.name) >= 0;
+    const said = saidHtml(row);
     return (
       '<tr class="sp-fbg-row' +
       (fix ? ' sp-fbr-fix' : '') +
@@ -103,8 +103,8 @@ export const FbRubricGrid = (function () {
   function html(p: SvPiece, o: FbGridOpts) {
     lvClass = o.lvClass;
     checksHtml = o.checksHtml;
-    let rows = p.rubric!.rows || [];
-    let span = rows.length && rows[0].whole ? rows[0].whole.length : 0;
+    const rows = p.rubric!.rows || [];
+    const span = rows.length && rows[0].whole ? rows[0].whole.length : 0;
     if (
       !span ||
       rows.some(function (r: SvRow) {

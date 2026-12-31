@@ -23,7 +23,7 @@ type RecRefusal = Error & { code?: string; retryAfter?: number };
 type RecSplit = { first: RecPart; second: RecPart; replayed?: boolean };
 
 export const RecShape = (function () {
-  var REFUSALS = [
+  const REFUSALS = [
     'locked', // sent already: Withdraw to change it
     'grading_started', // the teacher has started grading: it cannot be unsent or changed
     'closed', // the piece (or the class) takes no more work
@@ -46,7 +46,7 @@ export const RecShape = (function () {
     'kind_off', // the teacher turned off the kind being sent (a recording, a link) while the page was open
   ];
   /** A live half's code → the seam's.*/
-  var FROM: Record<string, string> = {
+  const FROM: Record<string, string> = {
     already_sent: 'locked',
     cannot_change: 'locked',
     work_closed: 'closed',
@@ -65,16 +65,16 @@ export const RecShape = (function () {
 
   /** The seam's name for a refusal.*/
   function code(err: RecRefusal | string | null | undefined) {
-    var c = typeof err === 'string' ? err : String((err && (err.code || err.message)) || '');
+    let c = typeof err === 'string' ? err : String((err && (err.code || err.message)) || '');
     c = FROM[c] || c;
     return REFUSALS.indexOf(c) >= 0 ? c : 'network';
   }
 
   /** The refusal as the screens get it: an Error named by the seam's code.*/
   function refusal(err: RecRefusal | string | null | undefined) {
-    var e: RecRefusal = new Error(code(err));
+    const e: RecRefusal = new Error(code(err));
     // The ticks changed: Send Your Work and the recording list are read again (s/send-ways.js).
-    var W = window.SendWaysHeld;
+    const W = window.SendWaysHeld;
     if (e.message === 'kind_off' && W) W.reread();
     e.code = e.message;
     if (err && (err as RecRefusal).retryAfter) e.retryAfter = (err as RecRefusal).retryAfter;
@@ -86,7 +86,7 @@ export const RecShape = (function () {
   }
 
   function part(p: RecPart) {
-    var ms = Number(p && p.ms) || 0;
+    const ms = Number(p && p.ms) || 0;
     return {
       id: String(p.id),
       name: str(p.name, ''),
@@ -114,7 +114,7 @@ export const RecShape = (function () {
   /** A Recording with every field the screens read.*/
   function recording(r: Partial<Recording> | null | undefined) {
     r = r || {};
-    var status = ['draft', 'sent', 'returned', 'revise'].indexOf(r.status as string) >= 0 ? r.status : 'none';
+    const status = ['draft', 'sent', 'returned', 'revise'].indexOf(r.status as string) >= 0 ? r.status : 'none';
     return Object.assign({}, r, {
       assessmentId: String(r.assessmentId || ''),
       title: str(r.title, ''),
@@ -143,7 +143,7 @@ export const RecShape = (function () {
   /** A list row with every field the screens read.*/
   function listRow(x: Partial<RecListRow> | null | undefined) {
     x = x || {};
-    var s: Partial<RecListRow['summary']> = x.summary || {};
+    const s: Partial<RecListRow['summary']> = x.summary || {};
     return Object.assign({}, x, {
       assessmentId: String(x.assessmentId || ''),
       title: str(x.title, ''),

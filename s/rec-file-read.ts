@@ -11,10 +11,10 @@
    Error whose message is 'video', 'unreadable' or 'big'. */
 export const RecFileRead = (function () {
   'use strict';
-  var FLAT = 20;
-  var BARS = 240;
-  var WAIT = 8000;
-  var SLOW = 10000;
+  const FLAT = 20;
+  const BARS = 240;
+  const WAIT = 8000;
+  const SLOW = 10000;
 
   function fail(message: string) {
     return new Error(message);
@@ -25,9 +25,9 @@ export const RecFileRead = (function () {
    **/
   function probe(file: Blob, tag: 'audio' | 'video'): Promise<{ ms: number; picture: boolean } | null> {
     return new Promise(function (resolve) {
-      var url = URL.createObjectURL(file);
-      var el = document.createElement(tag) as HTMLVideoElement;
-      var done = false;
+      const url = URL.createObjectURL(file);
+      const el = document.createElement(tag) as HTMLVideoElement;
+      let done = false;
       function end(v: { ms: number; picture: boolean } | null) {
         if (done) return;
         done = true;
@@ -41,11 +41,11 @@ export const RecFileRead = (function () {
         URL.revokeObjectURL(url);
         resolve(v);
       }
-      var timer = setTimeout(() => end(null), WAIT);
+      const timer = setTimeout(() => end(null), WAIT);
       el.preload = 'metadata';
       el.muted = true;
       el.onloadedmetadata = function () {
-        var d = el.duration;
+        const d = el.duration;
         end({ ms: isFinite(d) && d > 0 ? Math.round(d * 1000) : 0, picture: tag === 'video' && el.videoWidth > 0 });
       };
       el.onerror = () => end(null);
@@ -65,10 +65,10 @@ export const RecFileRead = (function () {
 
   /** The file as it is: decoded for its bars. A decode that fails, or that has not answered in SLOW ms (a device can leave one waiting), gives flat bars instead.*/
   function asIs(file: File) {
-    var mime = window.RecFileKind.mimeOf(file);
+    const mime = window.RecFileKind.mimeOf(file);
     return new Promise<{ blob: Blob; mime: string; ms: number; peaks: number[] }>(function (resolve, reject) {
-      var done = false;
-      var settle = (p: Promise<{ blob: Blob; mime: string; ms: number; peaks: number[] }>) =>
+      let done = false;
+      const settle = (p: Promise<{ blob: Blob; mime: string; ms: number; peaks: number[] }>) =>
         p.then(
           v => {
             if (!done) resolve(v);
@@ -79,7 +79,7 @@ export const RecFileRead = (function () {
             done = true;
           },
         );
-      var timer = setTimeout(() => !done && settle(flat(file, mime)), SLOW);
+      const timer = setTimeout(() => !done && settle(flat(file, mime)), SLOW);
       window.AudioPeaks.fromBlob(file, BARS).then(
         p => {
           clearTimeout(timer);
@@ -100,8 +100,8 @@ export const RecFileRead = (function () {
   function soundOf(file: File) {
     return window.AudioPeaks.decode(file).then(
       function (buf) {
-        var p = window.AudioPeaks.fromBuffer(buf, BARS);
-        var blob = window.AudioPeaks.wav(buf);
+        const p = window.AudioPeaks.fromBuffer(buf, BARS);
+        const blob = window.AudioPeaks.wav(buf);
         if (blob.size > window.RecFileKind.MAX) throw fail('big');
         return { blob: blob, mime: 'audio/wav', ms: p.ms, peaks: p.peaks };
       },

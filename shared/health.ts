@@ -49,12 +49,12 @@
     weekly?: { week: string; pieces: number; teachers: number }[];
   }
 
-  var REPO = 'MrBrown85/FullVision';
-  var API = 'https://api.github.com/repos/' + REPO;
-  var EVERY_MS = 10 * 60 * 1000;
+  const REPO = 'MrBrown85/FullVision';
+  const API = 'https://api.github.com/repos/' + REPO;
+  const EVERY_MS = 10 * 60 * 1000;
 
   function $(id: string): HTMLElement {
-    var el = document.getElementById(id);
+    const el = document.getElementById(id);
     if (!el) throw new Error('health.html has no #' + id);
     return el;
   }
@@ -72,7 +72,7 @@
     return new Date(d + 'T00:00:00Z').toLocaleDateString('en-CA', { month: 'short', day: 'numeric', timeZone: 'UTC' });
   }
   function el(tag: string, text: string, cls?: string) {
-    var node = document.createElement(tag);
+    const node = document.createElement(tag);
     node.textContent = text;
     if (cls) node.className = cls;
     return node;
@@ -82,22 +82,22 @@
    **/
   function link(href: string, text: string) {
     if (!/^https:\/\/github\.com\//.test(href)) return el('span', text);
-    var a = el('a', text) as HTMLAnchorElement;
+    const a = el('a', text) as HTMLAnchorElement;
     a.href = href;
     a.target = '_blank';
     a.rel = 'noopener';
     return a;
   }
   function pill(id: string, text: string, tone: 'ok' | 'warn' | 'bad' | '') {
-    var p = $(id);
+    const p = $(id);
     p.textContent = text;
     p.dataset.tone = tone;
   }
   /** One row of cells in a table body.*/
   function row(cells: Node[]) {
-    var tr = document.createElement('tr');
+    const tr = document.createElement('tr');
     cells.forEach(function (c) {
-      var td = document.createElement('td');
+      const td = document.createElement('td');
       td.appendChild(c);
       tr.appendChild(td);
     });
@@ -107,9 +107,9 @@
    * A table body with one line of text across it.
    **/
   function tableNote(id: string, text: string) {
-    var td = el('td', text, 'hl-note');
+    const td = el('td', text, 'hl-note');
     td.setAttribute('colspan', '3');
-    var tr = document.createElement('tr');
+    const tr = document.createElement('tr');
     tr.appendChild(td);
     $(id).replaceChildren(tr);
   }
@@ -117,9 +117,9 @@
   /* ── GitHub ─────────────────────────────────────────────────────── */
 
   async function gh<T = unknown>(path: string): Promise<T> {
-    var res = await fetch(API + path, { headers: { Accept: 'application/vnd.github+json' } });
+    const res = await fetch(API + path, { headers: { Accept: 'application/vnd.github+json' } });
     if (res.ok) return res.json();
-    var reset = Number(res.headers.get('x-ratelimit-reset') || 0);
+    const reset = Number(res.headers.get('x-ratelimit-reset') || 0);
     if (res.status === 403 || res.status === 429) {
       throw new Error(
         'GitHub’s limit for this hour is used up; ' +
@@ -131,22 +131,22 @@
 
   /** The newest pull request merged into production. */
   async function lastRelease() {
-    var prs = await gh<GhPull[]>('/pulls?base=production&state=closed&sort=updated&direction=desc&per_page=20');
-    var merged = prs.filter(p => p.merged_at);
+    const prs = await gh<GhPull[]>('/pulls?base=production&state=closed&sort=updated&direction=desc&per_page=20');
+    const merged = prs.filter(p => p.merged_at);
     merged.sort((a, b) => Date.parse(b.merged_at!) - Date.parse(a.merged_at!));
     return merged[0] || null;
   }
 
   /** Each pull request on main and not on production, newest first, from the commit messages.*/
   function prsFrom(commits: GhCommit[]) {
-    var out: { pr: number; title: string; at: string }[] = [];
+    const out: { pr: number; title: string; at: string }[] = [];
     commits.forEach(function (c) {
-      var lines = String(c.commit.message || '').split('\n');
-      var merge = /^Merge pull request #(\d+)/.exec(lines[0]);
-      var squash = /\(#(\d+)\)\s*$/.exec(lines[0]);
+      const lines = String(c.commit.message || '').split('\n');
+      const merge = /^Merge pull request #(\d+)/.exec(lines[0]);
+      const squash = /\(#(\d+)\)\s*$/.exec(lines[0]);
       if (!merge && !squash) return;
-      var n = Number((merge || squash || [])[1]);
-      var title = merge ? lines.slice(1).join(' ').trim() : lines[0].replace(/\s*\(#\d+\)\s*$/, '');
+      const n = Number((merge || squash || [])[1]);
+      const title = merge ? lines.slice(1).join(' ').trim() : lines[0].replace(/\s*\(#\d+\)\s*$/, '');
       if (!out.some(p => p.pr === n)) out.push({ pr: n, title: title || lines[0], at: c.commit.committer.date });
     });
     return out.reverse();
@@ -155,11 +155,11 @@
   /** What the newest runs on main say of the browser tests, newest first, down to the first run whose
       browser tests all finished (and at most three looked into: GitHub allows 60 calls an hour without a key). */
   async function mainRuns() {
-    var data = await gh<{ workflow_runs?: GhRun[] }>('/actions/workflows/ci.yml/runs?branch=main&per_page=8');
-    var out: { sha: string; title: string; url: string; result: string }[] = [];
-    var looked = 0;
-    for (var run of data.workflow_runs || []) {
-      var item = {
+    const data = await gh<{ workflow_runs?: GhRun[] }>('/actions/workflows/ci.yml/runs?branch=main&per_page=8');
+    const out: { sha: string; title: string; url: string; result: string }[] = [];
+    let looked = 0;
+    for (const run of data.workflow_runs || []) {
+      const item = {
         sha: String(run.head_sha).slice(0, 8),
         title: String(run.display_title || ''),
         url: run.html_url,
@@ -178,8 +178,8 @@
 
   /** Passed only when every browser-test job passed (the count is whatever the matrix lists).*/
   async function e2eResult(runId: number) {
-    var jobs = (await gh<{ jobs?: GhJob[] }>('/actions/runs/' + runId + '/jobs?per_page=50')).jobs || [];
-    var e2e = jobs.filter(j => /^e2e \(\d+\)$/.test(j.name)).map(j => j.conclusion);
+    const jobs = (await gh<{ jobs?: GhJob[] }>('/actions/runs/' + runId + '/jobs?per_page=50')).jobs || [];
+    const e2e = jobs.filter(j => /^e2e \(\d+\)$/.test(j.name)).map(j => j.conclusion);
     if (!e2e.length || e2e.every((c: string | null) => c === 'skipped')) return 'Not run';
     if (e2e.includes('failure')) return 'Failed';
     if (e2e.every((c: string | null) => c === 'success')) return 'Passed';
@@ -212,7 +212,7 @@
     if (!runs.length) return tableNote('hl-runs', 'No runs on main yet.');
     $('hl-runs').replaceChildren(
       ...runs.map(function (r) {
-        var p = el('span', r.result, 'hl-pill');
+        const p = el('span', r.result, 'hl-pill');
         p.dataset.tone = r.result === 'Passed' ? 'ok' : r.result === 'Failed' ? 'bad' : 'warn';
         return row([link(r.url, r.sha), el('span', r.title), p]);
       }),
@@ -223,7 +223,7 @@
    * Safe when the newest run on main finished all its browser tests and passed.
    **/
   function drawReady(runs: { result: string }[], waiting: number) {
-    var full = runs.findIndex(r => r.result === 'Passed' || r.result === 'Failed');
+    const full = runs.findIndex(r => r.result === 'Passed' || r.result === 'Failed');
     if (!waiting) {
       pill('hl-ready', 'Nothing to Release', 'ok');
       return setText('hl-ready-why', 'Main and the live site are the same.');
@@ -259,19 +259,19 @@
     setText('hl-opened-sub', 'teachers; ' + num(u.classes_opened_7d) + ' classes');
     setText('hl-classes', num(u.classes));
     setText('hl-students', num(u.students));
-    var weeks = Array.isArray(u.weekly) ? u.weekly : [];
-    var top = Math.max(1, ...weeks.map(w => Number(w.pieces)));
+    const weeks = Array.isArray(u.weekly) ? u.weekly : [];
+    const top = Math.max(1, ...weeks.map(w => Number(w.pieces)));
     $('hl-weekly').replaceChildren(
       ...weeks.map(function (w) {
-        var bar = el('div', '', 'hl-bar');
+        const bar = el('div', '', 'hl-bar');
         bar.title = 'Week of ' + day(w.week) + ': ' + num(w.pieces) + ' pieces, ' + w.teachers + ' teachers';
-        var fill = el('span', '');
+        const fill = el('span', '');
         fill.style.height = Math.round((Number(w.pieces) / top) * 120) + 'px';
         bar.append(el('b', num(w.pieces)), fill, el('span', day(w.week)));
         return bar;
       }),
     );
-    var last = weeks[weeks.length - 1];
+    const last = weeks[weeks.length - 1];
     $('hl-weekly').setAttribute(
       'aria-label',
       'Student work assessed each week for ten weeks; this week ' + (last ? num(last.pieces) : '0') + ' pieces.',
@@ -279,7 +279,7 @@
   }
 
   function drawLede(u: OwnerHealth | null, g: { waiting: number } | null) {
-    var parts = [];
+    const parts = [];
     if (g) parts.push(num(g.waiting) + (g.waiting === 1 ? ' change waits' : ' changes wait') + ' on main');
     if (u)
       parts.push(
@@ -295,10 +295,10 @@
 
   /** The usage counts, or null with the reason shown. */
   async function loadUsage() {
-    var w = window;
-    var sb = w.getSupabase ? w.getSupabase() : null;
-    var session = sb ? (await sb.auth.getSession()).data.session : null;
-    var gate = $('hl-gate');
+    const w = window;
+    const sb = w.getSupabase ? w.getSupabase() : null;
+    const session = sb ? (await sb.auth.getSession()).data.session : null;
+    const gate = $('hl-gate');
     if (!sb || !session) {
       gate.hidden = false;
       setText(
@@ -307,7 +307,7 @@
       );
       return null;
     }
-    var res = await sb.rpc('fv_owner_health');
+    const res = await sb.rpc('fv_owner_health');
     if (res.error) {
       gate.hidden = false;
       setText(
@@ -324,8 +324,8 @@
 
   /** The GitHub half: release and test results. */
   async function loadGitHub() {
-    var [release, runs] = await Promise.all([lastRelease(), mainRuns()]);
-    var waiting = prsFrom((await gh<{ commits?: GhCommit[] }>('/compare/production...main')).commits || []);
+    const [release, runs] = await Promise.all([lastRelease(), mainRuns()]);
+    const waiting = prsFrom((await gh<{ commits?: GhCommit[] }>('/compare/production...main')).commits || []);
     drawRelease(release, waiting);
     drawRuns(runs);
     drawReady(runs, waiting.length);
@@ -333,15 +333,15 @@
   }
 
   async function load() {
-    var button = $('hl-refresh') as HTMLButtonElement;
+    const button = $('hl-refresh') as HTMLButtonElement;
     button.disabled = true;
-    var [ru, rg] = await Promise.allSettled([loadUsage(), loadGitHub()]);
-    var u = ru.status === 'fulfilled' ? ru.value : null;
+    const [ru, rg] = await Promise.allSettled([loadUsage(), loadGitHub()]);
+    const u = ru.status === 'fulfilled' ? ru.value : null;
     if (u) drawUsage(u);
     if (ru.status === 'rejected') setText('hl-gate-text', 'Usage counts did not load.');
-    var g = rg.status === 'fulfilled' ? rg.value : null;
+    const g = rg.status === 'fulfilled' ? rg.value : null;
     if (rg.status === 'rejected') {
-      var why = String((rg.reason && rg.reason.message) || rg.reason);
+      const why = String((rg.reason && rg.reason.message) || rg.reason);
       pill('hl-ready', 'Unknown', 'warn');
       setText('hl-ready-why', why);
       tableNote('hl-unreleased', why);

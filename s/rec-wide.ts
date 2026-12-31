@@ -23,11 +23,11 @@ import { esc } from '../shared/html.ts';
 import type { StudentPageState } from './student.ts';
 export const RecWide = (function () {
   'use strict';
-  var S: StudentPageState | null = null;
-  var TABLET = '(min-width: 640px)';
-  var DESKTOP = '(min-width: 1024px)';
-  var VM_KEY = 'fv-rec-voice-memos-closed';
-  var STATUS = { none: 'Saved · Not Handed In', draft: 'Saved · Not Handed In', revise: 'Returned for Revision' };
+  let S: StudentPageState | null = null;
+  const TABLET = '(min-width: 640px)';
+  const DESKTOP = '(min-width: 1024px)';
+  const VM_KEY = 'fv-rec-voice-memos-closed';
+  const STATUS = { none: 'Saved · Not Handed In', draft: 'Saved · Not Handed In', revise: 'Returned for Revision' };
 
   function matches(q: string) {
     return typeof window.matchMedia === 'function' && window.matchMedia(q).matches;
@@ -54,10 +54,10 @@ export const RecWide = (function () {
 
   /** The status chip, with how much of the length is used when there is one.*/
   function chip(rec: Recording) {
-    var M = window.RecordingModel;
-    var text = (STATUS as Record<string, string>)[rec.status] || STATUS.draft;
+    const M = window.RecordingModel;
+    let text = (STATUS as Record<string, string>)[rec.status] || STATUS.draft;
     if (rec.targetMs) {
-      var used = rec.targetPer === 'each' ? rec.parts.filter((p: RecPart) => p.by === rec.me) : rec.parts;
+      const used = rec.targetPer === 'each' ? rec.parts.filter((p: RecPart) => p.by === rec.me) : rec.parts;
       text += ' · ' + M.fmt(M.total(used)) + ' of ' + Math.round(rec.targetMs / 60000) + ' Min';
     }
     return '<span class="sp-rec-chip">' + esc(text) + '</span>';
@@ -75,7 +75,7 @@ export const RecWide = (function () {
 
   /** "Voice Memos" and its three steps (artboard 52). */
   function voiceMemos() {
-    var I = window.RecIcons;
+    const I = window.RecIcons;
     return (
       '<section class="sp-rec-vm" aria-labelledby="sp-rec-vm-h"><div class="sp-rec-vm-head"><span class="sp-rec-vm-tile">' +
       I.icon('wave', 20, 2.2) +
@@ -94,8 +94,8 @@ export const RecWide = (function () {
 
   /** The tablet's add buttons, and what goes with them.*/
   function tablet(R: RecScreen) {
-    var n = window.RecRecord.numberOf(R);
-    var I = window.RecIcons;
+    const n = window.RecRecord.numberOf(R);
+    const I = window.RecIcons;
     return (
       '<div class="sp-rec-w-two"><button type="button" class="sp-rec-w-big sp-rec-w-big-primary" data-act="rec-record"><span class="sp-rec-w-disc">' +
       I.icon('mic', 28, 2) +
@@ -111,8 +111,8 @@ export const RecWide = (function () {
 
   /** The computer's right pane: the drop place, the microphone, Record, the link.*/
   function computer(R: RecScreen) {
-    var I = window.RecIcons;
-    var n = window.RecRecord.numberOf(R);
+    const I = window.RecIcons;
+    const n = window.RecRecord.numberOf(R);
     return (
       '<h2 class="sp-rec-w-h">Add Part</h2>' +
       '<div class="sp-rec-drop" data-drop><span class="sp-rec-drop-ic">' +
@@ -132,12 +132,12 @@ export const RecWide = (function () {
 
   /** The whole screen, for an open recording.*/
   function html(R: RecScreen) {
-    var U = window.RecUi;
-    var H = window.RecHome;
-    var rec = R.rec;
-    var isDesk = desk();
-    var closed = rec.window === 'closed';
-    var add = closed
+    const U = window.RecUi;
+    const H = window.RecHome;
+    const rec = R.rec;
+    const isDesk = desk();
+    const closed = rec.window === 'closed';
+    const add = closed
       ? '<div class="sp-send-late-panel">' +
         U.icon('clock', 20, 2.2) +
         '<p class="sp-send-due">This Assignment Is Closed. Your parts are saved.</p></div>'
@@ -165,7 +165,7 @@ export const RecWide = (function () {
 
   /** @returns the recording on its own screen, drawn wide and open, or null */
   function here() {
-    var R = S && S.screen === 'rec' && S.rec;
+    const R = S && S.screen === 'rec' && S.rec;
     return R && R.step === 'home' && R.rec && window.RecHome.open(R.rec) && wide() ? R : null;
   }
 
@@ -178,7 +178,7 @@ export const RecWide = (function () {
   }
 
   function over(on: boolean) {
-    var box = document.querySelector('[data-wide]');
+    const box = document.querySelector('[data-wide]');
     if (box) box.classList.toggle('is-over', on);
   }
 
@@ -196,11 +196,11 @@ export const RecWide = (function () {
       if (!e.relatedTarget) over(false);
     });
     document.addEventListener('drop', function (e) {
-      var R = here();
+      const R = here();
       if (!R || !hasFiles(e)) return;
       e.preventDefault();
       over(false);
-      var list = Array.prototype.slice.call((e.dataTransfer as DataTransfer).files || []);
+      const list = Array.prototype.slice.call((e.dataTransfer as DataTransfer).files || []);
       if (R.rec.window === 'closed') return;
       list.forEach(f => window.RecFile.take(R!, f));
     });
@@ -209,9 +209,9 @@ export const RecWide = (function () {
   /** Space starts a recording on a computer, when nothing else has the keyboard. */
   function wireSpace() {
     document.addEventListener('keydown', function (e) {
-      var R = here();
+      const R = here();
       if (e.code !== 'Space' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || !R || !desk()) return;
-      var t = e.target as Element | null;
+      const t = e.target as Element | null;
       if (t && t.closest && t.closest('input, textarea, select, button, a, label, [contenteditable], [role="slider"]'))
         return;
       if (R.rec.window === 'closed' || R.sheet || R.renaming || !window.RecStudent.on()) return;
@@ -223,7 +223,7 @@ export const RecWide = (function () {
 
   if (typeof window.matchMedia === 'function') {
     [TABLET, DESKTOP].forEach(function (q) {
-      var mq = window.matchMedia(q);
+      const mq = window.matchMedia(q);
       if (mq && typeof mq.addEventListener === 'function') mq.addEventListener('change', repaint);
     });
   }
@@ -233,7 +233,7 @@ export const RecWide = (function () {
   StudentPage.addScreens({
     file: 'rec-wide',
     click: function (act: string) {
-      var R = S && S.screen === 'rec' && S.rec;
+      const R = S && S.screen === 'rec' && S.rec;
       if (!R) return;
       if (act === 'rec-record') window.RecWideMic.stop();
       if (act !== 'rec-wide-vm-close') return;
@@ -246,7 +246,7 @@ export const RecWide = (function () {
       window.RecStudent.paint('#sp-rec-title');
     },
     drawn: function (root: Element) {
-      var R = here();
+      const R = here();
       if (R && desk()) window.RecWideMic.drawn(root, R);
       else window.RecWideMic.stop();
     },

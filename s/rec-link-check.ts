@@ -5,8 +5,8 @@
    to do. check(text) gives { ok, url } or { ok: false, why, say }. */
 export const RecLinkCheck = (function () {
   'use strict';
-  var LONGEST = 2000;
-  var SAY = {
+  const LONGEST = 2000;
+  const SAY = {
     empty: 'Paste the link to the recording first.',
     bad: 'This is not a valid link. Copy the whole link, including https://, and paste it here.',
     space: 'This link contains a space. Copy the whole link again.',
@@ -16,8 +16,8 @@ export const RecLinkCheck = (function () {
   };
 
   function check(text: string): { ok: true; url: string } | { ok: false; why: string; say: string } {
-    var t = String(text == null ? '' : text).trim();
-    var no = (why: 'empty' | 'bad' | 'space' | 'http' | 'scheme' | 'long') => ({
+    const t = String(text == null ? '' : text).trim();
+    const no = (why: 'empty' | 'bad' | 'space' | 'http' | 'scheme' | 'long') => ({
       ok: false as false,
       why: why,
       say: SAY[why],
@@ -25,7 +25,7 @@ export const RecLinkCheck = (function () {
     if (!t) return no('empty');
     if (/\s/.test(t)) return no('space');
     if (t.length > LONGEST) return no('long');
-    var u: URL;
+    let u: URL;
     try {
       u = new URL(t);
     } catch (e) {

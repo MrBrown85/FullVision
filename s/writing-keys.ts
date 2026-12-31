@@ -8,8 +8,8 @@
      elsewhere Tab moves on, as everywhere. Enter in a table cell does nothing (a cell is one line). */
 export const WritingKeys = (function () {
   'use strict';
-  var M = window.WritingModel;
-  var E = window.WritingEdit;
+  const M = window.WritingModel;
+  const E = window.WritingEdit;
 
   /**
    * The page's own keys and pastes.
@@ -29,10 +29,10 @@ export const WritingKeys = (function () {
     });
     el.addEventListener('paste', function (e) {
       e.preventDefault();
-      var w = h.writing();
+      const w = h.writing();
       if (!w) return;
-      var doc = E.pasted(e.clipboardData);
-      var room = M.LIMITS.chars - M.charCount(E.read(el));
+      const doc = E.pasted(e.clipboardData);
+      const room = M.LIMITS.chars - M.charCount(E.read(el));
       if (M.charCount(doc) > room) {
         return h.say(
           'This text is too long to paste here. There is room for ' +
@@ -44,16 +44,16 @@ export const WritingKeys = (function () {
       h.changed(w);
     });
     el.addEventListener('keydown', function (e) {
-      var w = h.writing();
+      const w = h.writing();
       if (!w) return;
-      var k = (e.key || '').toLowerCase();
+      const k = (e.key || '').toLowerCase();
       if (window.WritingMarkEdit && window.WritingMarkEdit.key(e, el)) return; // Superscript, Subscript, Highlight
       if ((e.metaKey || e.ctrlKey) && !e.altKey && (k === 'b' || k === 'i' || k === 'u')) {
         e.preventDefault();
         return h.tool(k);
       }
       if (e.key === 'Tab' && !e.metaKey && !e.ctrlKey && !e.altKey) {
-        var doc = E.tab(el, e.shiftKey);
+        const doc = E.tab(el, e.shiftKey);
         if (!doc) return; // Tab outside a list or table moves on, as everywhere
         e.preventDefault();
         w.doc = doc;

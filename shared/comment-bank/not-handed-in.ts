@@ -17,13 +17,13 @@ const _quotedMid = R.quoteTitle;
    including six Current Events assignments."). Nothing else is inferred.
    nh: notHandedIn() { count, titles, groups }. '' with none. */
 export function notHandedInSentence(nh: CbNotHandedIn | null | undefined) {
-  var n = (nh && nh.count) || 0;
-  var titles = (nh && nh.titles) || [];
+  const n = (nh && nh.count) || 0;
+  const titles = (nh && nh.titles) || [];
   if (!n) return '';
   if (n === 1 && titles[0]) return 'One assignment is not handed in: ' + _quotedEnd(titles[0]);
   if (n === 2 && titles[0] && titles[1])
     return 'Two assignments are not handed in: ' + _quotedMid(titles[0]) + ' and ' + _quotedEnd(titles[1]);
-  var group = (nh as CbNotHandedIn).groups && (nh as CbNotHandedIn).groups[0];
+  const group = (nh as CbNotHandedIn).groups && (nh as CbNotHandedIn).groups[0];
   return (
     _cap(numberWords(n)) +
     ' assignments are not handed in' +
@@ -39,9 +39,9 @@ export function notHandedInSentence(nh: CbNotHandedIn | null | undefined) {
    states. The count is the missingCount slot. */
 /** @type {(nh: CbNotHandedIn) => Record<string, string>} */
 export function missingSlots(nh: CbNotHandedIn): Record<string, string> {
-  var n = (nh && nh.count) || 0;
-  var titles = (nh && nh.titles) || [];
-  var group = nh && nh.groups && nh.groups[0];
+  const n = (nh && nh.count) || 0;
+  const titles = (nh && nh.titles) || [];
+  const group = nh && nh.groups && nh.groups[0];
   return {
     title: n === 1 && titles[0] ? _quotedMid(titles[0]) : '',
     titles: n === 2 && titles[0] && titles[1] ? _quotedMid(titles[0]) + ' and ' + _quotedMid(titles[1]) : '',
@@ -54,19 +54,19 @@ export function missingSlots(nh: CbNotHandedIn): Record<string, string> {
    A group is three or more titles sharing the words before a colon
    ("Current Events: Week 3"), as { name, count }, largest first. */
 export function notHandedIn<T extends { title?: string }>(list: T[], dateOf: (a: T) => string) {
-  var sorted = list.slice().sort(function (x, y) {
+  const sorted = list.slice().sort(function (x, y) {
     return (
       String(dateOf(x)).localeCompare(String(dateOf(y))) || String(x.title || '').localeCompare(String(y.title || ''))
     );
   });
-  var titles = sorted.map(function (a) {
+  const titles = sorted.map(function (a) {
     return String(a.title || '').trim();
   });
-  var byName: Record<string, number> = {};
-  var order: string[] = [];
+  const byName: Record<string, number> = {};
+  const order: string[] = [];
   titles.forEach(function (t) {
-    var i = t.indexOf(':');
-    var name = i > 0 ? t.slice(0, i).trim() : '';
+    const i = t.indexOf(':');
+    const name = i > 0 ? t.slice(0, i).trim() : '';
     if (!name) return;
     if (!byName[name]) {
       byName[name] = 0;
@@ -74,7 +74,7 @@ export function notHandedIn<T extends { title?: string }>(list: T[], dateOf: (a:
     }
     byName[name]++;
   });
-  var groups = order
+  const groups = order
     .filter(function (name) {
       return byName[name] >= 3;
     })
@@ -91,9 +91,9 @@ export function notHandedIn<T extends { title?: string }>(list: T[], dateOf: (a:
    classes and been late once"; "missed 12 classes"; "been late twice".
    '' when neither field has a count. */
 export function attendanceText(absent: number | null, late: number | null) {
-  var a = Math.floor(Number(absent)) || 0;
-  var l = Math.floor(Number(late)) || 0;
-  var bits = [];
+  const a = Math.floor(Number(absent)) || 0;
+  const l = Math.floor(Number(late)) || 0;
+  const bits = [];
   if (a > 0) bits.push('missed ' + numberIn(a) + (a === 1 ? ' class' : ' classes'));
   if (l > 0) bits.push('been late ' + R.times(l));
   return bits.join(' and ');
@@ -105,8 +105,8 @@ export function attendanceText(absent: number | null, late: number | null) {
    lateOnly 'yes' when the other count is zero or empty. */
 /** @type {(absent: number | null, late: number | null) => Record<string, string>} */
 export function attendanceSlots(absent: number | null, late: number | null): Record<string, string> {
-  var a = Math.floor(Number(absent)) || 0;
-  var l = Math.floor(Number(late)) || 0;
+  const a = Math.floor(Number(absent)) || 0;
+  const l = Math.floor(Number(late)) || 0;
   return {
     absentClasses: a > 0 ? numberIn(a) + (a === 1 ? ' class' : ' classes') : '',
     lateTimes: l > 0 ? R.times(l) : '',

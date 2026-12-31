@@ -14,9 +14,9 @@ import type { RecEditState } from './rec-edit.ts';
 
 export const RecEditView = (function () {
   'use strict';
-  var I = window.RecIcons;
-  var HEIGHT = 150;
-  var BARS = 72; // the artboard draws 70 bars 3 px wide; more would shrink to nothing between their 2 px gaps
+  const I = window.RecIcons;
+  const HEIGHT = 150;
+  const BARS = 72; // the artboard draws 70 bars 3 px wide; more would shrink to nothing between their 2 px gaps
   const fmt = window.RecUi.fmt;
 
   /** A handle on one end of what is kept: a slider a pointer or the arrow keys move.*/
@@ -60,7 +60,7 @@ export const RecEditView = (function () {
 
   /** What ⋯ opens. */
   function menu() {
-    var item = function (act: string, ic: string, label: string) {
+    const item = function (act: string, ic: string, label: string) {
       return (
         '<button type="button" role="menuitem" class="sp-rec-menu-item" data-act="' +
         act +
@@ -82,8 +82,8 @@ export const RecEditView = (function () {
 
   /** The whole screen.*/
   function html(E: RecEditState) {
-    var M = window.RecordingModel;
-    var name = M.label(E.part as RecPart, E.n);
+    const M = window.RecordingModel;
+    const name = M.label(E.part as RecPart, E.n);
     return (
       '<header class="sp-rec-nav sp-rec-ed-nav"><button type="button" class="sp-rec-cancel" data-act="rec-ed-cancel">Cancel</button>' +
       '<h1 class="sp-rec-nav-title sp-rec-ed-title" id="sp-rec-title" tabindex="-1">' +
@@ -136,9 +136,9 @@ export const RecEditView = (function () {
    * The playhead, and what depends on it only (cheap enough for every frame of playing).
    **/
   function syncTime(root: Element, E: RecEditState) {
-    var time = part(root, 'time');
+    const time = part(root, 'time');
     if (time) time.textContent = fmt(E.at);
-    var wave = part(root, 'wave');
+    const wave = part(root, 'wave');
     if (wave) {
       window.AudioWave.paint(wave, { played: frac(E, E.at) });
       wave.setAttribute('aria-valuetext', fmt(E.at));
@@ -149,19 +149,19 @@ export const RecEditView = (function () {
    * Everything else: the ends, the grey, the selection, the buttons.
    **/
   function syncAll(root: Element, E: RecEditState) {
-    var Math2 = window.RecEditMath;
-    var wave = part(root, 'wave');
-    var sp = Math2.span(E.keep);
+    const Math2 = window.RecEditMath;
+    const wave = part(root, 'wave');
+    const sp = Math2.span(E.keep);
     if (wave) {
-      var grey = Math2.trimmed(E.keep, E.part.ms).map(r => [frac(E, r[0]), frac(E, r[1])]);
-      var sel = E.sel ? [frac(E, E.sel[0]), frac(E, E.sel[1])] : null;
+      const grey = Math2.trimmed(E.keep, E.part.ms).map(r => [frac(E, r[0]), frac(E, r[1])]);
+      const sel = E.sel ? [frac(E, E.sel[0]), frac(E, E.sel[1])] : null;
       window.AudioWave.paint(wave, {
         trimmed: grey,
         loop: sel,
         boundaries: E.split == null ? [] : [frac(E, E.split)],
       });
       wave.querySelectorAll<HTMLElement>('[data-edge]').forEach(function (h) {
-        var start = h.dataset.edge === 'start';
+        const start = h.dataset.edge === 'start';
         h.style.left = frac(E, sp[start ? 0 : 1]) * 100 + '%';
         h.setAttribute('aria-valuetext', fmt(sp[start ? 0 : 1]));
       });
@@ -169,13 +169,13 @@ export const RecEditView = (function () {
     say(part(root, 'keeps'), 'Keeps ' + fmt(sp[0]) + ' – ' + fmt(sp[1]));
     say(part(root, 'note'), E.split == null ? '' : 'Splits Into Two Parts at ' + fmt(E.split));
     say(part(root, 'msg'), E.msg || '');
-    var cut = part(root, 'cut') as HTMLButtonElement | null;
+    const cut = part(root, 'cut') as HTMLButtonElement | null;
     if (cut) cut.disabled = !E.sel;
-    var undo = part(root, 'undo') as HTMLButtonElement | null;
+    const undo = part(root, 'undo') as HTMLButtonElement | null;
     if (undo) undo.disabled = !E.hist.length;
-    var done = part(root, 'done') as HTMLButtonElement | null;
+    const done = part(root, 'done') as HTMLButtonElement | null;
     if (done) done.disabled = !!E.busy;
-    var play = part(root, 'play');
+    const play = part(root, 'play');
     if (play) {
       play.classList.toggle('is-playing', !!E.playing);
       play.setAttribute('aria-label', E.playing ? 'Pause' : 'Play');

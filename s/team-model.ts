@@ -8,9 +8,9 @@ export type TeamRow = { id: string; name: string; badge: string; when: string; c
 export const TeamModel = (function () {
   'use strict';
 
-  var LEN = 4;
+  const LEN = 4;
 
-  var MESSAGES: Record<string, string> = {
+  const MESSAGES: Record<string, string> = {
     wrong_code: 'This code does not match a group on this assignment. Check the four letters and try again.',
     full: 'This group is full.',
     closed: 'This assignment is closed, so groups cannot be created or joined now.',
@@ -27,14 +27,14 @@ export const TeamModel = (function () {
 
   /** A plain sentence for a refusal (an Error with a `code`), or for anything else that went wrong.*/
   function message(err: { code?: unknown; message?: unknown } | null | undefined) {
-    var code = err && typeof err === 'object' && typeof err.code === 'string' ? err.code : '';
+    const code = err && typeof err === 'object' && typeof err.code === 'string' ? err.code : '';
     if (MESSAGES[code]) return MESSAGES[code];
     return err && err.message === 'not_ready' ? MESSAGES.network : 'The change was not saved. Try again.';
   }
 
   /** What a student typed, as a code: capitals, the code's letters only, four at most.*/
   function clean(text: string) {
-    var T = window.TeamData;
+    const T = window.TeamData;
     return T && T.cleanCode
       ? T.cleanCode(text)
       : String(text || '')
@@ -44,9 +44,9 @@ export const TeamModel = (function () {
 
   /** The four boxes for a code: each its letter ('' when empty) and whether it is the one the next letter goes in.*/
   function boxes(code: string) {
-    var text = clean(code);
-    var out = [];
-    for (var i = 0; i < LEN; i++) out.push({ ch: text.charAt(i), active: i === Math.min(text.length, LEN - 1) });
+    const text = clean(code);
+    const out = [];
+    for (let i = 0; i < LEN; i++) out.push({ ch: text.charAt(i), active: i === Math.min(text.length, LEN - 1) });
     return out;
   }
 
@@ -57,9 +57,9 @@ export const TeamModel = (function () {
 
   /** The time a person joined, as the artboard writes it: "9:41".*/
   function clock(iso: string) {
-    var d = new Date(iso);
+    const d = new Date(iso);
     if (isNaN(d.getTime())) return '';
-    var h = d.getHours() % 12 || 12;
+    const h = d.getHours() % 12 || 12;
     return h + ':' + String(d.getMinutes()).padStart(2, '0');
   }
 
@@ -85,7 +85,7 @@ export const TeamModel = (function () {
 
   /** Which screen a group's state draws: join (in none), waiting (asking the teacher), code (OK'd or no OK needed), refused.*/
   function layout(st: TeamState | null) {
-    var s = st ? st.state : 'none';
+    const s = st ? st.state : 'none';
     return s === 'asking' ? 'waiting' : s === 'ok' ? 'code' : s === 'no' ? 'refused' : 'join';
   }
 
@@ -105,7 +105,7 @@ export const TeamModel = (function () {
   }
 
   /** The line under a group the teacher said No to. */
-  var REFUSED = 'Your teacher did not approve the group. Each member keeps the work they added.';
+  const REFUSED = 'Your teacher did not approve the group. Each member keeps the work they added.';
 
   return {
     LEN: LEN,

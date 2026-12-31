@@ -84,7 +84,7 @@
    default. For every other flag a default that is on wins over the device,
    so '0' changes nothing. Only names in DEFAULTS are taken. */
 export const BuildFlags = (function () {
-  var DEFAULTS: Record<string, boolean> = {
+  const DEFAULTS: Record<string, boolean> = {
     dashRow: true,
     bulletins: true,
     quizzes: true,
@@ -122,7 +122,7 @@ export const BuildFlags = (function () {
    * Flags named in the address are kept on this browser.
    **/
   function fromAddress(key: string, value: string | null) {
-    var names = '';
+    let names = '';
     try {
       names = new URLSearchParams(location.search).get(key) || '';
     } catch (e) {
@@ -145,7 +145,7 @@ export const BuildFlags = (function () {
   function on(name: string) {
     if (!Object.prototype.hasOwnProperty.call(DEFAULTS, name)) return false;
     if (DEFAULTS[name] === true && !DEVICE_OFF[name]) return true;
-    var kept: string | null = null;
+    let kept: string | null = null;
     try {
       kept = localStorage.getItem('fv-build-' + name);
     } catch (e) {

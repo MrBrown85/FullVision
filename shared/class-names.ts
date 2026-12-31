@@ -5,12 +5,12 @@
    an X block, or a short label for anything else ("Lunch club"). Two
    sections of one course then read differently in every class picker.
    Stored on the course row (migrations/20261020_course_block.sql). */
-var COURSE_BLOCK_MAX = 24;
+const COURSE_BLOCK_MAX = 24;
 
 /** Trimmed block text, letters/digits of one or two characters upper-cased.
  **/
 export function normalizeCourseBlock(value: unknown): string {
-  var b = String(value == null ? '' : value)
+  const b = String(value == null ? '' : value)
     .trim()
     .slice(0, COURSE_BLOCK_MAX);
   return /^[a-z0-9]{1,2}$/i.test(b) ? b.toUpperCase() : b;
@@ -19,7 +19,7 @@ export function normalizeCourseBlock(value: unknown): string {
 /** "Block A" for a short code, the text itself for a longer label, '' for none.
  **/
 export function courseBlockLabel(course: B20BlockCourse | null | undefined): string {
-  var b = normalizeCourseBlock(course && course.block);
+  const b = normalizeCourseBlock(course && course.block);
   if (!b) return '';
   return /^[A-Z0-9]{1,2}$/.test(b) ? 'Block ' + b : b;
 }
@@ -28,8 +28,8 @@ export function courseBlockLabel(course: B20BlockCourse | null | undefined): str
  * there is no block or the name already says it.
  **/
 export function courseDisplayName(course: B20BlockCourse | null | undefined): string {
-  var name = (course && course.name) || '';
-  var label = courseBlockLabel(course);
+  const name = (course && course.name) || '';
+  const label = courseBlockLabel(course);
   if (!label || name.toLowerCase().indexOf(label.toLowerCase()) >= 0) return name;
   return label + ' \u00B7 ' + name;
 }
@@ -39,9 +39,9 @@ export function courseDisplayName(course: B20BlockCourse | null | undefined): st
  * that already says its block, reads as courseDisplayName does.
  **/
 export function coursePickerName(course: B20BlockCourse | null | undefined): string {
-  var b = normalizeCourseBlock(course && course.block);
+  const b = normalizeCourseBlock(course && course.block);
   if (!/^[A-Z0-9]{1,2}$/.test(b)) return courseDisplayName(course);
-  var name = (course && course.name) || '';
+  const name = (course && course.name) || '';
   if (name.toLowerCase().indexOf(courseBlockLabel(course).toLowerCase()) >= 0) return name;
   return b + ' \u00B7 ' + name;
 }
@@ -49,7 +49,7 @@ export function coursePickerName(course: B20BlockCourse | null | undefined): str
 /** Sort key: lettered and numbered blocks in order, then labels, then none.
  **/
 function _courseBlockRank(course: B20BlockCourse | null | undefined): string {
-  var b = normalizeCourseBlock(course && course.block);
+  const b = normalizeCourseBlock(course && course.block);
   if (!b) return '3';
   if (/^[A-Z0-9]{1,2}$/.test(b)) return '1' + (b.length === 1 ? ' ' + b : b);
   return '2' + b.toLowerCase();

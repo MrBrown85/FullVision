@@ -7,8 +7,8 @@ import { CommentRealiser as R } from '../comment-realiser.ts';
    slot), a [singular|plural] verb, and the slots built whole (the best
    piece, the strong habits) as their own tokens. */
 function _tokensRaw(s: CbSentence, ctx: CbCtx) {
-  var own = Object.prototype.hasOwnProperty;
-  var toks = ctx._toks || {};
+  const own = Object.prototype.hasOwnProperty;
+  const toks = ctx._toks || {};
   return R.tokens(s.text, function (k: string) {
     if (own.call(toks, k) && toks[k] && own.call(ctx, k) && (ctx as Slots<CbCtx>)[k]) return toks[k];
     return own.call(ctx, k) && (ctx as Slots<CbCtx>)[k] != null ? String((ctx as Slots<CbCtx>)[k]) : '';
@@ -23,7 +23,7 @@ export function sentenceTokens(s: CbSentence, ctx: CbCtx) {
    rule), or the sentence's own `maxWords` (the two habits that would
    help, in the wording Colin approved, Nov 4). */
 export function _tooLongFor(s: CbSentence | null | undefined, text: string) {
-  var most = (s && s.maxWords) || 0;
+  const most = (s && s.maxWords) || 0;
   return most ? R.wordCount(text) > most : R.tooLong(text);
 }
 
@@ -35,7 +35,7 @@ export function _tooLongFor(s: CbSentence | null | undefined, text: string) {
    with one skill is not offered (_compose) and fails verify(). */
 export function ctxFor(s: CbSentence, ctx: CbCtx) {
   if (!s || !ctx) return ctx;
-  var text = String(s.text || '');
+  const text = String(s.text || '');
   if (/\{evenSkill\}/.test(text)) return _evenCtxFor(s, ctx);
   if (/\{highestSkill\}/.test(text)) return _highestCtxFor(s, ctx);
   if (!/\{strengths\}/.test(text)) return ctx;
@@ -50,14 +50,14 @@ export function ctxFor(s: CbSentence, ctx: CbCtx) {
    competency name behind the slot moved with it, so the provenance and
    verify() read the competency actually named. */
 function _evenCtxFor(s: CbSentence, ctx: CbCtx) {
-  var xs = ctx._evenSkills || [];
+  const xs = ctx._evenSkills || [];
   if (!ctx.evenSkill || xs.length < 2) return ctx;
-  var long = function (c: CbCtx) {
+  const long = function (c: CbCtx) {
     return R.tooLong(R.render(_tokensRaw(s, c), whoOf(c), { named: true }));
   };
   if (!long(ctx)) return ctx;
-  for (var i = 1; i < xs.length; i++) {
-    var alt = Object.assign({}, ctx, {
+  for (let i = 1; i < xs.length; i++) {
+    const alt = Object.assign({}, ctx, {
       evenSkill: xs[i].skill,
       _facts: Object.assign({}, ctx._facts, { evenSkill: ['comp:' + xs[i].comp.id] }),
       _compNames: Object.assign({}, ctx._compNames, { evenSkill: [xs[i].comp.name] }),
@@ -72,15 +72,15 @@ function _evenCtxFor(s: CbSentence, ctx: CbCtx) {
    the same proficiency word that keeps it within 20, its facts, key and
    word moved with it. */
 function _highestCtxFor(s: CbSentence, ctx: CbCtx) {
-  var xs = ctx._highestSkills || [];
+  const xs = ctx._highestSkills || [];
   if (!ctx.highestSkill || xs.length < 2) return ctx;
-  var long = function (c: CbCtx) {
+  const long = function (c: CbCtx) {
     return R.tooLong(R.render(_tokensRaw(s, c), whoOf(c), { named: true }));
   };
   if (!long(ctx)) return ctx;
-  for (var i = 1; i < xs.length; i++) {
+  for (let i = 1; i < xs.length; i++) {
     if (xs[i].word !== ctx._highestWord) continue;
-    var alt = _withHighest(ctx, xs[i]);
+    const alt = _withHighest(ctx, xs[i]);
     if (!long(alt)) return alt;
   }
   return ctx;
@@ -124,7 +124,7 @@ export function realise(sentences: CbRaw[], order?: (string | number)[] | undefi
 
 /* A draft with its sentences realised in their order. */
 export function _realised(d: CbDraftParts & { replaced?: CbReplaced[] }) {
-  var r = R.realise(d.sentences);
+  const r = R.realise(d.sentences);
   return Object.assign({}, d, {
     text: r.text,
     sentences: r.sentences,

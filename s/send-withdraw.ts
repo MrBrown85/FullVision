@@ -27,16 +27,16 @@ export function shareSend(parts: SendParts) {
    sent card My Learning had open (Colin, 2026-11-14). A piece that is not
    to do (the teacher's pages keep it handed in) stays where it is. */
 export function unsent(id: string) {
-  var view =
+  const view =
     typeof (StudentPage as StudentPageFull).viewOf === 'function'
       ? (StudentPage as StudentPageFull).viewOf(pageState.S)
       : null;
-  var p =
+  const p =
     view &&
     view.work.filter(function (x) {
       return x.id === id;
     })[0];
-  var seg = p && p.kind !== 'sent' && typeof StudentPageView !== 'undefined' && StudentPageView.segmentOf(p, view!);
+  const seg = p && p.kind !== 'sent' && typeof StudentPageView !== 'undefined' && StudentPageView.segmentOf(p, view!);
   if (!seg) return StudentPage.paint(pageState.S.card ? '.sp-piece-title' : '.sp-segment-on');
   pageState.S.tab = 'assignments';
   pageState.S.segment = seg;
@@ -46,7 +46,7 @@ export function unsent(id: string) {
 }
 
 export function ask(kind: string, id: string) {
-  var p = pieceOf(id);
+  const p = pieceOf(id);
   if (!p || !p.send || !p.send.sent || !p.send.sent.canChange) return;
   pageState.S.sendAsk = { kind: kind, id: id };
   StudentPage.paint('#sp-send-ask-title');
@@ -61,7 +61,7 @@ export function askWithdraw(id: string, from: string, run: () => unknown) {
 }
 
 export function answer(yes: boolean) {
-  var q = pageState.S.sendAsk as StudentSendAsk | null;
+  const q = pageState.S.sendAsk as StudentSendAsk | null;
   // An Withdraw on its way to the server: its buttons wait for the answer.
   if (q && q.busy) return;
   pageState.S.sendAsk = null;
@@ -70,13 +70,13 @@ export function answer(yes: boolean) {
     return yes ? q.run() : undefined;
   }
   if (!q || !yes || q.kind === 'said') {
-    var piece = q ? '[data-piece="' + String(q.id).replace(/["\\]/g, '') + '"]' : '';
+    const piece = q ? '[data-piece="' + String(q.id).replace(/["\\]/g, '') + '"]' : '';
     StudentPage.paint(
       !q ? null : q.kind === 'said' ? piece + ' .sp-piece-title' : '[data-act="send-' + q.kind + '"]' + piece,
     );
     return;
   }
-  var p = pieceOf(q.id);
+  const p = pieceOf(q.id);
   // Asked again at the press: grading may have started, or the piece closed, since the card was drawn.
   if (!p || !p.send || !p.send.sent || !p.send.sent.canChange) {
     StudentPage.paint();
@@ -88,7 +88,7 @@ export function answer(yes: boolean) {
   }
   if (!pageState.S.demo) return unsendReal(q.id);
   // Withdraw My Revision (S11-F2): the revision goes, and the piece needs its revision again.
-  var revs =
+  const revs =
     p.revision && typeof (StudentPage as StudentPageFull).demoRevisions === 'function'
       ? (StudentPage as StudentPageFull).demoRevisions(pageState.S)
       : null;
@@ -97,7 +97,7 @@ export function answer(yes: boolean) {
     unsent(q.id);
     return;
   }
-  var rec = pageState.S.demoSent[q.id];
+  const rec = pageState.S.demoSent[q.id];
   if (rec && rec.teacherPages > 0) {
     // The teacher's pages stay, and the work stays handed in, as the teacher's (ruling 92).
     rec.pages = [];
@@ -112,6 +112,6 @@ export function answer(yes: boolean) {
 
 /* The question over the card (s/send-ask.ts). A recording asks it over its own screens too. */
 export function dialogHtml(state: StudentSendDialogState) {
-  var q = (state && state.sendAsk) as StudentSendAsk | null;
+  const q = (state && state.sendAsk) as StudentSendAsk | null;
   return q && (state.screen === 'assignments' || q.run) ? askHtml(q, pieceOf(q.id)) : '';
 }

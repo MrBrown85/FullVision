@@ -13,11 +13,11 @@ export const StudentMotionPill = (function () {
   function pillNow(
     root: HTMLElement | null,
   ): { bar: HTMLElement; on: HTMLElement; x: number; width: number; box: DOMRect; r: DOMRect } | null {
-    let bar = (root && root.querySelector('.sp-tabs-bottom')) as HTMLElement | null;
-    let on = (bar && bar.offsetParent !== null ? bar.querySelector('.sp-tab-on') : null) as HTMLElement | null;
+    const bar = (root && root.querySelector('.sp-tabs-bottom')) as HTMLElement | null;
+    const on = (bar && bar.offsetParent !== null ? bar.querySelector('.sp-tab-on') : null) as HTMLElement | null;
     if (!bar || !on) return null;
-    let box = bar.getBoundingClientRect();
-    let r = on.getBoundingClientRect();
+    const box = bar.getBoundingClientRect();
+    const r = on.getBoundingClientRect();
     return { bar: bar, on: on, x: r.left - box.left, width: r.width, box: box, r: r };
   }
 
@@ -32,9 +32,9 @@ export const StudentMotionPill = (function () {
    * After the draw.
    **/
   function glide(root: HTMLElement | null, ms: number) {
-    let was = pill;
+    const was = pill;
     pill = null;
-    let now = was && window.SegGlide ? pillNow(root) : null;
+    const now = was && window.SegGlide ? pillNow(root) : null;
     if (!was || !now || Math.abs(now.x - was.x) < 1) return;
     window.SegGlide.run(now.bar, { left: now.box.left + was.x, width: was.width }, now.r, ms);
   }

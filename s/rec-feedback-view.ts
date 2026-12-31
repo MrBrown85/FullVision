@@ -10,9 +10,9 @@ import { esc } from '../shared/html.ts';
 import type { RecHearState } from './rec-feedback-play.ts';
 export const RecHearView = (function () {
   'use strict';
-  var BARS = 64;
-  var U = window.RecUi;
-  var CHAT =
+  const BARS = 64;
+  const U = window.RecUi;
+  const CHAT =
     '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>';
   const M = U.M;
 
@@ -20,11 +20,11 @@ export const RecHearView = (function () {
    * Bars of at most `n`, each the loudest of its slice.
    **/
   function resample(peaks: number[], n: number) {
-    var src = peaks && peaks.length ? peaks : [20];
-    var out = [];
-    for (var i = 0; i < n; i++) {
-      var a = Math.floor((i * src.length) / n);
-      var b = Math.max(a + 1, Math.floor(((i + 1) * src.length) / n));
+    const src = peaks && peaks.length ? peaks : [20];
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      const a = Math.floor((i * src.length) / n);
+      const b = Math.max(a + 1, Math.floor(((i + 1) * src.length) / n));
       out.push(Math.max.apply(null, src.slice(a, b).concat([0])));
     }
     return out;
@@ -32,10 +32,10 @@ export const RecHearView = (function () {
 
   /** The whole recording's bars, a share for each part by its length: { peaks, spans:[{ n, by }] }.*/
   function peaksOf(rec: Recording) {
-    var total = Math.max(1, M().total(rec.parts));
-    var peaks: number[] = [];
-    var spans = rec.parts.map(function (p: RecPart) {
-      var n = Math.max(2, Math.round((BARS * M().partMs(p)) / total));
+    const total = Math.max(1, M().total(rec.parts));
+    let peaks: number[] = [];
+    const spans = rec.parts.map(function (p: RecPart) {
+      const n = Math.max(2, Math.round((BARS * M().partMs(p)) / total));
       peaks = peaks.concat(resample(p.peaks, n));
       return { n: n, by: p.by };
     });
@@ -56,8 +56,8 @@ export const RecHearView = (function () {
       '<div class="sp-rcl-strip">' +
       rec.parts
         .map(function (p: RecPart, i: number) {
-          var c = M().colour(rec.members, p.by, rec.me);
-          var name = M().label(p, i + 1) + ' · ' + byWord(rec, p.by);
+          const c = M().colour(rec.members, p.by, rec.me);
+          const name = M().label(p, i + 1) + ' · ' + byWord(rec, p.by);
           return (
             '<span class="sp-rcl-tag" style="flex:' +
             Math.max(1, M().partMs(p)) +
@@ -95,7 +95,7 @@ export const RecHearView = (function () {
    * One comment: its time, its criterion, the teacher's words.
    **/
   function comment(H: RecHearState, c: RecComment) {
-    var crit = H.criteria.filter((x: RecCriterion) => x.id === c.crit)[0];
+    const crit = H.criteria.filter((x: RecCriterion) => x.id === c.crit)[0];
     return (
       '<button type="button" class="sp-rcl-comment" data-act="rcl-comment" data-id="' +
       esc(c.id) +

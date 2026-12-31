@@ -74,16 +74,16 @@ interface ScanAnswer {
 export const ScanLabelPool = (function () {
   'use strict';
 
-  var WORKER_URL = '/shared/scan-label-worker.js';
-  var MAX_LANES = 4;
-  var _url = WORKER_URL;
-  var _noWorker = false;
-  var _started = false;
-  var _seq = 0;
-  var _lanesSet: number | null = null;
-  var _slots: ScanSlot[] = [];
-  var _queue: ScanJob[] = [];
-  var _hereLane: Promise<unknown> = Promise.resolve();
+  const WORKER_URL = '/shared/scan-label-worker.js';
+  const MAX_LANES = 4;
+  let _url = WORKER_URL;
+  let _noWorker = false;
+  let _started = false;
+  let _seq = 0;
+  let _lanesSet: number | null = null;
+  const _slots: ScanSlot[] = [];
+  let _queue: ScanJob[] = [];
+  let _hereLane: Promise<unknown> = Promise.resolve();
 
   function usable() {
     return !_noWorker && !!_url && typeof Worker === 'function';
@@ -92,14 +92,14 @@ export const ScanLabelPool = (function () {
   function lanes() {
     if (!usable()) return 1;
     if (_lanesSet) return _lanesSet;
-    var n = Number(typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 2;
+    const n = Number(typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 2;
     return Math.max(1, Math.min(MAX_LANES, n - 1));
   }
 
   /* A page's file, or a copy of its pixels. Anything else (a picture element, a canvas) is read on the page's thread. */
   function message(picture: ScanPicture | null | undefined): ScanMessage | null {
     if (!picture) return null;
-    var blob = typeof Blob !== 'undefined' && picture instanceof Blob ? picture : (picture as ScanPage).blob;
+    const blob = typeof Blob !== 'undefined' && picture instanceof Blob ? picture : (picture as ScanPage).blob;
     if (typeof Blob !== 'undefined' && blob instanceof Blob) return { blob: blob };
     if ((picture as ScanPage).data && (picture as ScanPage).width! > 0 && (picture as ScanPage).height! > 0)
       return {
@@ -113,7 +113,7 @@ export const ScanLabelPool = (function () {
   }
 
   function _newSlot() {
-    var slot = { worker: new Worker(_url), job: null };
+    const slot = { worker: new Worker(_url), job: null };
     _started = true;
     slot.worker.onmessage = function (e) {
       _answer(slot, e.data || {});
@@ -131,7 +131,7 @@ export const ScanLabelPool = (function () {
 
   /* A free worker, a new one while there are fewer than lanes(), or null. */
   function _freeSlot() {
-    var free = _slots.find(function (sl) {
+    const free = _slots.find(function (sl) {
       return !sl.job;
     });
     if (free || _slots.length >= lanes()) return free || null;
@@ -146,10 +146,10 @@ export const ScanLabelPool = (function () {
   /* Waiting pages to free workers, in order; with no worker, to the page's own thread. */
   function _pump() {
     while (_queue.length) {
-      var slot = usable() ? _freeSlot() : null;
+      const slot = usable() ? _freeSlot() : null;
       if (!usable()) return _queue.splice(0).forEach(_here);
       if (!slot) return;
-      var job = _queue.shift()!;
+      const job = _queue.shift()!;
       slot.job = job;
       slot.worker.postMessage(Object.assign({ id: job.id }, job.msg));
     }
@@ -163,7 +163,7 @@ export const ScanLabelPool = (function () {
 
   /* On the page's own thread, one page at a time. */
   function _here(job: ScanJob) {
-    var run = function () {
+    const run = function () {
       return job.here().then(job.resolve, job.reject);
     };
     _hereLane = _hereLane.then(run, run);
@@ -171,9 +171,9 @@ export const ScanLabelPool = (function () {
 
   function _endSlot(slot: ScanSlot) {
     slot.worker.terminate();
-    var i = _slots.indexOf(slot);
+    const i = _slots.indexOf(slot);
     if (i >= 0) _slots.splice(i, 1);
-    var job = slot.job;
+    const job = slot.job;
     slot.job = null;
     return job;
   }
@@ -187,12 +187,12 @@ export const ScanLabelPool = (function () {
   /* A worker could not start (its files could not be fetched) or stopped. */
   function _broken() {
     _noWorker = true;
-    var held = _slots.slice().map(_endSlot).filter(Boolean) as ScanJob[];
+    const held = _slots.slice().map(_endSlot).filter(Boolean) as ScanJob[];
     _inOrder(held.concat(_queue.splice(0))).forEach(_here);
   }
 
   function _answer(slot: ScanSlot, m: ScanAnswer) {
-    var job = slot.job;
+    const job = slot.job;
     if (!job || job.id !== m.id) return;
     if (m.needPixels) return _pixelsHere(slot, job);
     slot.job = null;
@@ -218,12 +218,12 @@ export const ScanLabelPool = (function () {
   }
 
   function abort(job: ScanJob) {
-    var q = _queue.indexOf(job);
+    const q = _queue.indexOf(job);
     if (q >= 0) {
       _queue.splice(q, 1);
       return job.reject(job.stopped());
     }
-    var slot = _slots.find(function (sl) {
+    const slot = _slots.find(function (sl) {
       return sl.job === job;
     });
     if (!slot) return; // already answered, or read on the page's thread (it stops at its next pause)
@@ -234,7 +234,7 @@ export const ScanLabelPool = (function () {
 
   function configure(opts: { worker?: string | null; workers?: number | null }) {
     if ('worker' in opts) {
-      var held = _slots.slice().map(_endSlot).filter(Boolean) as ScanJob[];
+      const held = _slots.slice().map(_endSlot).filter(Boolean) as ScanJob[];
       _queue = _inOrder(held.concat(_queue));
       _url = opts.worker === undefined ? WORKER_URL : opts.worker || '';
       _noWorker = false;

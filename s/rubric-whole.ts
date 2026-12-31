@@ -9,14 +9,14 @@ import { esc } from '../shared/html.ts';
 
 export const StudentRubric = (function () {
   'use strict';
-  var TICKED =
+  const TICKED =
     '<svg class="sp-fb-box" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M7.5 12.3l3 3 6-6.3" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  var NOT_YET =
+  const NOT_YET =
     '<svg class="sp-fb-box sp-fb-box-open" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 3"/></svg>';
 
   // A level number, 1 to 4, for a class name; 0 for anything else.
   function lvClass(level: unknown) {
-    var lv = Math.round(Number(level));
+    const lv = Math.round(Number(level));
     return lv >= 1 && lv <= 4 ? lv : 0;
   }
 
@@ -37,10 +37,10 @@ export const StudentRubric = (function () {
 
   /** @param p a piece with a rubric (shared/student-view.js) */
   function cards(p: SvPiece) {
-    var style = p.rubric!.style;
+    const style = p.rubric!.style;
     return (p.rubric!.rows as import('../types/strict/L1-09').SvWholeRow[])
       .map(function (row) {
-        var levels = row.whole.filter(function (l) {
+        const levels = row.whole.filter(function (l) {
           if (style === 'single_point') return l.level === 3;
           return l.you || l.descriptor || l.checks.length;
         });
@@ -50,7 +50,7 @@ export const StudentRubric = (function () {
           '</h2><ul class="sp-fb-whole-levels">' +
           levels
             .map(function (l) {
-              var you = l.you && row.text;
+              const you = l.you && row.text;
               return (
                 '<li class="sp-fb-whole-level' +
                 (you ? ' sp-fb-you sp-lv-' + lvClass(l.level) : '') +

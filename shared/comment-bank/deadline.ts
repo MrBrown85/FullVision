@@ -6,9 +6,9 @@ import { parseLocalDate } from '../names-and-dates.ts';
    teacher picks one: no Deadline sentence is drafted until then (Colin,
    Nov 2: "Withhold the deadline until a date is picked"). */
 export function deadlineText(iso: string | null | undefined) {
-  var d = String(iso || '').slice(0, 10);
+  const d = String(iso || '').slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return '';
-  var date = parseLocalDate(d);
+  const date = parseLocalDate(d);
   return isNaN(date as unknown as number) ? '' : date.toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
 }
 
@@ -17,21 +17,21 @@ export function deadlineText(iso: string | null | undefined) {
    30 of the school year today falls in. { start, end } as YYYY-MM-DD. */
 function schoolYear(cid: string, today: string) {
   const terms = commentSource().terms(cid);
-  var starts = terms
+  const starts = terms
     .map(function (t: { starts_on?: string }) {
       return t.starts_on;
     })
     .filter(Boolean)
     .sort();
-  var ends = terms
+  const ends = terms
     .map(function (t: { ends_on?: string }) {
       return t.ends_on;
     })
     .filter(Boolean)
     .sort();
   if (starts.length && ends.length) return { start: starts[0], end: ends[ends.length - 1] };
-  var y = Number(String(today).slice(0, 4));
-  var fall = Number(String(today).slice(5, 7)) >= 8;
+  const y = Number(String(today).slice(0, 4));
+  const fall = Number(String(today).slice(5, 7)) >= 8;
   return { start: (fall ? y : y - 1) + '-09-01', end: (fall ? y + 1 : y) + '-06-30' };
 }
 
@@ -43,7 +43,7 @@ function _todayFor(cid: string) {
    the end of the school year. { min, max } as YYYY-MM-DD. */
 export function deadlineRange(cid: string, today: string) {
   today = today || _todayFor(cid);
-  var yr = schoolYear(cid, today);
+  const yr = schoolYear(cid, today);
   return { min: today > yr.start! ? today : yr.start, max: yr.end };
 }
 
@@ -51,16 +51,16 @@ export function deadlineRange(cid: string, today: string) {
    school day. One that has passed, or falls after the school year, is
    treated as not picked: no Deadline sentence; Approve and Next goes to the deadline. */
 export function deadlineOk(cid: string, iso: string | null | undefined, today?: string) {
-  var d = String(iso || '').slice(0, 10);
+  const d = String(iso || '').slice(0, 10);
   if (!deadlineText(d)) return false;
-  var r = deadlineRange(cid, today!);
+  const r = deadlineRange(cid, today!);
   return d >= r.min! && d <= r.max!;
 }
 
 /* The deadline the comment says, '' until a date is picked that can
    stand (deadlineOk, through the facts). */
 export function _deadlineOf(f: CbFacts) {
-  var g = (f && f.grade) || {};
+  const g = (f && f.grade) || {};
   return g.ieDeadlineOk === false ? '' : deadlineText(g.ieDeadline);
 }
 
@@ -72,7 +72,7 @@ export const DATE_PLACEHOLDER = '[date]';
    "December 18". */
 function _holdsDate(text: string, date: string) {
   if (!date) return false;
-  var at = String(text || '').indexOf(date);
+  let at = String(text || '').indexOf(date);
   while (at >= 0) {
     if (!/[0-9]/.test(text.charAt(at + date.length))) return true;
     at = text.indexOf(date, at + 1);
@@ -88,21 +88,21 @@ function _holdsDate(text: string, date: string) {
    picked, and the Deadline sentence that says it (the date and "IE") is
    taken out too until a new date is picked. */
 export function withDeadline(text: string | null | undefined, iso: string, ok?: boolean) {
-  var t = String(text == null ? '' : text);
-  var stale = ok === false ? deadlineText(iso) : '';
-  var staleIn = function (piece: string) {
+  const t = String(text == null ? '' : text);
+  const stale = ok === false ? deadlineText(iso) : '';
+  const staleIn = function (piece: string) {
     return !!stale && _holdsDate(piece, stale) && /\bIE\b/.test(piece);
   };
   if (t.indexOf(DATE_PLACEHOLDER) < 0 && !staleIn(t)) return t;
-  var date = ok === false ? '' : deadlineText(iso);
+  const date = ok === false ? '' : deadlineText(iso);
   if (date) return t.split(DATE_PLACEHOLDER).join(date);
   // The comment's sentences with the space after each, ended by . ! ? or
   // … (and a closing quote) where the next sentence starts.
-  var re = /[.!?…]+["”]?(\s+|$)/g;
-  var out = '';
-  var from = 0;
-  var m;
-  var keep = function (piece: string) {
+  const re = /[.!?…]+["”]?(\s+|$)/g;
+  let out = '';
+  let from = 0;
+  let m;
+  const keep = function (piece: string) {
     if (piece.indexOf(DATE_PLACEHOLDER) < 0 && !staleIn(piece)) out += piece;
   };
   while ((m = re.exec(t))) {

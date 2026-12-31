@@ -39,7 +39,7 @@ export const AddWorkFiles = (function () {
   // What WordWriting.convert answers.
 
   function refusal(res: { reason?: unknown; kind?: unknown; locked?: unknown } | null | undefined) {
-    var R = (window.PhotoShrink && PhotoShrink.REASONS) || {};
+    const R = (window.PhotoShrink && PhotoShrink.REASONS) || {};
     if (res && res.reason === R.OFFICE) return 'Save it as a PDF first.';
     // A PDF becomes pages through shared/photo-readers.js (pdf.js, PR 1073).
     if (res && res.kind === 'pdf' && res.locked)
@@ -54,7 +54,7 @@ export const AddWorkFiles = (function () {
   }
 
   // A Word file that can't become writing: what to do instead (the student page's steps, for the teacher).
-  var WORD: Record<string, string> = {
+  const WORD: Record<string, string> = {
     pages: 'That is a Pages file. Export it from Pages as a Word file, then add it.',
     old_doc: 'That is an older Word file (.doc). Save it as a Word Document (.docx), then add it.',
     macros: 'That Word file has macros. Save it as a Word Document (.docx), then add it.',
@@ -68,7 +68,7 @@ export const AddWorkFiles = (function () {
     return WORD[res && res.reason] || "That file couldn't be read as a Word file. Try another file.";
   }
   const ONE_WORD = 'Add one Word file at a time.';
-  var WORDISH = /\.(docx|docm|dotx|dotm|doc|dot|pages)$/i;
+  const WORDISH = /\.(docx|docm|dotx|dotm|doc|dot|pages)$/i;
   function isWord(file: File) {
     if (window.WordWriting) return window.WordWriting.isWordish(file);
     return (
@@ -79,8 +79,8 @@ export const AddWorkFiles = (function () {
   /* The converter and the paste cleaner it uses, fetched the first time a Word file is chosen: three modules, each by
      its own import() (a literal path, so a build that follows imports finds it), one after the other in this order.
      One that cannot be fetched is passed over; without the converter, fromWord says the reader couldn't load. */
-  var fetching: Promise<void> | null = null;
-  var CONVERTER: (() => Promise<unknown>)[] = [
+  let fetching: Promise<void> | null = null;
+  const CONVERTER: (() => Promise<unknown>)[] = [
     () => import('./writing-paste-lines.ts'),
     () => import('./writing-paste.ts'),
     () => import('./word-writing.ts'),
@@ -110,12 +110,12 @@ export const AddWorkFiles = (function () {
       })
       .then(function (res: WordResult) {
         if (!res.ok) return { said: wordRefusal(res) };
-        var pages: PsPage[] = [];
+        let pages: PsPage[] = [];
         return res.pictures
           .reduce(function (p: Promise<void>, pic: { type: string; bytes: Uint8Array<ArrayBuffer> }, i: number) {
             return p.then(function () {
-              var ext = (/image\/(\w+)/.exec(pic.type) || [])[1] || 'bin';
-              var f = new File([pic.bytes], 'picture-' + (i + 1) + '.' + ext, { type: pic.type });
+              const ext = (/image\/(\w+)/.exec(pic.type) || [])[1] || 'bin';
+              const f = new File([pic.bytes], 'picture-' + (i + 1) + '.' + ext, { type: pic.type });
               return PhotoShrink.prepare(f, { maxPages: 1 }).then(
                 function (got) {
                   // A picture the browser can't draw, or too small to read, is left out.
@@ -150,11 +150,11 @@ export const AddWorkFiles = (function () {
 
   /* Each file shrunk in turn, its pages kept in order; with opts.word, one Word file becomes writing. */
   function prepare(files: File[], opts?: { word?: boolean }): Promise<AddWorkPrepared> {
-    var pages: PsPage[] = [];
-    var said = '';
-    var writing: unknown = null;
-    var original: File | null | undefined = null;
-    var word = !!(opts && opts.word);
+    let pages: PsPage[] = [];
+    let said = '';
+    let writing: unknown = null;
+    let original: File | null | undefined = null;
+    const word = !!(opts && opts.word);
     if (
       word &&
       files.filter(function (f) {

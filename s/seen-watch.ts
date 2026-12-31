@@ -27,39 +27,39 @@
 export const StudentSeenWatch = (function () {
   'use strict';
 
-  var SEEN_AFTER_MS = 600;
+  const SEEN_AFTER_MS = 600;
   // Rows that came into view in the same moment go in the same call.
-  var SEEN_SLACK_MS = 150;
+  const SEEN_SLACK_MS = 150;
 
   function tabHidden() {
     return typeof document !== 'undefined' && document.visibilityState === 'hidden';
   }
 
   function rectOf(sel: string) {
-    var el = document.querySelector(sel);
+    const el = document.querySelector(sel);
     return el && typeof el.getBoundingClientRect === 'function' ? el.getBoundingClientRect() : null;
   }
 
   // The header stays over the top of the list: a row under it is not on screen.
   // Heights as drawn on the screen (getBoundingClientRect), so a Text Size's zoom is counted.
   function coveredTop() {
-    var r = rectOf('.sp-head');
+    const r = rectOf('.sp-head');
     return (r && r.height) || 0;
   }
 
   // On a phone the tabs sit over the bottom of the list: a row under them is not on screen either. The bar
   // floats a little above the screen's edge (s/page-view.css), so all from its top down is covered.
   function coveredBottom() {
-    var r = rectOf('.sp-tabs-bottom');
+    const r = rectOf('.sp-tabs-bottom');
     if (!r || typeof window.innerHeight !== 'number' || r.top <= window.innerHeight / 2) return 0;
     return Math.max(window.innerHeight - r.top, 0);
   }
 
   function watch(o: SBulletinWatchOpts): SBulletinSeenWatcher | null {
     if (typeof IntersectionObserver !== 'function' || typeof document === 'undefined') return null;
-    var rows = document.querySelectorAll('[' + o.attr + ']');
+    const rows = document.querySelectorAll('[' + o.attr + ']');
     if (!rows.length) return null;
-    var w: {
+    const w: {
       observer: IntersectionObserver | null;
       since: Record<string, number>;
       timer: ReturnType<typeof setTimeout> | 0;
@@ -70,8 +70,8 @@ export const StudentSeenWatch = (function () {
       timer: 0,
       stopped: false,
     };
-    var under = coveredTop();
-    var over = coveredBottom();
+    const under = coveredTop();
+    const over = coveredBottom();
 
     /* Rows are in view. When the first of them has been there long enough,
        the ones that have are told to the server. */
@@ -80,7 +80,7 @@ export const StudentSeenWatch = (function () {
       if (w.timer) clearTimeout(w.timer);
       w.timer = 0;
       if (tabHidden()) return;
-      var first = Infinity;
+      let first = Infinity;
       o.unseen().forEach(function (id: string) {
         if (id in w.since) first = Math.min(first, w.since[id]);
       });
@@ -96,8 +96,8 @@ export const StudentSeenWatch = (function () {
       if (w.timer) clearTimeout(w.timer);
       w.timer = 0;
       if (!o.ready() || tabHidden()) return Promise.resolve();
-      var now = Date.now();
-      var ids = o
+      const now = Date.now();
+      const ids = o
         .unseen()
         .filter(function (id: string) {
           return id in w.since && now - w.since[id] >= SEEN_AFTER_MS;
@@ -113,7 +113,7 @@ export const StudentSeenWatch = (function () {
     w.observer = new IntersectionObserver(
       function (entries) {
         entries.forEach(function (entry) {
-          var id = entry.target.getAttribute(o.attr)!;
+          const id = entry.target.getAttribute(o.attr)!;
           if (!entry.isIntersecting) delete w.since[id];
           else if (!(id in w.since)) w.since[id] = Date.now();
         });
@@ -134,7 +134,7 @@ export const StudentSeenWatch = (function () {
       },
       lookAgain: function () {
         if (w.stopped) return;
-        var now = Date.now();
+        const now = Date.now();
         Object.keys(w.since).forEach(function (id) {
           w.since[id] = now;
         });

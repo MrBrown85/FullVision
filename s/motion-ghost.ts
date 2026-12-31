@@ -28,8 +28,8 @@ export const StudentGhost = (function () {
       shadow = host.attachShadow({ mode: 'closed' });
       document.body.insertBefore(host, document.body.firstChild);
     }
-    let sh = shadow as ShadowRoot;
-    let have = Array.prototype.map.call(sh.querySelectorAll('link'), function (l: Element) {
+    const sh = shadow as ShadowRoot;
+    const have = Array.prototype.map.call(sh.querySelectorAll('link'), function (l: Element) {
       return l.getAttribute('href');
     });
     document.querySelectorAll('link[rel="stylesheet"]').forEach(function (l) {
@@ -62,7 +62,7 @@ export const StudentGhost = (function () {
     r: { left: number; top: number; width: number; height?: number },
     pr: { left: number; top: number },
   ) {
-    let c = a.cloneNode(false) as HTMLElement;
+    const c = a.cloneNode(false) as HTMLElement;
     setAt(c, r, pr);
     c.style.cssText += ';background:transparent;border:0;box-shadow:none;overflow:visible;min-height:0;max-width:none';
     return c;
@@ -71,8 +71,8 @@ export const StudentGhost = (function () {
   /** A part's copy keeps where its own boxes were scrolled to (a handout's pages on a card).
    **/
   function keepScroll(from: Element, to: Element) {
-    let a = from.querySelectorAll('*');
-    let b = to.querySelectorAll('*');
+    const a = from.querySelectorAll('*');
+    const b = to.querySelectorAll('*');
     for (let i = 0; i < a.length && i < b.length; i++) {
       if (a[i].scrollLeft || a[i].scrollTop) {
         b[i].scrollLeft = a[i].scrollLeft;
@@ -83,7 +83,7 @@ export const StudentGhost = (function () {
 
   /** A stage over the whole window, empty, in the host.*/
   function stage(opaque: boolean) {
-    let st = document.createElement('div');
+    const st = document.createElement('div');
     st.style.cssText = 'position:absolute;inset:0;';
     if (opaque) st.style.background = getComputedStyle(document.body).backgroundColor;
     (shadow as ShadowRoot).appendChild(st);
@@ -95,20 +95,20 @@ export const StudentGhost = (function () {
    **/
   function ghostOf(parts: Element[], opaque: boolean, root: HTMLElement | null, fill?: boolean): HTMLElement | null {
     if (!parts.length || !root || !ensureHost()) return null;
-    let chain = [];
+    const chain = [];
     for (let a = parts[0].parentElement; a && a !== root.parentElement; a = a.parentElement) chain.unshift(a);
-    let st = stage(opaque);
+    const st = stage(opaque);
     let holder = st as HTMLElement;
     let pr = { left: 0, top: 0 };
     chain.forEach(function (anc) {
-      let r = anc.getBoundingClientRect();
-      let c = frameOf(anc, r, pr);
+      const r = anc.getBoundingClientRect();
+      const c = frameOf(anc, r, pr);
       holder.appendChild(c);
       holder = c;
       pr = r;
     });
     parts.forEach(function (p) {
-      let c = p.cloneNode(true) as HTMLElement;
+      const c = p.cloneNode(true) as HTMLElement;
       setAt(c, p.getBoundingClientRect(), pr);
       if (fill && /rgba\(0, 0, 0, 0\)|transparent/.test(getComputedStyle(p).backgroundColor))
         c.style.backgroundColor = getComputedStyle(document.body).backgroundColor;

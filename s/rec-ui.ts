@@ -8,7 +8,7 @@ import { esc } from '../shared/html.ts';
 export const RecUi = (function () {
   'use strict';
 
-  var P = {
+  const P = {
     mic: '<rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0"></path><path d="M12 18v3"></path>',
     micOff:
       '<path d="M2 2l20 20"></path><path d="M9 9v2a3 3 0 0 0 5.1 2.1"></path><path d="M15 9.3V6a3 3 0 0 0-5.9-.6"></path><path d="M19 11a7 7 0 0 1-1.2 3.9"></path><path d="M5 11a7 7 0 0 0 11 5.7"></path><path d="M12 18v3"></path>',
@@ -35,8 +35,8 @@ export const RecUi = (function () {
     clock: '<circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path>',
     undo: '<path d="M9 14L4 9l5-5"></path><path d="M4 9h10a6 6 0 0 1 0 12h-3"></path>',
   };
-  var PLAY = '<path d="M7 4.5v15l13-7.5z"></path>';
-  var HANDLE =
+  const PLAY = '<path d="M7 4.5v15l13-7.5z"></path>';
+  const HANDLE =
     '<svg width="14" height="22" viewBox="0 0 14 22" fill="currentColor" aria-hidden="true"><circle cx="4" cy="5" r="1.8"></circle><circle cx="10" cy="5" r="1.8"></circle><circle cx="4" cy="11" r="1.8"></circle><circle cx="10" cy="11" r="1.8"></circle><circle cx="4" cy="17" r="1.8"></circle><circle cx="10" cy="17" r="1.8"></circle></svg>';
 
   /**
@@ -44,7 +44,7 @@ export const RecUi = (function () {
    *
    */
   function icon(name: string, size?: number, stroke?: number) {
-    var n = size || 18;
+    const n = size || 18;
     return (
       '<svg width="' +
       n +
@@ -60,7 +60,7 @@ export const RecUi = (function () {
 
   /** The filled play triangle. */
   function play(size?: number) {
-    var n = size || 18;
+    const n = size || 18;
     return (
       '<svg width="' +
       n +
@@ -78,7 +78,7 @@ export const RecUi = (function () {
    *
    */
   function btn(kind: string, act: string, ic: string, label: string, extra?: string) {
-    var cls = {
+    const cls = {
       primary: 'sp-btn-primary',
       tint: 'sp-btn-tint',
       line: 'sp-btn-line',
@@ -101,7 +101,7 @@ export const RecUi = (function () {
 
   /** The nav bar of the artboards: a back arrow or a Cancel, a title over the piece's name.*/
   function nav(o: { back?: string; cancel?: string; title: string; sub?: string; center?: boolean; right?: string }) {
-    var left = o.cancel
+    const left = o.cancel
       ? '<button type="button" class="sp-rec-cancel" data-act="' + o.cancel + '">Cancel</button>'
       : o.back
         ? '<button type="button" class="sp-head-icon sp-rec-back" data-act="' +
@@ -129,13 +129,13 @@ export const RecUi = (function () {
    * Peaks (0-100) as `n` bars; each bar is the loudest in its slice.
    **/
   function bars(peaks: number[], n: number, height: number): string {
-    var src = peaks && peaks.length ? peaks : [30];
-    var out = '';
-    for (var i = 0; i < n; i++) {
-      var a = Math.floor((i * src.length) / n);
-      var b = Math.max(a + 1, Math.floor(((i + 1) * src.length) / n));
-      var top = 0;
-      for (var k = a; k < b && k < src.length; k++) top = Math.max(top, src[k]);
+    const src = peaks && peaks.length ? peaks : [30];
+    let out = '';
+    for (let i = 0; i < n; i++) {
+      const a = Math.floor((i * src.length) / n);
+      const b = Math.max(a + 1, Math.floor(((i + 1) * src.length) / n));
+      let top = 0;
+      for (let k = a; k < b && k < src.length; k++) top = Math.max(top, src[k]);
       out += '<i style="height:' + Math.max(4, Math.round((top / 100) * height)) + 'px"></i>';
     }
     return out;
@@ -143,12 +143,12 @@ export const RecUi = (function () {
 
   /** "Today", "Yesterday", the weekday within the week, else "Fri, Dec 4".*/
   function day(iso: string) {
-    var t = new Date(iso);
+    const t = new Date(iso);
     if (isNaN(+t)) return '';
-    var now = new Date();
-    var d0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-    var d1 = new Date(t.getFullYear(), t.getMonth(), t.getDate()).getTime();
-    var diff = Math.round((d0 - d1) / 86400000);
+    const now = new Date();
+    const d0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const d1 = new Date(t.getFullYear(), t.getMonth(), t.getDate()).getTime();
+    const diff = Math.round((d0 - d1) / 86400000);
     if (diff === 0) return 'Today';
     if (diff === 1) return 'Yesterday';
     if (diff > 1 && diff < 7) return t.toLocaleDateString('en-CA', { weekday: 'long' });
@@ -161,7 +161,7 @@ export const RecUi = (function () {
   function who(rec: Recording, id: string) {
     if (id === rec.me) return 'You';
     if (rec.members.length === 2) return 'Your Partner';
-    var m = rec.members.filter(x => x.id === id)[0];
+    const m = rec.members.filter(x => x.id === id)[0];
     return m ? String(m.name).split(' ')[0] : 'Someone';
   }
 
@@ -189,7 +189,7 @@ export const RecUi = (function () {
    * The markup a later slice adds at a hook point (window.RecFile, RecLink, RecEdit), or '' while it is not there.
    **/
   function hook(owner: 'RecFile' | 'RecLink' | 'RecTranscript' | 'RecTrim' | 'RecWide', fn: string, ctx: unknown) {
-    var o = window[owner] as Record<string, unknown> | undefined;
+    const o = window[owner] as Record<string, unknown> | undefined;
     return o && typeof o[fn] === 'function' ? String((o[fn] as (ctx: unknown) => unknown)(ctx) || '') : '';
   }
 

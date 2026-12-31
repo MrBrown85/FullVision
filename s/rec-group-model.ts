@@ -23,7 +23,7 @@ export const RecGroupModel = (function () {
    **/
   function fullName(rec: Recording, id: string) {
     if (id === rec.me) return 'You';
-    var m = member(rec, id);
+    const m = member(rec, id);
     return m ? String(m.name) : 'Someone';
   }
 
@@ -32,17 +32,17 @@ export const RecGroupModel = (function () {
    **/
   function firstName(rec: Recording, id: string) {
     if (id === rec.me) return 'You';
-    var m = member(rec, id);
+    const m = member(rec, id);
     return m ? String(m.name).split(' ')[0] : 'Someone';
   }
 
   /** "Sam", "Sam and Ines", "Sam, Ines and Ali", "Sam, Ines and 3 others".*/
   function nameList(names: string[]) {
-    var n = names.length;
+    const n = names.length;
     if (n <= 1) return names[0] || '';
     if (n === 2) return names[0] + ' and ' + names[1];
     if (n === 3) return names[0] + ', ' + names[1] + ' and ' + names[2];
-    var rest = n - 2;
+    const rest = n - 2;
     return names[0] + ', ' + names[1] + ' and ' + rest + (rest === 1 ? ' other' : ' others');
   }
 
@@ -53,9 +53,9 @@ export const RecGroupModel = (function () {
 
   /** The banner's words, or null when nothing is new: { count, title, from }.*/
   function banner(rec: Recording) {
-    var fresh = newParts(rec);
+    const fresh = newParts(rec);
     if (!fresh.length) return null;
-    var seen: string[] = [];
+    const seen: string[] = [];
     fresh.forEach(function (p: RecPart) {
       if (seen.indexOf(p.by) < 0) seen.push(p.by);
     });
@@ -83,7 +83,7 @@ export const RecGroupModel = (function () {
 
   /** Everyone who talks in a part, its recorder first; a part nobody was named in is its recorder's.*/
   function speakersOf(p: RecPart) {
-    var out: string[] = p.by ? [p.by] : [];
+    const out: string[] = p.by ? [p.by] : [];
     (p.speakers || []).forEach(function (id: string) {
       if (out.indexOf(id) < 0) out.push(id);
     });
@@ -94,7 +94,7 @@ export const RecGroupModel = (function () {
    * The words under a part's name, without its length: the recorder alone is a name; two who include the recorder are "A and B"; anyone else is "Recorded by A · A, B, C".
    **/
   function whoLine(rec: Recording, p: RecPart) {
-    var who = speakersOf(p);
+    const who = speakersOf(p);
     if (who.length <= 1 && (!who[0] || who[0] === p.by)) return fullName(rec, p.by);
     if (who.length === 2 && who.indexOf(p.by) >= 0) return fullName(rec, who[0]) + ' and ' + fullName(rec, who[1]);
     return 'Recorded by ' + firstName(rec, p.by) + ' · ' + who.map(id => firstName(rec, id)).join(', ');
@@ -105,7 +105,7 @@ export const RecGroupModel = (function () {
    **/
   function initials(rec: Recording, id: string) {
     if (id === rec.me) return 'You';
-    var m = member(rec, id);
+    const m = member(rec, id);
     return m ? String(m.initials || '').slice(0, 3) : '?';
   }
 
@@ -113,7 +113,7 @@ export const RecGroupModel = (function () {
    * The first people for the header: the student, then the others as listed.
    **/
   function headFaces(rec: Recording, n: number) {
-    var ids = (rec.members || []).map((m: RecMember) => m.id);
+    const ids = (rec.members || []).map((m: RecMember) => m.id);
     ids.sort((a: string, b: string) => (b === rec.me ? 1 : 0) - (a === rec.me ? 1 : 0));
     return ids.slice(0, n);
   }
@@ -122,11 +122,11 @@ export const RecGroupModel = (function () {
    * The order in Who's Speaking: the recorder, then the people already ticked, then the rest, each as the group lists them.
    **/
   function whoOrder(rec: Recording, p: RecPart) {
-    var ids = (rec.members || []).map((m: RecMember) => m.id);
-    var on = speakersOf(p);
-    var rest = ids.filter((id: string) => id !== p.by);
-    var ticked = rest.filter((id: string) => on.indexOf(id) >= 0);
-    var others = rest.filter((id: string) => on.indexOf(id) < 0);
+    const ids = (rec.members || []).map((m: RecMember) => m.id);
+    const on = speakersOf(p);
+    const rest = ids.filter((id: string) => id !== p.by);
+    const ticked = rest.filter((id: string) => on.indexOf(id) >= 0);
+    const others = rest.filter((id: string) => on.indexOf(id) < 0);
     return (ids.indexOf(p.by) >= 0 ? [p.by] : []).concat(ticked, others);
   }
 

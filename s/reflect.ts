@@ -32,12 +32,12 @@ type RflField = 'plan' | 'went' | 'question' | 'follow';
 
   if (typeof StudentPage === 'undefined' || !StudentPage.addScreens) return;
 
-  var S = null as unknown as StudentPageState; // the page's state (student.js); set by share() before any use
-  var LIMIT = 1000;
-  var NETWORK = 'FullVision could not be reached. Check the internet connection and try again.';
+  let S = null as unknown as StudentPageState; // the page's state (student.js); set by share() before any use
+  const LIMIT = 1000;
+  const NETWORK = 'FullVision could not be reached. Check the internet connection and try again.';
 
   // The board's sentence starters: what each puts in the box.
-  var STARTERS: Record<string, string[][]> = {
+  const STARTERS: Record<string, string[][]> = {
     plan: [
       ['Next time I’ll…', 'Next time I’ll '],
       ['I’ll practise…', 'I’ll practise '],
@@ -53,7 +53,7 @@ type RflField = 'plan' | 'went' | 'question' | 'follow';
       ['I don’t know how to…', 'I don’t know how to '],
     ],
   };
-  var FIELDS: Record<string, string> = {
+  const FIELDS: Record<string, string> = {
     plan: 'sp-reflect-plan',
     went: 'sp-reflect-went',
     question: 'sp-reflect-question',
@@ -66,7 +66,7 @@ type RflField = 'plan' | 'went' | 'question' | 'follow';
       : null;
   }
   function pieceOf(id: string): SvPiece | null {
-    var v = view();
+    const v = view();
     return (
       (v &&
         v.work.filter(function (p) {
@@ -76,7 +76,7 @@ type RflField = 'plan' | 'went' | 'question' | 'follow';
     );
   }
   function day(iso: string | undefined): string {
-    var t = iso ? new Date(iso) : null;
+    const t = iso ? new Date(iso) : null;
     return t && !isNaN(t.getTime()) ? t.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' }) : '';
   }
   // Only a returned piece with a result, in a class with Reflect on Feedback on.
@@ -92,14 +92,14 @@ type RflField = 'plan' | 'went' | 'question' | 'follow';
   /* ── Opening and leaving ───────────────────────────────────── */
 
   function stepFor(p: SvPiece): string {
-    var r = p.reflection;
+    const r = p.reflection;
     if (!r) return 'form';
     return r.answer || r.followUpAnswer ? 'answer' : 'sent';
   }
 
   function open(id: string) {
-    var v = view();
-    var p = pieceOf(id) as SvPiece;
+    const v = view();
+    const p = pieceOf(id) as SvPiece;
     if (!canReflect(v, p)) return;
     S.reflect = {
       id: p.id,
@@ -127,7 +127,7 @@ type RflField = 'plan' | 'went' | 'question' | 'follow';
   }
 
   function leave() {
-    var id = S.reflect ? S.reflect.id : '';
+    const id = S.reflect ? S.reflect.id : '';
     S.reflect = null;
     S.screen = 'assignments';
     StudentPage.paint(id ? '[data-act="reflect-open"]' : '#sp-fb-title');
@@ -136,7 +136,7 @@ type RflField = 'plan' | 'went' | 'question' | 'follow';
   /* ── Sending ───────────────────────────────────────────────── */
 
   function said(res: { error?: string } | null | undefined): string {
-    var e = res && res.error;
+    const e = res && res.error;
     if (e === 'reflect_off') return 'Reflect on Feedback is turned off for this class.';
     if (e === 'not_returned' || e === 'not_found') return 'This assignment does not accept a reflection now.';
     if (e === 'already_asked') return 'You have already submitted a question. Your teacher will answer it here.';
@@ -153,9 +153,9 @@ type RflField = 'plan' | 'went' | 'question' | 'follow';
   }
 
   function sendReflection() {
-    var r = S.reflect;
+    const r = S.reflect;
     if (!r || r.busy || r.step !== 'form' || !ready(r)) return Promise.resolve();
-    var body = {
+    const body = {
       enrollment_id: r.student,
       assessment_id: r.id,
       reflection:
@@ -170,10 +170,10 @@ type RflField = 'plan' | 'went' | 'question' | 'follow';
   }
 
   function sendReply(sense: string): Promise<void> {
-    var r = S.reflect;
+    const r = S.reflect;
     if (!r || r.busy || r.step !== 'answer') return Promise.resolve();
     if (sense === 'not_sure' && !r.follow.trim()) return Promise.resolve();
-    var body = {
+    const body = {
       enrollment_id: r.student,
       assessment_id: r.id,
       reply: sense === 'yes' ? { sense_now: 'yes' } : { sense_now: 'not_sure', follow_up: r.follow.trim() },
@@ -189,11 +189,11 @@ type RflField = 'plan' | 'went' | 'question' | 'follow';
     r.busy = true;
     r.message = '';
     StudentPage.paint();
-    var ask =
+    const ask =
       typeof (StudentPage as StudentPageFull).feedbackAsk === 'function'
         ? (StudentPage as StudentPageFull).feedbackAsk
         : null;
-    var answer = ask ? ask(route, body) : Promise.resolve({ ok: false, error: 'network' });
+    const answer = ask ? ask(route, body) : Promise.resolve({ ok: false, error: 'network' });
     return StudentPage.whileCurrent(
       Promise.resolve(answer).then(null, function () {
         return { ok: false, error: 'network' };
@@ -220,12 +220,12 @@ type RflField = 'plan' | 'went' | 'question' | 'follow';
 
   /* ── Drawing ───────────────────────────────────────────────── */
 
-  var BACK =
+  const BACK =
     '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg>';
-  var TICK =
+  const TICK =
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   // A chosen answer's colour, as the boards: Yes green, Not Sure amber, the rest blue.
-  var TONE: Record<string, string> = { yes: ' sp-choice-green', not_sure: ' sp-choice-amber' };
+  const TONE: Record<string, string> = { yes: ' sp-choice-green', not_sure: ' sp-choice-amber' };
 
   function backHtml() {
     return (
@@ -253,7 +253,7 @@ type RflField = 'plan' | 'went' | 'question' | 'follow';
       '">' +
       options
         .map(function (o, i) {
-          var on = chosen === o[0];
+          const on = chosen === o[0];
           return (
             '<button type="button" class="sp-choice' +
             (TONE[o[0]] || '') +
@@ -348,9 +348,9 @@ type RflField = 'plan' | 'went' | 'question' | 'follow';
   // Reflect on Feedback and Reflect, Not Sure (the boards). On a Chromebook
   // the teacher's words sit left of the steps and Send is pinned bottom right.
   function formHtml(r: RflState, p: SvPiece, v: SvView): string {
-    var who = 'your teacher';
-    var said = saidHtml(p);
-    var first = choicesHtml(
+    const who = 'your teacher';
+    const said = saidHtml(p);
+    let first = choicesHtml(
       'Does the feedback make sense?',
       'reflect-sense',
       [
@@ -369,7 +369,7 @@ type RflField = 'plan' | 'went' | 'question' | 'follow';
         startersHtml('question') +
         boxHtml('question', r.question, 'Question for ' + who);
     }
-    var steps = stepHtml(1, 'Does the Feedback Make Sense?', first, '', r.sense === 'yes');
+    let steps = stepHtml(1, 'Does the Feedback Make Sense?', first, '', r.sense === 'yes');
     if (r.sense === 'yes') {
       steps +=
         stepHtml(
@@ -379,7 +379,7 @@ type RflField = 'plan' | 'went' | 'question' | 'follow';
         ) +
         stepHtml(3, 'What Went Well?', startersHtml('went') + boxHtml('went', r.went, 'What went well?'), 'Optional');
     }
-    var body =
+    let body =
       head('Reflect on Feedback', p.title) +
       '<div class="sp-reflect-cols' +
       (said ? '' : ' sp-reflect-cols-one') +
@@ -407,9 +407,9 @@ type RflField = 'plan' | 'went' | 'question' | 'follow';
   // Reflection Sent (the board), and its question form (mine): centred, the
   // check above the title, the plan in amber, Done at the bottom.
   function sentHtml(r: RflState, p: SvPiece, v: SvView): string {
-    var mine = (p.reflection || {}) as SvReflection;
-    var who = 'Your teacher';
-    var plan = mine.makesSense === 'yes';
+    const mine = (p.reflection || {}) as SvReflection;
+    const who = 'Your teacher';
+    const plan = mine.makesSense === 'yes';
     return (
       backHtml() +
       '<section class="sp-reflect-sent"><span class="sp-reflect-sent-tick" aria-hidden="true">' +
@@ -449,19 +449,19 @@ type RflField = 'plan' | 'went' | 'question' | 'follow';
 
   // View Teacher Response (the board): the question and the answer, then Does It Make Sense Now?
   function answerHtml(r: RflState, p: SvPiece): string {
-    var mine = (p.reflection || {}) as SvReflection;
-    var who = 'Your Teacher';
-    var asked = mine.makesSense === 'not_sure';
-    var talk =
+    const mine = (p.reflection || {}) as SvReflection;
+    const who = 'Your Teacher';
+    const asked = mine.makesSense === 'not_sure';
+    const talk =
       (asked
         ? bubbleHtml('You Asked', day(mine.sentAt), mine.question, false)
         : bubbleHtml('Your Plan', day(mine.sentAt), mine.plan, false)) +
       (mine.answer ? bubbleHtml(who, day(mine.answeredAt), mine.answer, true) : '') +
       (mine.followUp ? bubbleHtml('You Asked', '', mine.followUp, false) : '') +
       (mine.followUpAnswer ? bubbleHtml(who, day(mine.followUpAnsweredAt), mine.followUpAnswer, true) : '');
-    var after = '';
+    let after = '';
     if (asked && mine.answer) {
-      var sense = mine.senseNow || (r.asking ? 'not_sure' : '');
+      const sense = mine.senseNow || (r.asking ? 'not_sure' : '');
       after +=
         '<section class="sp-reflect-step sp-reflect-now"><h2 class="sp-reflect-step-title">Does It Make Sense Now?</h2>' +
         choicesHtml(
@@ -499,15 +499,16 @@ type RflField = 'plan' | 'went' | 'question' | 'follow';
   }
 
   function renderReflect(state: StudentPageState): string {
-    var r = state.reflect;
-    var v = view() as SvView;
-    var p = r && state.page && state.page.student.id === r.student ? pieceOf(r.id) : null;
+    const r = state.reflect;
+    const v = view() as SvView;
+    const p = r && state.page && state.page.student.id === r.student ? pieceOf(r.id) : null;
     if (!p || !canReflect(v, p)) {
       return '<main class="sp-main sp-main-center"><p class="sp-lead" role="status">Loading Page…</p></main>';
     }
     // What the page holds now decides the step, once something was sent (or answered meanwhile).
     if (r!.step === 'form' && p.reflection) r!.step = stepFor(p);
-    var body = r!.step === 'answer' ? answerHtml(r!, p) : r!.step === 'sent' ? sentHtml(r!, p, v) : formHtml(r!, p, v);
+    const body =
+      r!.step === 'answer' ? answerHtml(r!, p) : r!.step === 'sent' ? sentHtml(r!, p, v) : formHtml(r!, p, v);
     return (
       '<main class="sp-main sp-reflect"><div class="sp-view sp-reflect-view"><section class="sp-feedback">' +
       body +
@@ -521,7 +522,7 @@ type RflField = 'plan' | 'went' | 'question' | 'follow';
 
   function onClick(act: string, el: Element | null) {
     if (!S) return;
-    var attr = function (n: string) {
+    const attr = function (n: string) {
       return (el && el.getAttribute && el.getAttribute(n)) || '';
     };
     if (act === 'card-done' || act === 'class-open' || act === 'card-add') {
@@ -529,26 +530,26 @@ type RflField = 'plan' | 'went' | 'question' | 'follow';
       return;
     }
     if (act === 'reflect-open') return open(attr('data-piece'));
-    var r = S.reflect;
+    const r = S.reflect;
     if (S.screen !== 'reflect' || !r) return;
     if (act === 'reflect-back') return leave();
     if (r.busy) return;
     if (act === 'reflect-sense' && r.step === 'form') {
-      var v = attr('data-value');
+      const v = attr('data-value');
       if (v !== 'yes' && v !== 'not_sure') return;
       r.sense = v;
       r.message = '';
       return StudentPage.paint('[data-act="reflect-sense"][data-value="' + v + '"]');
     }
     if (act === 'reflect-starter') {
-      var field = attr('data-field') as RflField;
-      var s = STARTERS[field] && STARTERS[field][Number(attr('data-n'))];
+      const field = attr('data-field') as RflField;
+      const s = STARTERS[field] && STARTERS[field][Number(attr('data-n'))];
       if (!s || !FIELDS[field]) return;
-      var had = r[field] || '';
+      const had = r[field] || '';
       r[field] = (had && !/\s$/.test(had) ? had + ' ' : had) + s[1];
       r[field] = r[field].slice(0, LIMIT);
       StudentPage.paint('#' + FIELDS[field]);
-      var box = (
+      const box = (
         typeof document !== 'undefined' ? document.getElementById(FIELDS[field]) : null
       ) as HTMLTextAreaElement | null;
       if (box && typeof box.setSelectionRange === 'function') box.setSelectionRange(r[field].length, r[field].length);
@@ -568,14 +569,14 @@ type RflField = 'plan' | 'went' | 'question' | 'follow';
   // Typing keeps the focus: the words are kept and Send follows them, with no redraw.
   function onInput(el: HTMLTextAreaElement | null) {
     if (!el || !S || !S.reflect || S.screen !== 'reflect') return;
-    var r = S.reflect;
-    var field = null as RflField | null;
+    const r = S.reflect;
+    let field = null as RflField | null;
     Object.keys(FIELDS).forEach(function (k) {
       if (FIELDS[k] === el.id) field = k as RflField;
     });
     if (!field) return;
     r[field] = String(el.value || '').slice(0, LIMIT);
-    var button =
+    const button =
       typeof document !== 'undefined' ? document.querySelector('.sp-reflect-send, [data-act="reflect-follow"]') : null;
     if (button) {
       if (ready(r) && !r.busy) button.removeAttribute('disabled');

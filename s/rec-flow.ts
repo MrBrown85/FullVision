@@ -83,7 +83,7 @@ export interface RecUpload {
 import type { StudentPageState } from './student.ts';
 export const RecFlow = (function () {
   'use strict';
-  var seq = 0;
+  let seq = 0;
   function A() {
     return window.AudioRecorder;
   }
@@ -107,7 +107,7 @@ export const RecFlow = (function () {
    **/
 
   function takeFrom(saved: { blob: Blob; mime: string; ms: number }, key: string) {
-    var take: RecTake = {
+    const take: RecTake = {
       blob: saved.blob,
       mime: saved.mime,
       ms: saved.ms,
@@ -150,7 +150,7 @@ export const RecFlow = (function () {
    * The first key this student's recording left on the device that no upload is using, or ''.
    **/
   function leftOver(S: StudentPageState, R: Pick<RecScreen, 'aid' | 'uploads'>) {
-    var mine = (R.uploads || []).map(u => u.take && u.take.key);
+    const mine = (R.uploads || []).map(u => u.take && u.take.key);
     return A()
       .pending()
       .then(function (keys: string[]) {
@@ -162,7 +162,7 @@ export const RecFlow = (function () {
    * A cut-short recording from an earlier visit, if there is one: shown first. Without one on the device, the safety copy's.
    **/
   function check(S: StudentPageState, R: RecScreen) {
-    var back = window.RecRecover;
+    const back = window.RecRecover;
     return leftOver(S, R)
       .then((key: string) => key || (back ? back.restore(S, R) : ''))
       .then((key: string) => (key ? toStopped(S, R, key) : false));
@@ -219,7 +219,7 @@ export const RecFlow = (function () {
    * The Record Here screen, and the microphone behind it.
    **/
   function launch(S: StudentPageState, R: RecScreen) {
-    var live: RecLive = {
+    const live: RecLive = {
       key: '',
       handle: null,
       state: 'starting',
@@ -270,10 +270,10 @@ export const RecFlow = (function () {
    * Stop: the take is saved, and Listen Back opens.
    **/
   function stop(S: StudentPageState, R: RecScreen) {
-    var live = R.live;
+    const live = R.live;
     if (!live || !live.handle) return;
     clear(live);
-    var stopping = live.handle.stop();
+    const stopping = live.handle.stop();
     R.live = null;
     R.step = 'listen';
     R.take = { pending: true, ms: live.handle.time() };
@@ -281,7 +281,7 @@ export const RecFlow = (function () {
     stopping.then(
       function (res) {
         if (Safe()) Safe().end(live!);
-        var take = takeFrom(res, live!.key);
+        const take = takeFrom(res, live!.key);
         R.take = take;
         if (R.step === 'listen') window.RecStudent.paint('#sp-rec-title');
         take.ready.then(function () {
@@ -299,17 +299,17 @@ export const RecFlow = (function () {
    * Cancel: asks first once there is more than a few seconds.
    **/
   function cancel(S: StudentPageState, R: RecScreen, yes: boolean) {
-    var live = R.live;
+    const live = R.live;
     if (!live) return window.RecStudent.exit();
     if (!yes && live.handle && live.handle.time() > 3000) {
-      var box = document.getElementById('sp-rec-ask');
+      const box = document.getElementById('sp-rec-ask');
       if (box) box.hidden = false;
       return;
     }
     clear(live);
     R.live = null;
     if (Safe()) Safe().cancel(live);
-    var done = live.handle ? live.handle.stop() : Promise.resolve();
+    const done = live.handle ? live.handle.stop() : Promise.resolve();
     Promise.resolve(done).then(() => A().discard(live!.key));
     R.replacing = null;
     window.RecStudent.exit();
@@ -342,12 +342,12 @@ export const RecFlow = (function () {
   }
 
   function meter(R: RecScreen, up: RecUpload) {
-    var pct = Math.trunc((up.progress || 0) * 100);
-    var bar = document.querySelector('[data-meter="' + up.id + '"]');
+    const pct = Math.trunc((up.progress || 0) * 100);
+    const bar = document.querySelector('[data-meter="' + up.id + '"]');
     if (bar) (bar as HTMLElement).style.width = pct + '%';
-    var meterEl = bar && bar.parentElement;
+    const meterEl = bar && bar.parentElement;
     if (meterEl) meterEl.setAttribute('aria-valuenow', String(pct));
-    var num = document.querySelector('[data-pct="' + up.id + '"]');
+    const num = document.querySelector('[data-pct="' + up.id + '"]');
     if (num) num.textContent = pct + '%';
   }
 
@@ -357,7 +357,7 @@ export const RecFlow = (function () {
   function upload(S: StudentPageState, R: RecScreen, up: RecUpload) {
     up.failed = false;
     up.progress = 0;
-    var take = up.take!;
+    const take = up.take!;
     return Promise.resolve<unknown>(take.ready)
       .then(() =>
         window.RecData.addPart(
@@ -398,10 +398,10 @@ export const RecFlow = (function () {
    *
    */
   function keep(S: StudentPageState, R: RecScreen, o?: { record?: boolean }) {
-    var take = R.take;
+    const take = R.take;
     if (!take || take.pending) return;
     window.RecPlay.stop();
-    var up = {
+    const up = {
       id: 'up' + seq++,
       n: window.RecRecord.numberOf(R),
       progress: 0,

@@ -22,8 +22,8 @@ const SEGMENTS = [
 // The class's today (the view's), or this device's, as YYYY-MM-DD.
 export function todayOf(view: SvView) {
   if (view && /^\d{4}-\d{2}-\d{2}$/.test(String(view.today || ''))) return view.today;
-  var d = new Date();
-  var pad = function (n: number) {
+  const d = new Date();
+  const pad = function (n: number) {
     return (n < 10 ? '0' : '') + n;
   };
   return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -39,11 +39,11 @@ export function segmentOf(p: SvPiece, view: SvView) {
 }
 
 export function inSegment(view: SvView, id: string) {
-  var list = view.work.filter(function (p: SvPiece) {
+  const list = view.work.filter(function (p: SvPiece) {
     return segmentOf(p, view) === id;
   });
   // Soonest first, by due date (its date when it has none); undated work last.
-  var day = function (p: SvPiece) {
+  const day = function (p: SvPiece) {
     return p.dueDate || p.date || '9999-12-31';
   };
   return list
@@ -51,10 +51,10 @@ export function inSegment(view: SvView, id: string) {
       return { p: p, i: i };
     })
     .sort(function (x, y) {
-      var r = (x.p.kind === 'revise' ? 0 : 1) - (y.p.kind === 'revise' ? 0 : 1);
+      const r = (x.p.kind === 'revise' ? 0 : 1) - (y.p.kind === 'revise' ? 0 : 1);
       if (r) return r;
-      var a = day(x.p);
-      var b = day(y.p);
+      const a = day(x.p);
+      const b = day(y.p);
       if (a !== b) return a < b ? -1 : 1;
       return x.i - y.i;
     })
@@ -64,7 +64,7 @@ export function inSegment(view: SvView, id: string) {
 }
 // A segment's count: only the work still to hand in, not the Handed In cards.
 export function counts(view: SvView): Record<string, number> {
-  var toDo = function (id: string) {
+  const toDo = function (id: string) {
     return inSegment(view, id).filter(function (p: SvPiece) {
       return p.kind !== 'sent';
     }).length;
@@ -73,12 +73,12 @@ export function counts(view: SvView): Record<string, number> {
 }
 
 export function segmentsHtml(ui: SvUi, view: SvView) {
-  var n = counts(view);
-  var at = segmentIn(ui);
+  const n = counts(view);
+  const at = segmentIn(ui);
   return (
     '<div class="sp-segments" role="group" aria-label="Assignments">' +
     SEGMENTS.map(function (s) {
-      var on = at === s.id;
+      const on = at === s.id;
       return (
         '<button type="button" class="sp-segment' +
         (on ? ' sp-segment-on' : '') +
@@ -105,7 +105,7 @@ export const TICK =
 
 // Nothing outstanding: All Caught Up, and the way to what is coming when something is.
 export function caughtUpHtml(view: SvView) {
-  var next = counts(view).upcoming;
+  const next = counts(view).upcoming;
   return (
     '<div class="sp-caught-up"><span class="sp-out-mark">' +
     TICK +
@@ -120,7 +120,7 @@ export function caughtUpHtml(view: SvView) {
 /* The line over the list when the results didn't load and a piece has
    come back: the results are missing, not empty. */
 export function noResultsHtml(ui: SvUi, view: SvView) {
-  var any = view.work.some(function (p: SvPiece) {
+  const any = view.work.some(function (p: SvPiece) {
     return p.kind === 'back';
   });
   if (!ui.noResults || !any) return '';

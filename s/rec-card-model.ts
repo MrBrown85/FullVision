@@ -20,10 +20,10 @@ export const RecCardModel = (function () {
    *
    */
   function dayIn(at: string | number | Date, zone: string) {
-    var t = new Date(at);
+    const t = new Date(at);
     if (isNaN(+t)) return '';
     try {
-      var o = {} as Record<string, string>;
+      const o = {} as Record<string, string>;
       new Intl.DateTimeFormat('en-CA', {
         timeZone: zone || 'America/Vancouver',
         year: 'numeric',
@@ -43,14 +43,14 @@ export const RecCardModel = (function () {
   /** "Fri, Dec 5" from a day.*/
   function dayWords(day: string) {
     if (!/^\d{4}-\d{2}-\d{2}/.test(String(day || ''))) return '';
-    var t = new Date(String(day).slice(0, 10) + 'T12:00:00Z');
+    const t = new Date(String(day).slice(0, 10) + 'T12:00:00Z');
     return t.toLocaleDateString('en-CA', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
   }
 
   /** "Dec 12" from a day.*/
   function shortDay(day: string) {
     if (!/^\d{4}-\d{2}-\d{2}/.test(String(day || ''))) return '';
-    var t = new Date(String(day).slice(0, 10) + 'T12:00:00Z');
+    const t = new Date(String(day).slice(0, 10) + 'T12:00:00Z');
     return t.toLocaleDateString('en-CA', { month: 'short', day: 'numeric', timeZone: 'UTC' });
   }
 
@@ -59,10 +59,10 @@ export const RecCardModel = (function () {
    *
    */
   function clock(at: string | number | Date, zone: string) {
-    var t = new Date(at);
+    const t = new Date(at);
     if (isNaN(+t)) return '';
-    var h = 0;
-    var m = '00';
+    let h = 0;
+    let m = '00';
     try {
       new Intl.DateTimeFormat('en-CA', {
         timeZone: zone || 'America/Vancouver',
@@ -94,11 +94,11 @@ export const RecCardModel = (function () {
    *
    */
   function whenWords(iso: string, now: string | number | Date, zone: string) {
-    var d = dayIn(iso, zone);
-    var today = dayIn(now, zone);
+    const d = dayIn(iso, zone);
+    const today = dayIn(now, zone);
     if (!d || !today) return '';
-    var gap = daysBetween(d, today);
-    var lead =
+    const gap = daysBetween(d, today);
+    const lead =
       gap === 0 ? 'Today' : gap === 1 ? 'Yesterday' : gap > 1 && gap < 7 ? dayWords(d).split(',')[0] : shortDay(d);
     return lead + ', ' + clock(iso, zone);
   }
@@ -126,7 +126,7 @@ export const RecCardModel = (function () {
   /** A teacher's level-click mark: not a comment.*/
   function isMark(c: RecComment) {
     if (!c) return false;
-    var marked = String(c.id || '').indexOf('mk-') === 0 || c.mark === true;
+    const marked = String(c.id || '').indexOf('mk-') === 0 || c.mark === true;
     return marked && !String(c.text || '').trim();
   }
 
@@ -134,7 +134,7 @@ export const RecCardModel = (function () {
    * The comments, in time order, and the marks, apart.
    **/
   function split(list: RecComment[]): { comments: RecComment[]; marks: RecComment[] } {
-    var all = (list || []).slice().sort(function (a, b) {
+    const all = (list || []).slice().sort(function (a, b) {
       return (a.at || 0) - (b.at || 0);
     });
     return { comments: all.filter(c => !isMark(c)), marks: all.filter(isMark) };
@@ -144,11 +144,11 @@ export const RecCardModel = (function () {
    * Where ▶ plays from for a criterion: its mark, else its first comment; null when it has neither.
    **/
   function momentOf(crit: string, s: { comments: RecComment[]; marks: RecComment[] }) {
-    var at = function (l: RecComment[]) {
-      var one = l.filter(c => c.crit === crit)[0];
+    const at = function (l: RecComment[]) {
+      const one = l.filter(c => c.crit === crit)[0];
       return one ? Number(one.at) || 0 : null;
     };
-    var m = at(s.marks);
+    const m = at(s.marks);
     return m !== null ? m : at(s.comments);
   }
 
@@ -157,8 +157,8 @@ export const RecCardModel = (function () {
    * @param comments in time order
    **/
   function activeAt(comments: RecComment[], ms: number) {
-    var found = null;
-    for (var i = 0; i < comments.length; i++) {
+    let found = null;
+    for (let i = 0; i < comments.length; i++) {
       if (comments[i].at <= ms) found = comments[i];
       else break;
     }
@@ -169,12 +169,12 @@ export const RecCardModel = (function () {
    * The comments that fall inside one part.
    **/
   function onPart(comments: RecComment[], parts: RecPart[], id: string) {
-    var M = window.RecordingModel;
-    var from = M.offsetOf(parts, id);
-    var part = parts.filter(p => p.id === id)[0];
+    const M = window.RecordingModel;
+    const from = M.offsetOf(parts, id);
+    const part = parts.filter(p => p.id === id)[0];
     if (!part) return [];
-    var to = from + M.partMs(part);
-    var last = parts[parts.length - 1] === part;
+    const to = from + M.partMs(part);
+    const last = parts[parts.length - 1] === part;
     return comments.filter(c => c.at >= from && (c.at < to || (last && c.at <= to)));
   }
 
@@ -192,12 +192,12 @@ export const RecCardModel = (function () {
 
   /** A colour mixed toward white, for the bars still to play. @param hex #rrggbb */
   function lighten(hex: string) {
-    var n = parseInt(String(hex).slice(1), 16);
+    const n = parseInt(String(hex).slice(1), 16);
     if (isNaN(n)) return '#b9d3f0';
-    var mix = function (c: number) {
+    const mix = function (c: number) {
       return Math.round(c + (255 - c) * 0.7);
     };
-    var out = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(mix);
+    const out = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(mix);
     return '#' + out.map(c => ('0' + c.toString(16)).slice(-2)).join('');
   }
 

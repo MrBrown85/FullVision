@@ -15,14 +15,14 @@ import { toAssessmentId, toClassId } from '../data-api/ids.ts';
 
 (function () {
   'use strict';
-  var w = window;
+  const w = window;
 
   /** html-safe: names, titles and criterion names go through MComponents.esc; ids are ours; labels are fixed words.
    *@param a the assessment @param st the student */
   function html(cid: string, a: { id: string }, st: { id: string }) {
-    var esc = w.MComponents.esc;
-    var marking = readMarking(toClassId(cid), toAssessmentId(a.id));
-    var criteria = marking && marking.kind !== 'competencies' ? marking.rows : [];
+    const esc = w.MComponents.esc;
+    const marking = readMarking(toClassId(cid), toAssessmentId(a.id));
+    const criteria = marking && marking.kind !== 'competencies' ? marking.rows : [];
     return (
       '<div class="m-revision-sheet" role="dialog" aria-labelledby="m-revision-title">' +
       '<div class="m-revision-head"><button type="button" class="m-revision-cancel" data-action="m-sheet-cancel">Cancel</button>' +
@@ -54,10 +54,10 @@ import { toAssessmentId, toClassId } from '../data-api/ids.ts';
 
   /** Once the sheet is on screen: Revise By's "None" goes when a day is picked, and comes back when it is cleared. */
   function wire() {
-    var by = document.getElementById('m-revision-by') as HTMLInputElement | null;
-    var row = by && by.closest('.m-revision-by-row');
+    const by = document.getElementById('m-revision-by') as HTMLInputElement | null;
+    const row = by && by.closest('.m-revision-by-row');
     if (!by || !row) return;
-    var show = function () {
+    const show = function () {
       if (by && row) row.toggleAttribute('data-empty', !by.value);
     };
     by.addEventListener('input', show);

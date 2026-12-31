@@ -23,7 +23,7 @@
      Boost graph is made on the first boost(true) and kept; with Boost off
      the graph passes the sound straight through. */
 export const AudioOutput = (function () {
-  var kept: Map<string, Blob> = new Map();
+  const kept: Map<string, Blob> = new Map();
 
   /**
    * Says which file an object URL stands for; gives back the URL.
@@ -52,7 +52,7 @@ export const AudioOutput = (function () {
    **/
   function bytesOf(src: string | Blob): Promise<Blob> {
     if (typeof src !== 'string') return Promise.resolve(src);
-    var known = kept.get(src);
+    const known = kept.get(src);
     if (known) return Promise.resolve(known);
     return fetch(src).then(function (r) {
       if (!r.ok) throw new Error('load');
@@ -68,25 +68,25 @@ export const AudioOutput = (function () {
    * Every object URL made here is passed to `made`, so the player revokes it.
    **/
   function playable(src: string | Blob, mime: string | undefined, made: (u: string) => void): Promise<string> {
-    var file = typeof src === 'string' ? kept.get(src) : src;
-    var type = mime || (file && file.type) || undefined;
+    const file = typeof src === 'string' ? kept.get(src) : src;
+    const type = mime || (file && file.type) || undefined;
     if (canPlay(type)) {
       if (typeof src === 'string') return Promise.resolve(src);
-      var url = URL.createObjectURL(src);
+      const url = URL.createObjectURL(src);
       made(url);
       return Promise.resolve(url);
     }
     return bytesOf(src)
       .then(function (blob) {
-        var whole = () => window.AudioPeaks.decode(blob).then(window.AudioPeaks.wav);
+        const whole = () => window.AudioPeaks.decode(blob).then(window.AudioPeaks.wav);
         // Opus goes through the app's own decoder first (shared/audio-squeeze.js, slice A12), then decodeAudioData.
-        var Q = window.AudioSqueeze;
+        const Q = window.AudioSqueeze;
         if (!Q || !Q.canUnpack(type)) return whole();
         // Too long for this device, or anything on a phone: never a second, whole-file decode.
         return Q.toWav(blob).catch(e => ((e && e.code === 'long') || Q.small() ? Promise.reject(e) : whole()));
       })
       .then(function (wavBlob) {
-        var wavUrl = URL.createObjectURL(wavBlob);
+        const wavUrl = URL.createObjectURL(wavBlob);
         made(wavUrl);
         return wavUrl;
       });
@@ -96,7 +96,7 @@ export const AudioOutput = (function () {
    * Keeps pitch at every speed.
    **/
   function setRate(el: HTMLMediaElement, rate: number) {
-    var any = el as HTMLMediaElement & {
+    const any = el as HTMLMediaElement & {
       preservesPitch: boolean;
       webkitPreservesPitch: boolean;
       mozPreservesPitch: boolean;
@@ -127,11 +127,11 @@ export const AudioOutput = (function () {
     /** Makes the graph the first time; false when the device has no Web Audio. */
     _graph() {
       if (this.ctx) return true;
-      var w = window as Window & { AudioContext?: typeof AudioContext; webkitAudioContext?: typeof AudioContext };
-      var Ctx = w.AudioContext || w.webkitAudioContext;
+      const w = window as Window & { AudioContext?: typeof AudioContext; webkitAudioContext?: typeof AudioContext };
+      const Ctx = w.AudioContext || w.webkitAudioContext;
       if (!Ctx) return false;
-      var ctx = new Ctx() as AudioContext;
-      var comp = ctx.createDynamicsCompressor();
+      const ctx = new Ctx() as AudioContext;
+      const comp = ctx.createDynamicsCompressor();
       // Quiet speakers come up and loud ones come down: a firm compressor,
       // then gain to bring the level back up.
       comp.threshold.value = -36;
@@ -139,7 +139,7 @@ export const AudioOutput = (function () {
       comp.ratio.value = 6;
       comp.attack.value = 0.005;
       comp.release.value = 0.25;
-      var gain = ctx.createGain();
+      const gain = ctx.createGain();
       gain.gain.value = 2.2;
       comp.connect(gain);
       gain.connect(ctx.destination);
@@ -158,7 +158,7 @@ export const AudioOutput = (function () {
     adopt(el: HTMLMediaElement) {
       if (!this.ctx || this.sources.some(s => s.el === el)) return;
       try {
-        var src = this.ctx.createMediaElementSource(el);
+        const src = this.ctx.createMediaElementSource(el);
         this.sources.push({ el: el, src: src });
         this._route(src);
       } catch (e) {
@@ -172,7 +172,7 @@ export const AudioOutput = (function () {
     set(value: boolean, els: HTMLMediaElement[]): boolean {
       this.on = !!value;
       if (this.on && !this._graph()) return false;
-      var ctx = this.ctx;
+      const ctx = this.ctx;
       if (!ctx) return false;
       if (ctx.state === 'suspended') ctx.resume().catch(() => {});
       els.forEach(el => this.adopt(el));
@@ -228,15 +228,15 @@ export const AudioOutput = (function () {
     player: { play: () => void | Promise<void>; pause: () => void; seek: (ms: number) => void; time: () => number },
     info: { title: string; artist?: string },
   ) {
-    var ms = navigator.mediaSession;
+    const ms = navigator.mediaSession;
     if (!ms) return () => {};
-    var w = window;
+    const w = window;
     try {
       if (w.MediaMetadata) ms.metadata = new w.MediaMetadata({ title: info.title || '', artist: info.artist || '' });
     } catch (e) {
       /* no metadata on this device */
     }
-    var actions = actionsFor(player);
+    const actions = actionsFor(player);
     setActions(ms, actions, false);
     return () => setActions(ms, actions, true);
   }
@@ -245,7 +245,7 @@ export const AudioOutput = (function () {
    * Tells the lock screen where playback is.
    **/
   function position(t: number, total: number, rate: number) {
-    var ms = navigator.mediaSession;
+    const ms = navigator.mediaSession;
     if (!ms || typeof ms.setPositionState !== 'function' || !(total > 0)) return;
     try {
       ms.setPositionState({ duration: total / 1000, position: Math.min(total, t) / 1000, playbackRate: rate });

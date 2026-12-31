@@ -23,25 +23,25 @@ const PIECE_SKILL_WORDS = 11;
 /** @type {(f: CbFacts, w: CbWork | null | undefined) => CbPieceSkill | null} */
 export function bestPieceSkillOf(f: CbFacts, w: CbWork | null | undefined): CbPieceSkill | null {
   if (!w || reportNoteText(w.note)) return null;
-  var taken: Record<string, boolean> = {};
+  const taken: Record<string, boolean> = {};
   [nextSkillOf(f), tentSkillOf(f), progressOf(f)]
     .concat(strengthSkills(f), topTieSkills(f), evenSkills(f), highestSkills(f))
     .forEach(function (x) {
       if (x) taken[x.key] = true;
     });
-  var strong = strengthSkills(f)[0];
-  var pick = null as CbPieceSkill | null;
-  var pickV = 0;
+  const strong = strengthSkills(f)[0];
+  let pick = null as CbPieceSkill | null;
+  let pickV = 0;
   (f.comps || []).forEach(function (c: CbComp) {
-    var sc = (c.scores || []).find(function (x: CbScore) {
+    const sc = (c.scores || []).find(function (x: CbScore) {
       return x.id === w.id;
     });
     if (!sc || !isProficient(Number(sc.v)) || isSensitive(c)) return;
-    var sk = skillFor(f, c);
-    var key = sk ? sk.key : 'label:' + c.id;
+    const sk = skillFor(f, c);
+    const key = sk ? sk.key : 'label:' + c.id;
     if (taken[key]) return;
-    var v = Number(sc.v);
-    var better = !pick || v > pickV || (v === pickV && strong && strong.comp === c && pick.comp !== c);
+    const v = Number(sc.v);
+    const better = !pick || v > pickV || (v === pickV && strong && strong.comp === c && pick.comp !== c);
     if (!better) return;
     if (sk && R.wordCount(sk.skill) <= PIECE_SKILL_WORDS) pick = { comp: c, key: key, skill: sk.skill };
     else if (sk && c.bankId) return;
@@ -49,7 +49,7 @@ export function bestPieceSkillOf(f: CbFacts, w: CbWork | null | undefined): CbPi
       // The label only for a competency with no wording of its own (a
       // class not linked to the bank): "her skill in predictions" reads
       // badly for a linked one whose phrase runs long.
-      var label = SkillWords.plainLabel(c.name);
+      const label = SkillWords.plainLabel(c.name);
       pick = label ? { comp: c, key: key, label: label } : null;
     }
     pickV = pick ? v : pickV;
@@ -66,7 +66,7 @@ export function bestPieceSkillOf(f: CbFacts, w: CbWork | null | undefined): CbPi
 const TEST_TITLE = /\b(quiz|quizzes|test|tests|exam|check)\b/i;
 
 export function pieceTitle(w: CbWork | null | undefined) {
-  var t = w ? workTitle(w.title).replace(/\.+$/, '') : '';
+  const t = w ? workTitle(w.title).replace(/\.+$/, '') : '';
   if (!t) return '';
   if (/[?!“”"]/.test(t)) return 'work ' + R.quoteTitle(t);
   return t.replace(/^(the|a|an)\s+(?=\S)/i, '').replace(/^[a-z]/, function (c: string) {
@@ -87,7 +87,7 @@ export function pieceIsTest(w: CbWork | null | undefined) {
    skill } or { comp, key, label }, or null. */
 /** @type {(f: CbFacts) => CbPieceSkill | null} */
 export function highestFallbackOf(f: CbFacts): CbPieceSkill | null {
-  var xs = (f.comps || [])
+  const xs = (f.comps || [])
     .filter(function (c: CbComp) {
       return c.level > 0;
     })
@@ -96,10 +96,10 @@ export function highestFallbackOf(f: CbFacts): CbPieceSkill | null {
       return tenths(b.level) - tenths(a.level);
     });
   if (xs.length < 2 || !(tenths(xs[0].level) > tenths(xs[1].level))) return null;
-  var c = xs[0];
-  var step = nextStepOf(f.comps) || (tentSkillOf(f) || {}).comp;
-  var named = _namedComp(f, c);
-  var piece = _pieceSkill(f);
+  const c = xs[0];
+  const step = nextStepOf(f.comps) || (tentSkillOf(f) || {}).comp;
+  const named = _namedComp(f, c);
+  const piece = _pieceSkill(f);
   if (step === c || (piece && (piece.comp === c || (named && named.key === piece.key)))) return null;
   return named;
 }
@@ -109,17 +109,17 @@ export function highestFallbackOf(f: CbFacts): CbPieceSkill | null {
 /** @type {(f: CbFacts, c: CbComp) => CbPieceSkill | null} */
 function _namedComp(f: CbFacts, c: CbComp): CbPieceSkill | null {
   if (isSensitive(c)) return null;
-  var sk = skillFor(f, c);
+  const sk = skillFor(f, c);
   if (sk && R.wordCount(sk.skill) <= PIECE_SKILL_WORDS) return { comp: c, key: sk.key, skill: sk.skill };
   if (sk && c.bankId) return null;
-  var label = SkillWords.plainLabel(c.name);
+  const label = SkillWords.plainLabel(c.name);
   return label ? { comp: c, key: 'label:' + c.id, label: label } : null;
 }
 
 /* What the best piece's sentence names (bestPieceSkillOf), or null. */
 /** @type {(f: CbFacts) => CbPieceSkill | null} */
 export function _pieceSkill(f: CbFacts): CbPieceSkill | null {
-  var top = bestPieceOf(f);
+  const top = bestPieceOf(f);
   return top ? bestPieceSkillOf(f, top) : null;
 }
 
@@ -130,13 +130,13 @@ export function _pieceSkill(f: CbFacts): CbPieceSkill | null {
    Its skill phrase or label. null when none is at Proficient. */
 /** @type {(f: CbFacts) => CbPieceSkill | null} */
 export function altStrengthOf(f: CbFacts): CbPieceSkill | null {
-  var step = nextStepOf(f.comps) || (tentSkillOf(f) || {}).comp;
-  var hi = highestFallbackOf(f);
-  var piece = _pieceSkill(f);
-  var pick = null as CbPieceSkill | null;
+  const step = nextStepOf(f.comps) || (tentSkillOf(f) || {}).comp;
+  const hi = highestFallbackOf(f);
+  const piece = _pieceSkill(f);
+  let pick = null as CbPieceSkill | null;
   (f.comps || []).forEach(function (c: CbComp) {
     if (!isProficient(c.level) || c === step || (piece && piece.comp === c) || (hi && hi.comp === c)) return;
-    var named = _namedComp(f, c);
+    const named = _namedComp(f, c);
     // Never the skill another sentence names, by its key.
     if (!named || (piece && named.key === piece.key) || (hi && named.key === hi.key)) return;
     if (!pick || tenths(c.level) > tenths(pick.comp.level)) pick = named;
@@ -152,16 +152,16 @@ export function altStrengthOf(f: CbFacts): CbPieceSkill | null {
 /** @type {(f: CbFacts) => CbSkill | null} */
 export function tentSkillOf(f: CbFacts): CbSkill | null {
   if (nextStepOf(f.comps)) return null;
-  var xs = (f.comps || []).filter(function (c: CbComp) {
+  const xs = (f.comps || []).filter(function (c: CbComp) {
     return c.level > 0 && (c.scores || []).length >= 1 && !isSensitive(c);
   });
   if (xs.length < 2) return null;
-  var low = xs.reduce(function (m: CbComp, c: CbComp) {
+  const low = xs.reduce(function (m: CbComp, c: CbComp) {
     return tenths(c.level) < tenths(m.level) ? c : m;
   }, xs[0]);
-  var sk = skillFor(f, low);
+  const sk = skillFor(f, low);
   if (!sk) return null;
-  var text = sk.steps ? sk.steps[word(low.level)] || sk.skill : sk.skill;
+  const text = sk.steps ? sk.steps[word(low.level)] || sk.skill : sk.skill;
   return text ? { comp: low, key: sk.key, skill: sk.skill, text: text } : null;
 }
 
@@ -176,10 +176,10 @@ export function stepSkillOf(f: CbFacts) {
    { all: every one is, ids } or null. */
 /** @type {(f: CbFacts) => { ids: string[], all: boolean } | null} */
 export function spreadOf(f: CbFacts): { ids: string[]; all: boolean } | null {
-  var xs = (f.comps || []).filter(function (c: CbComp) {
+  const xs = (f.comps || []).filter(function (c: CbComp) {
     return c.level > 0;
   });
-  var thin = xs.filter(function (c: CbComp) {
+  const thin = xs.filter(function (c: CbComp) {
     return (c.scores || []).length <= 2;
   });
   if (xs.length < 3 || thin.length * 2 <= xs.length) return null;
@@ -205,7 +205,7 @@ export function spreadOf(f: CbFacts): { ids: string[]; all: boolean } | null {
    tenths. */
 export function markRank(f: CbFacts, w: CbWork) {
   if (f.grade && f.grade.mode === 'letter') {
-    var pct = parseFloat(workMark(f, w));
+    const pct = parseFloat(workMark(f, w));
     if (!isNaN(pct)) return pct;
   }
   return tenths(w.v);
@@ -219,12 +219,12 @@ export function _maxMark(f: CbFacts) {
 
 /** @type {(f: CbFacts) => CbWork[]} */
 export function bestOrderOf(f: CbFacts): CbWork[] {
-  var picked = f.bestPickId
+  const picked = f.bestPickId
     ? (f.work || []).find(function (w: CbWork) {
         return w.id === f.bestPickId;
       })
     : null;
-  var rest = bestOrderRest(f);
+  const rest = bestOrderRest(f);
   return picked
     ? [picked].concat(
         rest.filter(function (w) {
@@ -235,9 +235,9 @@ export function bestOrderOf(f: CbFacts): CbWork[] {
 }
 
 function bestOrderRest(f: CbFacts) {
-  var strongSk = strengthSkills(f)[0];
-  var strongComp = strongSk ? strongSk.comp : null;
-  var onStrength = function (w: CbWork) {
+  const strongSk = strengthSkills(f)[0];
+  const strongComp = strongSk ? strongSk.comp : null;
+  const onStrength = function (w: CbWork) {
     return strongComp &&
       (strongComp.scores || []).some(function (s) {
         return s.id === w.id;

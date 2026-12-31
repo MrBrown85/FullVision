@@ -18,14 +18,14 @@ import { _drawnUnits, _lastCard } from './grade-units.ts';
 export function readerModel(cid: string, sid: string, aid: string) {
   const a = pieceAt(cid, aid);
   if (!a) return null;
-  var cell = cellOf(cid, sid, aid);
-  var rubric = _rubricViewOn(cid, a) ? _ownRubric(cid, a) : null;
+  const cell = cellOf(cid, sid, aid);
+  const rubric = _rubricViewOn(cid, a) ? _ownRubric(cid, a) : null;
   // A rubric with levels of its own, scored by its own numbers.
-  var six = rubric && rubric.marking.hasOwnLevels ? rubric.marking.levels : null;
-  var items: PhoneReaderItem[] = [];
+  const six = rubric && rubric.marking.hasOwnLevels ? rubric.marking.levels : null;
+  let items: PhoneReaderItem[] = [];
   if (rubric) {
     items = rubric.rows.map(function (row) {
-      var now = _critState(cell, row.id);
+      const now = _critState(cell, row.id);
       return {
         kind: 'crit',
         id: row.id,
@@ -37,7 +37,7 @@ export function readerModel(cid: string, sid: string, aid: string) {
     });
   } else if (a.scoring !== 'points' && a.scoring !== 'complete') {
     items = _tagRows(cid, a).map(function (row) {
-      var now = _tagState(cell, row.id);
+      const now = _tagState(cell, row.id);
       return {
         kind: 'tag',
         id: row.id,
@@ -48,7 +48,7 @@ export function readerModel(cid: string, sid: string, aid: string) {
       };
     });
   }
-  var unit = _drawnUnits(cid, a).find(function (u: PhoneGradeUnit) {
+  const unit = _drawnUnits(cid, a).find(function (u: PhoneGradeUnit) {
     return u.st.id === sid;
   });
   return {
@@ -59,7 +59,7 @@ export function readerModel(cid: string, sid: string, aid: string) {
       : levelOrder(cell.classId).map(k => ({ value: k, code: codeRead(k), tone: k, six: false })),
     // The bar's buttons for the card on screen (For Revision, Return and Next).
     act: function () {
-      var units = _drawnUnits(cid, a);
+      const units = _drawnUnits(cid, a);
       return _returnBarParts(cid, a, units[Grading._currentIdx], _lastCard(units, Grading._currentIdx)).act;
     },
   };
@@ -76,9 +76,9 @@ export function readerMod(cid: string, sid: string, aid: string, item: PhoneRead
 /* What ⋯ draws its sheet from (grade-look.js): the card on screen's
        piece and unit, and how the piece is scored. Null when no card is up. */
 export function moreContext() {
-  var cid = Grading._swiperCid as string;
-  var a = pieceAt(cid, Grading._swiperAid);
-  var unit = a ? _drawnUnits(cid, a)[Grading._currentIdx] : null;
+  const cid = Grading._swiperCid as string;
+  const a = pieceAt(cid, Grading._swiperAid);
+  const unit = a ? _drawnUnits(cid, a)[Grading._currentIdx] : null;
   if (!a || !unit || !document.getElementById('m-screen-grade-swiper')) return null;
   return {
     cid: cid,

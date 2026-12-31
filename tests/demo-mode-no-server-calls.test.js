@@ -39,7 +39,7 @@ describe('Demo Mode sends nothing from the student page', () => {
     expect(src.match(/\bfromFunction\(/g)).toHaveLength(2);
     const ask = /\n {2}function fromFunction\(route[^)]*\)(?:: [^{]+)? \{\n([\s\S]*?)\n {2}\}\n/.exec(src)[1];
     expect(ask.replace(/\s+/g, ' ').trim()).toBe(
-      'if (pageState.S.demo) { var answer = pageState.demo ? DEMO_ANSWERS[route] : null; ' +
+      'if (pageState.S.demo) { const answer = pageState.demo ? DEMO_ANSWERS[route] : null; ' +
         "return Promise.resolve(answer ? answer(body || {}) : { ok: false, error: 'not_found' }); } " +
         'return StudentPage.call(Object.assign({ route: route }, body));',
     );

@@ -29,19 +29,19 @@ export type Seen = { order: string[]; at: Record<string, number>; runs: Record<s
 export const RecGlide = (function () {
   'use strict';
 
-  var MS = 220;
+  const MS = 220;
   const FADE_MS = 150; // Reduce Motion: --motion-fast
-  var EASE = 'cubic-bezier(0.2, 0.7, 0.2, 1)'; // --motion-ease, when the page does not say
+  const EASE = 'cubic-bezier(0.2, 0.7, 0.2, 1)'; // --motion-ease, when the page does not say
 
-  var last: Seen | null = null; // the list as it was last drawn
-  var armed: Seen | null = null; // the list as it stood when a move was made
-  var refocus = { sel: '', draws: 0 }; // the handle moved by its arrow keys, for the draws of that move
+  let last: Seen | null = null; // the list as it was last drawn
+  let armed: Seen | null = null; // the list as it stood when a move was made
+  let refocus = { sel: '', draws: 0 }; // the handle moved by its arrow keys, for the draws of that move
 
   const reduced = window.MotionSafety.reduced;
 
   function ease() {
     try {
-      var v = getComputedStyle(document.documentElement).getPropertyValue('--motion-ease').trim();
+      const v = getComputedStyle(document.documentElement).getPropertyValue('--motion-ease').trim();
       return v || EASE;
     } catch (e) {
       return EASE;
@@ -49,23 +49,23 @@ export const RecGlide = (function () {
   }
 
   function order(parts: RecPart[], id: string, before: string | null) {
-    var p = parts.filter(x => x.id === id)[0];
+    const p = parts.filter(x => x.id === id)[0];
     if (!p) return parts.slice();
-    var out = parts.filter(x => x.id !== id);
-    var at = before ? out.findIndex(x => x.id === before) : -1;
+    const out = parts.filter(x => x.id !== id);
+    const at = before ? out.findIndex(x => x.id === before) : -1;
     out.splice(at < 0 ? out.length : at, 0, p);
     return out;
   }
 
   /** Each row's top within its list, as it is seen now (a drag's or a glide's transform included).*/
   function measure(list: Element | null) {
-    var out: Seen = { order: [], at: {}, runs: {} };
+    const out: Seen = { order: [], at: {}, runs: {} };
     if (!list) return out;
-    var box = list.getBoundingClientRect();
+    const box = list.getBoundingClientRect();
     // Text Size zooms the page (s/student.css): a transform is in the row's own pixels, the box in the screen's.
-    var k = (list as HTMLElement).offsetHeight ? box.height / (list as HTMLElement).offsetHeight : 1;
+    const k = (list as HTMLElement).offsetHeight ? box.height / (list as HTMLElement).offsetHeight : 1;
     list.querySelectorAll('li[data-part]').forEach(function (row) {
-      var id = (row as HTMLElement).dataset.part || '';
+      const id = (row as HTMLElement).dataset.part || '';
       out.order.push(id);
       out.at[id] = (row.getBoundingClientRect().top - box.top) / (k || 1);
     });
@@ -76,7 +76,7 @@ export const RecGlide = (function () {
   function shift(run: Run | undefined) {
     if (!run) return 0;
     try {
-      var p = run.anim.effect ? run.anim.effect.getComputedTiming().progress : null;
+      const p = run.anim.effect ? run.anim.effect.getComputedTiming().progress : null;
       return typeof p === 'number' && run.anim.playState !== 'finished' ? run.dy * (1 - p) : 0;
     } catch (e) {
       return 0;
@@ -87,9 +87,9 @@ export const RecGlide = (function () {
    * The ids whose place among the parts in both lists changed.
    **/
   function reordered(was: string[], now: string[]) {
-    var both = now.filter(id => was.indexOf(id) >= 0);
-    var before = was.filter(id => both.indexOf(id) >= 0);
-    var out: Record<string, boolean> = {};
+    const both = now.filter(id => was.indexOf(id) >= 0);
+    const before = was.filter(id => both.indexOf(id) >= 0);
+    const out: Record<string, boolean> = {};
     both.forEach((id, i) => {
       if (before[i] !== id) out[id] = true;
     });
@@ -108,7 +108,7 @@ export const RecGlide = (function () {
     );
     if (from && from.startTime != null) a.startTime = from.startTime;
     else if (from && typeof from.currentTime === 'number') a.currentTime = from.currentTime;
-    var done = () => row.classList.remove('is-gliding');
+    const done = () => row.classList.remove('is-gliding');
     a.addEventListener('finish', done);
     a.addEventListener('cancel', done);
     return { anim: a, dy: calm ? 0 : dy, node: row };
@@ -120,22 +120,22 @@ export const RecGlide = (function () {
 
   /** After every draw: the rows whose place changed glide there.*/
   function drawn(root: Element) {
-    var list = root && root.querySelector ? root.querySelector('.sp-rec-list') : null;
-    var was = armed || last;
-    var old = last ? last.runs : {};
+    const list = root && root.querySelector ? root.querySelector('.sp-rec-list') : null;
+    const was = armed || last;
+    const old = last ? last.runs : {};
     armed = null;
-    var now = measure(list);
-    var moved = was ? reordered(was.order, now.order) : {};
+    const now = measure(list);
+    const moved = was ? reordered(was.order, now.order) : {};
     (list ? list.querySelectorAll('li[data-part]') : []).forEach(function (row) {
-      var id = (row as HTMLElement).dataset.part || '';
-      var run = old[id];
+      const id = (row as HTMLElement).dataset.part || '';
+      const run = old[id];
       if (!was || !(id in was.at)) return;
       if (run && run.node === row) return void (now.runs[id] = run);
       if (run && running(run) && !moved[id] && Math.abs((last ? last.at[id] : NaN) - now.at[id]) < 0.5) {
         now.runs[id] = glide(row, run.dy, run.anim); // drawn again mid-glide: the same glide goes on
         return;
       }
-      var dy = was.at[id] + (was === last ? shift(run) : 0) - now.at[id];
+      const dy = was.at[id] + (was === last ? shift(run) : 0) - now.at[id];
       if (moved[id] && Math.abs(dy) >= 0.5) now.runs[id] = glide(row, dy, null);
     });
     // The rows drawn over are gone: their glides end where they would have (finished, never cancelled).
@@ -150,8 +150,8 @@ export const RecGlide = (function () {
   function keepFocus(root: Element) {
     if (!refocus.draws) return;
     refocus.draws -= 1;
-    var at = document.activeElement;
-    var el = (root && root.querySelector ? root.querySelector(refocus.sel) : null) as HTMLElement | null;
+    const at = document.activeElement;
+    const el = (root && root.querySelector ? root.querySelector(refocus.sel) : null) as HTMLElement | null;
     if (el && (!at || at === document.body)) el.focus({ preventScroll: true });
   }
 
@@ -160,14 +160,14 @@ export const RecGlide = (function () {
    **/
   function moved(R: RecScreen, id: string, before: string | null) {
     if (!R || !R.rec) return;
-    var list = document.querySelector('.sp-rec-list');
+    const list = document.querySelector('.sp-rec-list');
     // Measured as seen: a drag's lift and a glide under way are where the rows start from.
     if (list) armed = measure(list);
     R.rec.parts = order(R.rec.parts, id, before);
-    var held = document.activeElement as HTMLElement | null;
-    var hid = held && held.classList.contains('sp-rec-handle') ? held.dataset.handle || '' : '';
+    const held = document.activeElement as HTMLElement | null;
+    const hid = held && held.classList.contains('sp-rec-handle') ? held.dataset.handle || '' : '';
     // The handle moved by its arrow keys keeps the focus, so the next press moves it again.
-    var keep = hid ? '[data-handle="' + hid.replace(/["\\]/g, '') + '"]' : '';
+    const keep = hid ? '[data-handle="' + hid.replace(/["\\]/g, '') + '"]' : '';
     refocus = { sel: keep, draws: keep ? 2 : 0 };
     window.RecStudent.paint(keep);
   }

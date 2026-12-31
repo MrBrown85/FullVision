@@ -30,10 +30,10 @@ type Boost = {
 export type Segment = { part: RecPart; from: number; to: number; offset: number };
 
 export const AudioPlayer = (function () {
-  var DRIFT = 150;
-  var END_SLACK = 30; // ms before a range's end that counts as its end
-  var RATES = [1, 1.5, 2];
-  var PUBLIC =
+  const DRIFT = 150;
+  const END_SLACK = 30; // ms before a range's end that counts as its end
+  const RATES = [1, 1.5, 2];
+  const PUBLIC =
     'play pause toggle seek time duration playing rate skipSilence boost loop preview on mediaSession destroy';
 
   class Player {
@@ -131,7 +131,7 @@ export const AudioPlayer = (function () {
       this.onEnded = () => {
         if (this.isPlaying && this._current()?.ended) this._next(); // the last part's own word, late, skips none
       };
-      var self = this as any; // any: binds each public method by its name in PUBLIC; a typed record needs a cast through unknown, which the brief bans
+      const self = this as any; // any: binds each public method by its name in PUBLIC; a typed record needs a cast through unknown, which the brief bans
       PUBLIC.split(' ').forEach(name => {
         self[name] = self[name].bind(this);
       });
@@ -142,16 +142,16 @@ export const AudioPlayer = (function () {
         try {
           fn(...args);
         } catch (e) {
-          var S = window.Sentry;
+          const S = window.Sentry;
           if (S && S.captureException) S.captureException(e);
         }
       });
     }
 
     _fail(code: string, cause: { words?: string; code?: string } | null | undefined) {
-      var words = code === 'decode' ? 'This device cannot play this recording.' : 'The recording could not be loaded.';
+      let words = code === 'decode' ? 'This device cannot play this recording.' : 'The recording could not be loaded.';
       if (cause && cause.words) words = cause.words; // a part too long for this device (AudioSqueeze.toWav)
-      var err = new Error(words) as Error & { code?: string; cause?: { words?: string; code?: string } | null };
+      const err = new Error(words) as Error & { code?: string; cause?: { words?: string; code?: string } | null };
       err.code = code;
       err.cause = cause;
       this.isPlaying = false;
@@ -161,15 +161,15 @@ export const AudioPlayer = (function () {
 
     /** The element for segment i's part, loading it the first time.*/
     _load(i: number) {
-      var seg = this.segs[i];
-      var id = this.T.partId(seg.part);
+      const seg = this.segs[i];
+      const id = this.T.partId(seg.part);
       if (this.media[id]) return this.media[id].ready;
-      var el = document.createElement('audio') as HTMLAudioElement;
+      const el = document.createElement('audio') as HTMLAudioElement;
       el.preload = 'auto';
       this.O.setRate(el, this.speed);
       this.boostGraph.adopt(el);
-      var mime = seg.part && typeof seg.part === 'object' ? seg.part.mime : undefined;
-      var ready = Promise.resolve(this.urlOf(seg.part))
+      const mime = seg.part && typeof seg.part === 'object' ? seg.part.mime : undefined;
+      const ready = Promise.resolve(this.urlOf(seg.part))
         .then(url => this.O.playable(url, mime, u => this.made.push(u)))
         .then(url => this._open(el, url));
       this.media[id] = { el: el, ready: ready };
@@ -192,8 +192,8 @@ export const AudioPlayer = (function () {
 
     /** The element playing now, if it is loaded. */
     _current() {
-      var seg = this.segs[this.cur];
-      var m = seg && this.media[this.T.partId(seg.part)];
+      const seg = this.segs[this.cur];
+      const m = seg && this.media[this.T.partId(seg.part)];
       return m ? m.el : null;
     }
 
@@ -218,7 +218,7 @@ export const AudioPlayer = (function () {
 
     _startClock() {
       this._stopClock();
-      var step = () => {
+      const step = () => {
         this.frame = null;
         if (!this.isPlaying) return;
         this._tick();
@@ -237,8 +237,8 @@ export const AudioPlayer = (function () {
      * Puts segment i's element at file time f, playing it if the player plays.
      **/
     _cue(i: number, f: number) {
-      var gen = ++this.gen;
-      var prev = this._current();
+      const gen = ++this.gen;
+      const prev = this._current();
       if (i !== this.cur) {
         if (prev) prev.pause();
         this.cur = i;
@@ -257,7 +257,7 @@ export const AudioPlayer = (function () {
     }
 
     _start(el: HTMLAudioElement) {
-      var p = el.play();
+      const p = el.play();
       if (p && p.catch)
         p.catch(e => {
           // The browser wants a tap first: stop the clock with it.
@@ -266,7 +266,7 @@ export const AudioPlayer = (function () {
     }
 
     _next() {
-      var n = this.cur + 1;
+      const n = this.cur + 1;
       if (n < this.segs.length) {
         // A clock a little ahead of the boundary holds there for the next file.
         this._anchor(Math.max(this.segs[n].offset, this.time()));
@@ -275,7 +275,7 @@ export const AudioPlayer = (function () {
       }
       this.isPlaying = false;
       this._stopClock();
-      var el = this._current();
+      const el = this._current();
       if (el) el.pause();
       this._anchor(this.total);
       this.previewing = null;
@@ -285,22 +285,22 @@ export const AudioPlayer = (function () {
 
     /** One step of the clock: ends of ranges, silences, loops, the time event. */
     _tick() {
-      var el = this._current();
-      var seg = this.segs[this.cur];
+      const el = this._current();
+      const seg = this.segs[this.cur];
       if (!el || !seg || el.readyState < 1) {
         this._steer(0); // no sound yet: the playhead waits for it
         return this._emit('time', this.time());
       }
-      var f = el.currentTime * 1000;
+      const f = el.currentTime * 1000;
       if (f >= seg.to - END_SLACK) return this._next();
-      var actual = this.T.toTimeline(this.segs, this.cur, f);
+      const actual = this.T.toTimeline(this.segs, this.cur, f);
       this._steer(el.paused || el.seeking ? 0 : this.T.pace(this.time(), actual, DRIFT, this.pacing));
-      var jump = this.skip ? this.T.skipTarget(this.silences[this.cur], f) : null;
+      const jump = this.skip ? this.T.skipTarget(this.silences[this.cur], f) : null;
       if (jump !== null) {
         el.currentTime = jump / 1000;
         this._anchor(this.T.toTimeline(this.segs, this.cur, jump));
       }
-      var t = this.time();
+      const t = this.time();
       if (this.previewing && t >= this.previewing.end) return this._endPreview();
       if (this.loopRange && t >= this.loopRange[1]) return this.seek(this.loopRange[0]);
       this._emit('time', t);
@@ -311,7 +311,7 @@ export const AudioPlayer = (function () {
     }
 
     _endPreview() {
-      var pv = this.previewing;
+      const pv = this.previewing;
       this.previewing = null;
       if (!pv) return;
       if (!pv.resume) this.pause();
@@ -338,16 +338,16 @@ export const AudioPlayer = (function () {
       this.isPlaying = true;
       this._anchor(this.pos);
       this._startClock();
-      var at = this.T.locate(this.segs, this.pos);
+      const at = this.T.locate(this.segs, this.pos);
       return at ? this._cue(at.index, at.file) : Promise.resolve();
     }
 
     pause() {
       if (!this.isPlaying) return;
-      var t = this.time();
+      const t = this.time();
       this.isPlaying = false;
       this._stopClock();
-      var el = this._current();
+      const el = this._current();
       if (el) el.pause();
       this._anchor(t);
       this._emit('time', t);
@@ -360,7 +360,7 @@ export const AudioPlayer = (function () {
     }
 
     seek(ms: number) {
-      var at = this.T.locate(this.segs, ms);
+      const at = this.T.locate(this.segs, ms);
       if (!at) return;
       this._anchor(this.T.toTimeline(this.segs, at.index, at.file));
       this._cue(at.index, at.file);
@@ -369,7 +369,7 @@ export const AudioPlayer = (function () {
 
     /** 1, 1.5 or 2, with the pitch kept.*/
     rate(r: number) {
-      var t = this.time();
+      const t = this.time();
       this.speed = RATES.indexOf(r) >= 0 ? r : 1;
       this._anchor(t);
       Object.keys(this.media).forEach(id => this.O.setRate(this.media[id].el, this.speed));
@@ -386,7 +386,7 @@ export const AudioPlayer = (function () {
 
     /** Compressor and make-up gain through Web Audio.*/
     boost(on: boolean) {
-      var els = Object.keys(this.media).map(id => this.media[id].el);
+      const els = Object.keys(this.media).map(id => this.media[id].el);
       return this.boostGraph.set(on, els);
     }
 
@@ -403,10 +403,10 @@ export const AudioPlayer = (function () {
      * Plays a to b, then goes back to where it was (playing or not).
      **/
     preview(a: number, b: number) {
-      var r = this.T.range(a, b, this.total);
+      const r = this.T.range(a, b, this.total);
       if (!r) return;
-      var back = this.previewing ? this.previewing.back : this.time();
-      var resume = this.previewing ? this.previewing.resume : this.isPlaying;
+      const back = this.previewing ? this.previewing.back : this.time();
+      const resume = this.previewing ? this.previewing.resume : this.isPlaying;
       this.seek(r[0]);
       this.previewing = { end: r[1], back: back, resume: resume };
       if (!this.isPlaying) this.play();
@@ -433,7 +433,7 @@ export const AudioPlayer = (function () {
       this.isPlaying = false;
       this._stopClock();
       Object.keys(this.media).forEach(id => {
-        var el = this.media[id].el;
+        const el = this.media[id].el;
         el.pause();
         el.removeEventListener('ended', this.onEnded);
         el.removeAttribute('src');
@@ -456,7 +456,7 @@ export const AudioPlayer = (function () {
     return new Player(opts);
   }
 
-  var O = () => window.AudioOutput; // remember/forget: which file an object URL stands for
+  const O = () => window.AudioOutput; // remember/forget: which file an object URL stands for
   return {
     create: create,
     RATES: RATES,

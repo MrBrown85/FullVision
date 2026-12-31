@@ -195,9 +195,9 @@ import type { Within } from './auth-check.ts';
   window.renewSession = () => _renewSession(getSupabase());
 
   window.showSessionExpiredToast = function () {
-    var el = document.getElementById('sync-toast');
+    const el = document.getElementById('sync-toast');
     if (el) el.remove();
-    var toast = document.createElement('div');
+    const toast = document.createElement('div');
     toast.className = 'sync-toast error';
     toast.id = 'sync-toast';
     toast.setAttribute('role', 'alert');
@@ -296,7 +296,7 @@ import type { Within } from './auth-check.ts';
   /* Set just before the device is cleared for Sign Out: code that would
      write to the device after an answer lands (the phone's bulletin queue)
      reads it and writes nothing. Read only, through window.isSigningOut. */
-  var _signingOut = false;
+  let _signingOut = false;
   window.isSigningOut = function () {
     return _signingOut;
   };
@@ -413,7 +413,7 @@ import type { Within } from './auth-check.ts';
    * flag" to "must have gone through the flow that generates the token." */
   window.isDemoMode = function () {
     if (localStorage.getItem('gb-demo-mode') !== '1') return false;
-    var token = localStorage.getItem('gb-demo-mode-token');
+    const token = localStorage.getItem('gb-demo-mode-token');
     return !!token && token.length >= 16;
   };
 
@@ -543,7 +543,7 @@ import type { Within } from './auth-check.ts';
 
   // Delegated click handler for session-expired login redirect
   document.addEventListener('click', function (e) {
-    var btn = (e.target as Element).closest('[data-action="go-login"]');
+    const btn = (e.target as Element).closest('[data-action="go-login"]');
     if (btn) {
       window.location.href = '/login.html';
     }

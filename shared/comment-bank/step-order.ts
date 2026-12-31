@@ -6,7 +6,7 @@ import { DRAFT_STEPS, stepOf } from './steps.ts';
 export const HABIT_PART_STEPS: Record<string, boolean> = { habits: true, habitsMore: true, habitsBuild: true };
 
 export function _withHabitSteps(order: string[] | undefined) {
-  var out: string[] = [];
+  const out: string[] = [];
   (order || []).forEach(function (k) {
     if (k === 'habitsMore' || k === 'habitsBuild') return;
     out.push(k);
@@ -20,22 +20,22 @@ export function _withHabitSteps(order: string[] | undefined) {
    then the teacher's order (step keys) over the steps it names, the
    others keeping their places. */
 export function _sequence(order: string[], keptSteps: string[], teacherOrder: string[]) {
-  var seq = ['grade'].concat(order);
-  var all = DRAFT_STEPS.map(function (s) {
+  const seq = ['grade'].concat(order);
+  const all = DRAFT_STEPS.map(function (s) {
     return s.key;
   });
   keptSteps.forEach(function (k) {
     if (seq.indexOf(k) >= 0 || all.indexOf(k) < 0) return;
-    var at = 0;
+    let at = 0;
     seq.forEach(function (x, i) {
       if (all.indexOf(x) < all.indexOf(k)) at = i + 1;
     });
     seq.splice(at, 0, k);
   });
-  var named = (teacherOrder || []).filter(function (k, i, xs) {
+  const named = (teacherOrder || []).filter(function (k, i, xs) {
     return seq.indexOf(k) >= 0 && xs.indexOf(k) === i;
   });
-  var slots = named
+  const slots = named
     .map(function (k) {
       return seq.indexOf(k);
     })
@@ -57,28 +57,28 @@ export function _sequence(order: string[], keptSteps: string[], teacherOrder: st
 const HABIT_KEYS = ['habits', 'habitsMore', 'habitsBuild', 'strongHabits', 'attendance'];
 
 export function _withClassSteps(order: string[] | undefined, ie: boolean) {
-  var seq = (order || []).slice();
-  var at = function (keys: string[]) {
+  const seq = (order || []).slice();
+  const at = function (keys: string[]) {
     return keys.reduce(function (m, k) {
       return Math.max(m, seq.indexOf(k));
     }, -1);
   };
-  var put = function (k: string, i: number) {
+  const put = function (k: string, i: number) {
     if (seq.indexOf(k) < 0) seq.splice(Math.max(0, Math.min(i, seq.length)), 0, k);
   };
   if (!ie) {
-    var h = at(HABIT_KEYS);
+    const h = at(HABIT_KEYS);
     put('notHandedIn', h >= 0 ? h + 1 : Math.max(0, at(['nextStep', 'home', 'closer'])));
     put('lateWork', seq.indexOf('notHandedIn') + 1);
-    var home = seq.indexOf('home');
-    var go = at(['nextStep']);
-    var close = seq.indexOf('closer');
+    const home = seq.indexOf('home');
+    const go = at(['nextStep']);
+    const close = seq.indexOf('closer');
     put('support', home >= 0 ? home : go >= 0 ? go + 1 : close >= 0 ? close : seq.length);
     // The language goal line goes before the Next Step sentence, never
     // between it and the family line that follows it (#632).
     put('languageGoals', go >= 0 ? seq.indexOf('nextStep') : seq.indexOf('support'));
   } else {
-    var meet = seq.indexOf('ieMeeting');
+    const meet = seq.indexOf('ieMeeting');
     put('support', meet >= 0 ? meet : seq.indexOf('closer') >= 0 ? seq.indexOf('closer') : seq.length);
   }
   if (seq.indexOf('closer') < 0) seq.push('closer');
@@ -105,9 +105,9 @@ export function _bankSentence(bank: CbBank, id: string) {
 /* A course-set sentence by id, as a kept sentence's step reads it: its
    part and group are fixed by its kind. */
 function _setSentenceNamed(id: string) {
-  var m = String(id || '').match(/^set:.+:(s0|s1|n|h)$/);
+  const m = String(id || '').match(/^set:.+:(s0|s1|n|h)$/);
   if (!m) return undefined;
-  var k = m[1].charAt(0);
+  const k = m[1].charAt(0);
   return {
     id: id,
     part: k === 's' ? 'now' : k === 'n' ? 'go' : 'how',
@@ -118,12 +118,12 @@ function _setSentenceNamed(id: string) {
 }
 
 export function _kept(kept: Record<string, string>, bank: CbBank) {
-  var out: Record<string, CbKept> = {};
+  const out: Record<string, CbKept> = {};
   Object.keys(kept || {}).forEach(function (k) {
-    var text = String(kept[k] == null ? '' : kept[k]).trim();
+    const text = String(kept[k] == null ? '' : kept[k]).trim();
     if (!text) return;
-    var s = _isStep(k) ? null : _bankSentence(bank, k);
-    var step = s ? stepOf(s) : _isStep(k) ? k : null;
+    const s = _isStep(k) ? null : _bankSentence(bank, k);
+    const step = s ? stepOf(s) : _isStep(k) ? k : null;
     if (step) out[step] = { id: s ? s.id : 'kept:' + step, text: text, s: s || null };
   });
   return out;

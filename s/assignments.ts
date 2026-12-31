@@ -54,29 +54,29 @@
     if (typeof StudentView === 'undefined' || !StudentView || typeof StudentView.fromPage !== 'function') return null;
     let reply = gradesAreIn() ? state.reply : withoutGrades(state.reply);
     // Reflections (S4-F4): Demo Mode's samples, or what a real card's `forms` answered (app.js).
-    let forms = state.demo
+    const forms = state.demo
       ? (StudentPage as StudentPageFull).demoForms && (StudentPage as StudentPageFull).demoForms()
       : (StudentPage as StudentPageFull).formsOf && (StudentPage as StudentPageFull).formsOf(state);
     if (forms) reply = Object.assign({}, reply, forms);
     try {
       // What the class takes and what is in (s/send.js; Demo Mode's until the `work` route exists).
-      let work =
+      const work =
         typeof (StudentPage as StudentPageFull).workOf === 'function'
           ? (StudentPage as StudentPageFull).workOf(state)
           : null;
       // The teacher's Mark Up, and later reflections (s/feedback.js; Demo Mode's until the server sends `feedback`).
-      let feedback =
+      const feedback =
         typeof (StudentPage as StudentPageFull).feedbackOf === 'function'
           ? (StudentPage as StudentPageFull).feedbackOf(state)
           : null;
       // Group work (S12-F1): counts only, Demo Mode's until the server sends `group_work`.
-      let groups =
+      const groups =
         typeof (StudentPage as StudentPageFull).groupOf === 'function'
           ? (StudentPage as StudentPageFull).groupOf(state)
           : null;
-      let view = StudentView.fromPage(reply, state.page, work, feedback as SvReplyFeedback | null, groups);
+      const view = StudentView.fromPage(reply, state.page, work, feedback as SvReplyFeedback | null, groups);
       // Bulletins (s/bulletins.js): only with the build switch on and the server's answer in; else no tab.
-      let bulletins =
+      const bulletins =
         typeof (StudentPage as StudentPageFull).bulletinsOf === 'function'
           ? (StudentPage as StudentPageFull).bulletinsOf(state)
           : null;
@@ -93,8 +93,8 @@
   }
 
   function renderAssignments(state: AssignmentsUiState): string {
-    let view = viewOf(state);
-    let ui = {
+    const view = viewOf(state);
+    const ui = {
       tab: state.tab,
       segment: state.segment,
       pick: state.pick,
@@ -142,7 +142,7 @@
       course: state.page ? { name: state.page.course.name, block: state.page.course.block } : null,
       note: state.demo ? 'This is Demo Mode. Cece and her results are samples.' : '',
     };
-    let page =
+    const page =
       typeof StudentPageView !== 'undefined'
         ? StudentPageView.html(view!, ui)
         : '<p class="sp-lead sp-msg-calm sp-empty" role="status">Loading Page…</p>';
@@ -163,7 +163,7 @@
      no place for them, and the page is to be drawn again. */
   function placeThumbs(p: SvPiece): boolean {
     if (!S || S.screen !== 'assignments' || S.sendAsk || typeof document === 'undefined') return true;
-    let cards = p
+    const cards = p
       ? document.querySelectorAll(
           '#app .sp-piece:not(.sp-piece-handed)[data-piece="' + String(p.id).replace(/["\\]/g, '') + '"]',
         )
@@ -171,11 +171,11 @@
     if (!cards.length) return true;
     if (p.kind !== 'sent' || p.group || !p.send || !p.send.sent || typeof StudentPageView === 'undefined') return false;
     // html-safe: StudentPageView.thumbsHtml escapes every address and label.
-    let html = StudentPageView.thumbsHtml(p.send.sent.thumbs, 'Your page');
+    const html = StudentPageView.thumbsHtml(p.send.sent.thumbs, 'Your page');
     return Array.prototype.every.call(cards, function (card) {
-      let old = card.querySelector('.sp-send-thumbs');
+      const old = card.querySelector('.sp-send-thumbs');
       // Where page-view.js's sentBlockHtml puts them: after the title and its tags.
-      let after = card.querySelector('.sp-piece-card > .sp-piece-tags') || card.querySelector('.sp-piece-card > h2');
+      const after = card.querySelector('.sp-piece-card > .sp-piece-tags') || card.querySelector('.sp-piece-card > h2');
       if (!old && !after) return false;
       // html-safe: thumbsHtml escapes every address and label.
       if (html) (old || after).insertAdjacentHTML(old ? 'beforebegin' : 'afterend', html);
@@ -189,19 +189,19 @@
      what it is in 260 ms, and nothing else moves. Unsent, it opens out the same way. The height each card had when
      Assignments was last drawn is kept here, so the fold plays when the student comes back from sending. With
      Reduce Motion the card fades up in its new size instead. page-view.css has the transition. */
-  var drawnAs: Record<string, { h: number; handed: boolean }> = {};
+  let drawnAs: Record<string, { h: number; handed: boolean }> = {};
   function fold(root: Element) {
     // The list's cards only: a card opened over the list (View or Change Work) is not the list.
-    let cards = root.querySelectorAll('.sp-split:not(.sp-split-feedback) > .sp-deck > .sp-piece');
+    const cards = root.querySelectorAll('.sp-split:not(.sp-split-feedback) > .sp-deck > .sp-piece');
     if (!cards.length) return;
-    let still =
+    const still =
       typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var now: Record<string, { h: number; handed: boolean }> = {};
+    const now: Record<string, { h: number; handed: boolean }> = {};
     Array.prototype.forEach.call(cards, function (card: HTMLElement) {
-      let id = card.getAttribute('data-piece') || '';
-      let handed = card.classList.contains('sp-piece-handed');
-      let h = card.getBoundingClientRect().height;
-      let was = drawnAs[id];
+      const id = card.getAttribute('data-piece') || '';
+      const handed = card.classList.contains('sp-piece-handed');
+      const h = card.getBoundingClientRect().height;
+      const was = drawnAs[id];
       now[id] = { h: h, handed: handed };
       if (!was || was.handed === handed || !was.h || !h || was.h === h) return;
       if (still) return void (window.MotionSafety && window.MotionSafety.fade(card));
@@ -209,7 +209,7 @@
       card.classList.add('sp-folding');
       void card.offsetHeight;
       card.style.height = h + 'px';
-      let done = function () {
+      const done = function () {
         card.classList.remove('sp-folding');
         card.style.height = '';
       };

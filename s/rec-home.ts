@@ -12,10 +12,10 @@ import { esc } from '../shared/html.ts';
 import type { RecUpload } from './rec-flow.ts';
 export const RecHome = (function () {
   'use strict';
-  var U = window.RecUi;
+  const U = window.RecUi;
   const M = U.M;
 
-  var STATUS = {
+  const STATUS = {
     none: 'Saved · Not Handed In',
     draft: 'Saved · Not Handed In',
     sent: 'Handed In',
@@ -57,8 +57,8 @@ export const RecHome = (function () {
 
   /** The cover tile, the piece, the status and where it was last recorded.*/
   function coverHtml(R: RecScreen) {
-    var rec = R.rec;
-    var dev =
+    const rec = R.rec;
+    const dev =
       rec.lastDevice === 'computer'
         ? ['computer', 'Last Recorded on a Computer']
         : rec.lastDevice === 'phone'
@@ -84,10 +84,10 @@ export const RecHome = (function () {
   /** The length bar, parts coloured by person, when the piece has a target.*/
   function lengthCard(rec: Recording) {
     if (!rec.targetMs) return '';
-    var each = rec.targetPer === 'each';
-    var mine = each ? rec.parts.filter((p: RecPart) => p.by === rec.me) : rec.parts;
-    var used = M().total(mine);
-    var segs = mine
+    const each = rec.targetPer === 'each';
+    const mine = each ? rec.parts.filter((p: RecPart) => p.by === rec.me) : rec.parts;
+    const used = M().total(mine);
+    const segs = mine
       .map(
         (p: RecPart) =>
           '<span style="flex:' +
@@ -97,8 +97,8 @@ export const RecHome = (function () {
           '"></span>',
       )
       .join('');
-    var rest = Math.max(0, rec.targetMs - used);
-    var pct = Math.min(100, Math.trunc((used / rec.targetMs) * 100));
+    const rest = Math.max(0, rec.targetMs - used);
+    const pct = Math.min(100, Math.trunc((used / rec.targetMs) * 100));
     return (
       '<div class="sp-rec-card sp-rec-length"><div class="sp-rec-length-head"><span class="sp-rec-label">' +
       (each ? 'Your Length' : 'Length') +
@@ -115,9 +115,9 @@ export const RecHome = (function () {
   }
 
   function rowWords(R: RecScreen, p: RecPart, i: number) {
-    var rec = R.rec;
-    var c = M().colour(rec.members, p.by, rec.me);
-    var line =
+    const rec = R.rec;
+    const c = M().colour(rec.members, p.by, rec.me);
+    const line =
       (p.name ? 'Part ' + (i + 1) + ' · ' : '') +
       '<span class="sp-rec-who" style="color:' +
       c.text +
@@ -141,12 +141,12 @@ export const RecHome = (function () {
    * One part, the way it is shown while it is not being renamed.
    **/
   function partRow(R: RecScreen, p: RecPart, i: number) {
-    var rec = R.rec;
-    var name = M().label(p, i + 1);
-    var c = M().colour(rec.members, p.by, rec.me);
-    var style = p.isNew ? 'background:' + c.solid + ';color:#fff' : 'background:' + c.soft + ';color:' + c.text;
-    var play = playBtn('part:' + p.id, name, style, 0, p.state === 'uploading');
-    var lock = !isOpen(rec);
+    const rec = R.rec;
+    const name = M().label(p, i + 1);
+    const c = M().colour(rec.members, p.by, rec.me);
+    const style = p.isNew ? 'background:' + c.solid + ';color:#fff' : 'background:' + c.soft + ';color:' + c.text;
+    const play = playBtn('part:' + p.id, name, style, 0, p.state === 'uploading');
+    const lock = !isOpen(rec);
     return (
       '<li class="sp-rec-row' +
       (p.isNew ? ' is-new' : '') +
@@ -183,8 +183,8 @@ export const RecHome = (function () {
    * A part's name being changed, in its row (artboard 26).
    **/
   function renameRow(R: RecScreen, p: RecPart, i: number) {
-    var rec = R.rec;
-    var c = M().colour(rec.members, p.by, rec.me);
+    const rec = R.rec;
+    const c = M().colour(rec.members, p.by, rec.me);
     return (
       '<li class="sp-rec-row sp-rec-renaming" data-part="' +
       esc(p.id) +
@@ -213,8 +213,8 @@ export const RecHome = (function () {
   /** A part going up (artboard 9).*/
   function uploadRow(u: RecUpload) {
     if (u.squeeze && !u.failed && window.RecFileSqueeze) return window.RecFileSqueeze.rowHtml(u);
-    var pct = Math.trunc((u.progress || 0) * 100);
-    var failed = !!u.failed;
+    const pct = Math.trunc((u.progress || 0) * 100);
+    const failed = !!u.failed;
     return (
       '<li class="sp-rec-row sp-rec-uploading" data-up="' +
       esc(u.id) +
@@ -253,20 +253,20 @@ export const RecHome = (function () {
   }
 
   function partList(R: RecScreen) {
-    var rec = R.rec;
-    var rows = rec.parts.map((p, i: number) => (R.renaming === p.id ? renameRow(R, p, i) : partRow(R, p, i)));
-    var ups = (R.uploads || []).map(uploadRow);
+    const rec = R.rec;
+    const rows = rec.parts.map((p, i: number) => (R.renaming === p.id ? renameRow(R, p, i) : partRow(R, p, i)));
+    const ups = (R.uploads || []).map(uploadRow);
     return rows.length + ups.length ? '<ol class="sp-rec-list">' + rows.join('') + ups.join('') + '</ol>' : '';
   }
 
   function footHtml(R: RecScreen) {
-    var rec = R.rec;
-    var total = M().total(rec.parts);
-    var up = (R.uploads || []).filter(u => !u.failed)[0] || (R.uploads || [])[0];
-    var closed = rec.window === 'closed';
-    var late = rec.window === 'late';
-    var keepGoing = rec.targetMs && total < rec.targetMs;
-    var play = rec.parts.length
+    const rec = R.rec;
+    const total = M().total(rec.parts);
+    const up = (R.uploads || []).filter(u => !u.failed)[0] || (R.uploads || [])[0];
+    const closed = rec.window === 'closed';
+    const late = rec.window === 'late';
+    const keepGoing = rec.targetMs && total < rec.targetMs;
+    const play = rec.parts.length
       ? '<button type="button" class="sp-btn sp-btn-line sp-rec-btn" data-act="rec-play" data-key="all" data-play="all" data-name="the recording" aria-label="Play the recording">' +
         '<span class="sp-rec-play-on">' +
         U.play() +
@@ -278,7 +278,7 @@ export const RecHome = (function () {
         esc('Play All · ' + M().fmt(total)) +
         '</span></button>'
       : '';
-    var send = up
+    const send = up
       ? '<button type="button" class="sp-btn sp-btn-primary sp-rec-btn" disabled>' +
         U.icon('send') +
         esc('Uploading Part ' + up.n + '…') +
@@ -291,8 +291,8 @@ export const RecHome = (function () {
 
   /** "Was due Fri, Dec 5", in the page's late style, while the piece is late and still open (artboard 24).*/
   function lateHtml(R: RecScreen) {
-    var C = window.RecCard;
-    var day = R.rec.window === 'late' && C ? C.dueOf(R.aid) : '';
+    const C = window.RecCard;
+    const day = R.rec.window === 'late' && C ? C.dueOf(R.aid) : '';
     if (!day) return '';
     return (
       '<div class="sp-send-late-panel">' +
@@ -305,13 +305,13 @@ export const RecHome = (function () {
 
   /** The recording while it can change.*/
   function bodyHtml(R: RecScreen) {
-    var rec = R.rec;
-    var n = rec.parts.length + (R.uploads || []).length + 1;
-    var total = M().total(rec.parts);
-    var keepGoing = rec.targetMs && total < rec.targetMs && rec.parts.length;
-    var closed = rec.window === 'closed';
-    var empty = !rec.parts.length && !(R.uploads || []).length;
-    var more = closed
+    const rec = R.rec;
+    const n = rec.parts.length + (R.uploads || []).length + 1;
+    const total = M().total(rec.parts);
+    const keepGoing = rec.targetMs && total < rec.targetMs && rec.parts.length;
+    const closed = rec.window === 'closed';
+    const empty = !rec.parts.length && !(R.uploads || []).length;
+    const more = closed
       ? '<div class="sp-send-late-panel">' +
         U.icon('clock', 20, 2.2) +
         '<p class="sp-send-due">This Assignment Is Closed. Your parts are saved.</p></div>'
@@ -334,8 +334,8 @@ export const RecHome = (function () {
 
   /** The finished state: the parts as they were sent, and Withdraw while it is allowed.*/
   function sentHtml(R: RecScreen) {
-    var rec = R.rec;
-    var unsend = rec.canUnsend ? U.btn('line', 'rec-unsend', 'undo', 'Withdraw') : '';
+    const rec = R.rec;
+    const unsend = rec.canUnsend ? U.btn('line', 'rec-unsend', 'undo', 'Withdraw') : '';
     return (
       coverHtml(R) +
       lengthCard(rec) +
@@ -358,7 +358,7 @@ export const RecHome = (function () {
 
   /** The whole screen.*/
   function screenHtml(R: RecScreen) {
-    var rec = R.rec;
+    const rec = R.rec;
     if (isOpen(rec) && window.RecWide && window.RecWide.wide()) return window.RecWide.html(R);
     if (window.RecGroup && window.RecGroup.is(rec))
       return window.RecGroup.html(R, {

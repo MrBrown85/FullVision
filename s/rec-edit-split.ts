@@ -23,13 +23,13 @@ export const RecEditSplit = (function () {
   'use strict';
 
   function newKey() {
-    var c = globalThis.crypto;
+    const c = globalThis.crypto;
     if (c && typeof c.randomUUID === 'function') return c.randomUUID();
-    var b = new Uint8Array(16);
+    const b = new Uint8Array(16);
     c.getRandomValues(b);
     b[6] = (b[6] & 15) | 64;
     b[8] = (b[8] & 63) | 128;
-    var h = Array.prototype.map.call(b, (x: number) => (x + 256).toString(16).slice(1)).join('');
+    const h = Array.prototype.map.call(b, (x: number) => (x + 256).toString(16).slice(1)).join('');
     return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
   }
 
@@ -37,9 +37,9 @@ export const RecEditSplit = (function () {
    * Saves what the edit changed.
    **/
   function save(R: RecScreen, E: RecEditState): Promise<void> {
-    var D = window.RecData;
+    const D = window.RecData;
     if (E.splitKey) return D.splitPart(R.aid, E.id, E.splitAt, E.splitKey); // asked before: that split alone, again
-    var kept = D.updatePart(R.aid, E.id, { keep: E.keep });
+    const kept = D.updatePart(R.aid, E.id, { keep: E.keep });
     if (E.split == null) return kept;
     return kept.then(function () {
       E.splitKey = newKey();

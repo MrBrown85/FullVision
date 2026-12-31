@@ -33,19 +33,19 @@ export function _lastCard(units: PhoneGradeUnit[], idx: number) {
   return idx >= units.length - 1;
 }
 export function _swiperUnits(cid: string, a: Assessment | null) {
-  var all = _allUnits(cid, a);
+  const all = _allUnits(cid, a);
   if (!Grading._onlyIds || !a || a.id !== Grading._onlyAid) return all;
   // Where a unit (a group shows once) falls in the list: its first member's place.
-  var at = function (u: PhoneGradeUnit) {
-    var ids: readonly string[] = u.view ? u.view.members : [u.st.id];
-    var best = -1;
+  const at = function (u: PhoneGradeUnit) {
+    const ids: readonly string[] = u.view ? u.view.members : [u.st.id];
+    let best = -1;
     ids.forEach(function (m: string) {
-      var i = (Grading._onlyIds as string[]).indexOf(m);
+      const i = (Grading._onlyIds as string[]).indexOf(m);
       if (i !== -1 && (best === -1 || i < best)) best = i;
     });
     return best;
   };
-  var kept = all.filter(function (u: PhoneGradeUnit) {
+  const kept = all.filter(function (u: PhoneGradeUnit) {
     return at(u) !== -1;
   });
   if (Grading._onlyOrdered)
@@ -55,28 +55,28 @@ export function _swiperUnits(cid: string, a: Assessment | null) {
   return kept;
 }
 function _allUnits(cid: string, a: Assessment | null): PhoneGradeUnit[] {
-  var classId = toClassId(cid);
-  var students = readStudents(classId, 'lastName');
-  var units = a && readGradeUnits(classId, a.id);
+  const classId = toClassId(cid);
+  const students = readStudents(classId, 'lastName');
+  const units = a && readGradeUnits(classId, a.id);
   if (!a || !units)
     return students.map(function (st) {
       return { st: st, label: st.name };
     });
-  var byId = new Map(students.map(st => [st.id, st]));
+  const byId = new Map(students.map(st => [st.id, st]));
   return units.flatMap(function (u): PhoneGradeUnit[] {
     // A group's card is the mark of its first member who isn't Missing or Excused.
-    var isOut = (id: StudentId) => readMark(cellOf(cid, id, a.id)).locked;
-    var source = u.group ? u.members.find(id => !isOut(id)) || u.members[0] : u.studentId;
-    var st = byId.get(source || u.studentId);
+    const isOut = (id: StudentId) => readMark(cellOf(cid, id, a.id)).locked;
+    const source = u.group ? u.members.find(id => !isOut(id)) || u.members[0] : u.studentId;
+    const st = byId.get(source || u.studentId);
     if (!st) return [];
-    var group = readGroupOf(classId, st.id, a.id);
+    const group = readGroupOf(classId, st.id, a.id);
     if (!u.group || !group) return [{ st: st, label: st.name, separateFrom: group }];
     return [{ st: st, label: u.group, view: { members: group.members, linked: u.members } }];
   });
 }
 // Which card a student is graded on: their own, or their group's.
 export function studentCardIndex(cid: string, aid: string, sid: string) {
-  var a = pieceAt(cid, aid);
+  const a = pieceAt(cid, aid);
   if (!a) return -1;
   return _swiperUnits(cid, a).findIndex(function (u: PhoneGradeUnit) {
     return u.view ? u.view.linked.some(id => id === sid) : u.st.id === sid;

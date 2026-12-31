@@ -20,7 +20,7 @@
   'use strict';
 
   function clean(lists: string[][]): string[][] {
-    var seen: Record<string, boolean> = {};
+    const seen: Record<string, boolean> = {};
     return (Array.isArray(lists) ? lists : []).map(function (g) {
       return (Array.isArray(g) ? g : []).filter(function (sid) {
         if (typeof sid !== 'string' || !sid || seen[sid]) return false;
@@ -31,7 +31,7 @@
   }
 
   function indexIn(lists: string[][], sid: string) {
-    for (var i = 0; i < lists.length; i++) if (lists[i].indexOf(sid) >= 0) return i;
+    for (let i = 0; i < lists.length; i++) if (lists[i].indexOf(sid) >= 0) return i;
     return -1;
   }
 
@@ -39,7 +39,7 @@
    * The others in `sid`'s group of two or more, sorted, as one key.
    **/
   function mates(lists: string[][], sid: string) {
-    var i = indexIn(lists, sid);
+    const i = indexIn(lists, sid);
     if (i < 0 || lists[i].length < 2) return '';
     return lists[i]
       .filter(function (x) {
@@ -54,15 +54,15 @@
    **/
   function keepGraded(before: string[][], after: string[][], sid: string) {
     after.forEach(function (g) {
-      var at = g.indexOf(sid);
+      const at = g.indexOf(sid);
       if (at >= 0) g.splice(at, 1);
     });
-    var was = indexIn(before, sid);
-    var others = was >= 0 ? before[was].filter(x => x !== sid) : [];
-    var best = -1;
-    var most = 0;
+    const was = indexIn(before, sid);
+    const others = was >= 0 ? before[was].filter(x => x !== sid) : [];
+    let best = -1;
+    let most = 0;
     after.forEach(function (g, i) {
-      var n = g.filter(x => others.indexOf(x) >= 0).length;
+      const n = g.filter(x => others.indexOf(x) >= 0).length;
       if (n > most) {
         most = n;
         best = i;
@@ -73,10 +73,10 @@
   }
 
   function plan(before: string[][], asked: string[][], isGraded: (sid: string) => boolean) {
-    var was = clean(before);
-    var after = clean(asked);
-    var stayed: { id: string }[] = [];
-    var everyone: string[] = [];
+    const was = clean(before);
+    const after = clean(asked);
+    const stayed: { id: string }[] = [];
+    const everyone: string[] = [];
     was.concat(after).forEach(function (g) {
       g.forEach(function (sid) {
         if (everyone.indexOf(sid) < 0) everyone.push(sid);
@@ -87,29 +87,29 @@
       keepGraded(was, after, sid);
       stayed.push({ id: sid });
     });
-    var groups = after.filter(function (g) {
+    const groups = after.filter(function (g) {
       return g.length >= 2;
     });
-    var moved = everyone
+    const moved = everyone
       .filter(function (sid) {
         return mates(was, sid) !== mates(groups, sid);
       })
       .map(function (sid) {
-        var from = indexIn(was, sid);
-        var to = indexIn(groups, sid);
+        const from = indexIn(was, sid);
+        const to = indexIn(groups, sid);
         return { id: sid, from: from >= 0 && was[from].length >= 2 ? from : null, to: to >= 0 ? to : null };
       });
     return { groups: groups, moved: moved, stayed: stayed };
   }
 
   function joinedParts(before: string[][], groups: string[][], hasStarted: (sid: string) => boolean) {
-    var was = clean(before);
-    var out: { group: number; order: string[] }[] = [];
+    const was = clean(before);
+    const out: { group: number; order: string[] }[] = [];
     clean(groups).forEach(function (g, i) {
-      var order = g.filter(hasStarted);
+      const order = g.filter(hasStarted);
       if (order.length < 2) return;
-      var apart = order.some(function (sid) {
-        var at = indexIn(was, sid);
+      const apart = order.some(function (sid) {
+        const at = indexIn(was, sid);
         return at < 0 || indexIn(was, order[0]) !== at;
       });
       if (apart) out.push({ group: i, order: order });

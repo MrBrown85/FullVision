@@ -16,7 +16,7 @@ type Named = import('../types/strict/L0-02').L002NamedStudent;
  * with numeric components only, and var(--token) custom-property refs.
  * Anything with ;, {, }, /*, newlines, url(, javascript:, etc. falls back
  * to var(--text-3). */
-var _CSS_COLOR_RE =
+const _CSS_COLOR_RE =
   /^(?:#[0-9a-fA-F]{3,8}|rgb\(\s*\d{1,3}(?:\s*,\s*\d{1,3}){2}\s*\)|rgba\(\s*\d{1,3}(?:\s*,\s*\d{1,3}){2}\s*,\s*(?:0|1|0?\.\d+)\s*\)|hsl\(\s*\d{1,3}(?:\s*,\s*\d{1,3}%?){2}\s*\)|hsla\(\s*\d{1,3}(?:\s*,\s*\d{1,3}%?){2}\s*,\s*(?:0|1|0?\.\d+)\s*\)|var\(--[a-zA-Z0-9_-]+\))$/;
 
 export function cssColor(c: unknown) {
@@ -67,10 +67,10 @@ export function displayNameWithLast(st: Named) {
    in the last name keeps it once ("Bobby Smith"). */
 export function printedStudentName(st: Named | null | undefined, style?: string) {
   st = st || {};
-  var first = String((style === 'first' ? st.firstName || st.preferred : st.preferred || st.firstName) || '').trim();
-  var last = String(st.lastName || '').trim();
+  const first = String((style === 'first' ? st.firstName || st.preferred : st.preferred || st.firstName) || '').trim();
+  const last = String(st.lastName || '').trim();
   if (!last) return first || displayName(st);
-  var lower = first.toLowerCase();
+  const lower = first.toLowerCase();
   if (lower === last.toLowerCase() || lower.slice(-(last.length + 1)) === ' ' + last.toLowerCase()) return first;
   return (first + ' ' + last).trim();
 }

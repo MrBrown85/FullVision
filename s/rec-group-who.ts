@@ -11,17 +11,17 @@ import { esc } from '../shared/html.ts';
 
 export const RecGroupWho = (function () {
   'use strict';
-  var U = window.RecUi;
-  var G = window.RecGroupModel;
+  const U = window.RecUi;
+  const G = window.RecGroupModel;
   const M = U.M;
 
   /**
    * One person: their circle, their name, a real checkbox over the round box.
    **/
   function personRow(rec: Recording, p: RecPart, id: string) {
-    var on = G.speakersOf(p).indexOf(id) >= 0;
-    var recorder = id === p.by;
-    var name = G.fullName(rec, id);
+    const on = G.speakersOf(p).indexOf(id) >= 0;
+    const recorder = id === p.by;
+    const name = G.fullName(rec, id);
     return (
       '<li class="sp-rec-who-li"><label class="sp-rec-who-row">' +
       window.RecGroup.face(rec, id).replace('class="sp-rec-face"', 'class="sp-rec-face sp-rec-face-lg"') +
@@ -47,10 +47,10 @@ export const RecGroupWho = (function () {
    * The sheet for part p, which is number i + 1.
    **/
   function html(R: RecScreen, p: RecPart, i: number) {
-    var rec = R.rec;
-    var name = M().label(p, i + 1);
-    var order = R.whoOrder && R.whoOrder.length ? R.whoOrder : G.whoOrder(rec, p);
-    var who = p.by === rec.me ? 'You recorded' : G.firstName(rec, p.by) + ' recorded';
+    const rec = R.rec;
+    const name = M().label(p, i + 1);
+    const order = R.whoOrder && R.whoOrder.length ? R.whoOrder : G.whoOrder(rec, p);
+    const who = p.by === rec.me ? 'You recorded' : G.firstName(rec, p.by) + ' recorded';
     return (
       '<div class="sp-rec-sheet-wrap"><div class="sp-rec-backdrop" data-act="rec-group-who-done"></div>' +
       '<div class="sp-rec-sheet sp-rec-who" role="dialog" aria-modal="true" aria-labelledby="sp-rec-who-title">' +
@@ -75,7 +75,7 @@ export const RecGroupWho = (function () {
 
   /** Opens the sheet from the part's own sheet.*/
   function open(R: RecScreen) {
-    var p = R.rec.parts.filter(x => x.id === R.sheet)[0];
+    const p = R.rec.parts.filter(x => x.id === R.sheet)[0];
     if (!p) return;
     R.sheetAsk = 'who';
     R.whoOrder = G.whoOrder(R.rec, p);
@@ -86,14 +86,14 @@ export const RecGroupWho = (function () {
    * A box ticked or cleared: saved at once, in order, and kept on the screen as it is.
    **/
   function speaks(R: RecScreen, el: Element) {
-    var sheet = el.closest('.sp-rec-who');
-    var p = R.rec.parts.filter(x => x.id === R.sheet)[0];
+    const sheet = el.closest('.sp-rec-who');
+    const p = R.rec.parts.filter(x => x.id === R.sheet)[0];
     if (!sheet || !p) return;
-    var ids: string[] = [];
+    const ids: string[] = [];
     sheet.querySelectorAll<HTMLInputElement>('.sp-rec-who-in').forEach(function (b) {
       if (b.checked) ids.push(b.getAttribute('data-who')!);
     });
-    var before = p.speakers;
+    const before = p.speakers;
     p.speakers = ids;
     R.msg = '';
     R.whoSave = (R.whoSave || Promise.resolve())
@@ -107,7 +107,7 @@ export const RecGroupWho = (function () {
 
   /** Done: closes the sheet, then reads the recording again once every save is in.*/
   function done(R: RecScreen) {
-    var wait = R.whoSave || Promise.resolve();
+    const wait = R.whoSave || Promise.resolve();
     R.whoOrder = null;
     window.RecActions.closeSheet(R);
     wait.then(() => window.RecStudent.reload(R));

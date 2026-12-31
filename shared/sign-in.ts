@@ -37,11 +37,11 @@ export function _demoToken() {
  * asks first when there is data to lose and returns false if the teacher
  * says no. The caller decides where to go next. */
 export function startDemoMode(opts?: { confirm?: boolean }) {
-  var keys = Object.keys(localStorage).filter(function (k) {
+  const keys = Object.keys(localStorage).filter(function (k) {
     return k.indexOf('gb-') === 0;
   });
   if (opts && opts.confirm) {
-    var hasExistingState = keys.some(function (k) {
+    const hasExistingState = keys.some(function (k) {
       // The app before December 29 2026 saved an empty class list as it loaded: nothing to lose.
       if (k === 'gb-courses' && localStorage.getItem(k) === '{}') return false;
       return k !== 'gb-demo-mode' && k !== 'gb-demo-mode-token';
@@ -65,7 +65,7 @@ export function startDemoMode(opts?: { confirm?: boolean }) {
 }
 
 export function formatDeletionDeadline(deletedAt: string | null) {
-  var ts = Date.parse(deletedAt || '');
+  const ts = Date.parse(deletedAt || '');
   if (!isFinite(ts)) return '30 days from now';
   return new Intl.DateTimeFormat('en-CA', {
     year: 'numeric',
@@ -76,7 +76,7 @@ export function formatDeletionDeadline(deletedAt: string | null) {
 
 export function showRestoreAccountPrompt(deletionDate: string) {
   return new Promise(function (resolve) {
-    var overlay = document.createElement('div');
+    const overlay = document.createElement('div');
     overlay.className = 'confirm-overlay';
     overlay.setAttribute('role', 'dialog');
     overlay.setAttribute('aria-modal', 'true');
@@ -111,13 +111,13 @@ export function showRestoreAccountPrompt(deletionDate: string) {
  * name across once after a Google sign-in. Returns the user, updated when the
  * copy worked; a failed copy only means the name shows as the email for now. */
 export async function ensureDisplayName(user: SignInUser | null) {
-  var meta = (user && user.user_metadata) || {};
+  const meta = (user && user.user_metadata) || {};
   if (meta.display_name) return user;
-  var name = meta.full_name || meta.name;
-  var sb = getSupabase() as unknown as SignInClient;
+  const name = meta.full_name || meta.name;
+  const sb = getSupabase() as unknown as SignInClient;
   if (!name || !sb) return user;
   try {
-    var res = await sb.auth.updateUser({ data: { display_name: name } });
+    const res = await sb.auth.updateUser({ data: { display_name: name } });
     return (res && !res.error && res.data && res.data.user) || user;
   } catch (e) {
     return user;
@@ -128,11 +128,11 @@ export async function ensureDisplayName(user: SignInUser | null) {
  * The sign-in screens show this rather than the database's own message, and
  * never stay silent: before Nov 8, a teacher record left by a deleted sign-in
  * account kept its email and left the teacher on Sign In with no word. */
-export var ACCOUNT_OPEN_FAILED =
+export const ACCOUNT_OPEN_FAILED =
   "You're signed in, but FullVision couldn't open your account. Try again in a minute. If it keeps happening, email colin.brown04@gmail.com.";
 
 export function accountOpenError(cause: unknown) {
-  var err = new Error(ACCOUNT_OPEN_FAILED) as Error & { code?: string; cause?: unknown };
+  const err = new Error(ACCOUNT_OPEN_FAILED) as Error & { code?: string; cause?: unknown };
   err.code = 'account_open_failed';
   err.cause = cause;
   return err;
@@ -149,19 +149,19 @@ export async function promptRestoreAccount(
   ask: (deletionDate: string) => Promise<unknown> = showRestoreAccountPrompt,
 ) {
   if (getPortal(user as SignInUser | null) !== 'teacher') return true;
-  var sb = getSupabase() as unknown as SignInClient;
+  const sb = getSupabase() as unknown as SignInClient;
   if (!sb) return true;
 
-  var bootRes = await sb.rpc('bootstrap_teacher', {
+  const bootRes = await sb.rpc('bootstrap_teacher', {
     p_email: (user && user.email) || '',
     p_display_name: (user && user.user_metadata && user.user_metadata.display_name) || null,
   });
   if (bootRes.error) throw accountOpenError(bootRes.error);
 
-  var teacher = bootRes.data || {};
+  const teacher = bootRes.data || {};
   if (!teacher.deleted_at) return true;
 
-  var shouldRestore = await ask(formatDeletionDeadline(teacher.deleted_at));
+  const shouldRestore = await ask(formatDeletionDeadline(teacher.deleted_at));
   if (!shouldRestore) {
     try {
       await sb.auth.signOut();
@@ -172,7 +172,7 @@ export async function promptRestoreAccount(
     return false;
   }
 
-  var restoreRes = await sb.rpc('restore_teacher', {});
+  const restoreRes = await sb.rpc('restore_teacher', {});
   if (restoreRes.error) throw restoreRes.error;
   showSuccess('Account restored. Redirecting…');
   return true;
@@ -188,7 +188,7 @@ export async function promptRestoreAccount(
  * screen offers Sign In instead of waiting for a link that won't come. */
 export function signUpOutcome(data: { session?: unknown; user?: { identities?: unknown[] } | null } | null) {
   if (data && data.session) return 'signed-in';
-  var user = data && data.user;
+  const user = data && data.user;
   if (user && Array.isArray(user.identities) && user.identities.length === 0) return 'exists';
   return 'confirm';
 }
@@ -202,7 +202,7 @@ export function isEmailNotConfirmed(err: { code?: string; message?: string } | n
  * (Supabase allows one email a minute), and goes on into the app if the
  * link is opened in another tab of this browser, which shares the session.
  * Returns a function that stops watching. */
-export var RESEND_WAIT_SECONDS = 60;
+export const RESEND_WAIT_SECONDS = 60;
 
 export function startCheckInbox(opts: {
   emailEl: HTMLElement;
@@ -215,9 +215,9 @@ export function startCheckInbox(opts: {
   justSent?: boolean;
 }) {
   opts.emailEl.textContent = opts.email;
-  var btn = opts.resendBtn;
-  var label = btn.textContent;
-  var timer: number | null = null;
+  const btn = opts.resendBtn;
+  const label = btn.textContent;
+  let timer: number | null = null;
 
   function cooldown(seconds: number) {
     clearInterval(timer as number);
@@ -244,7 +244,7 @@ export function startCheckInbox(opts: {
       opts.showSuccess('Sent. Check your inbox again, including the spam folder.');
       cooldown(RESEND_WAIT_SECONDS);
     } catch (err) {
-      var wait = /(\d+)\s*seconds?/.exec(((err && (err as Error).message) || '') as string);
+      const wait = /(\d+)\s*seconds?/.exec(((err && (err as Error).message) || '') as string);
       if (wait) {
         opts.showError('Wait a moment before sending another email.');
         cooldown(Number(wait[1]) || RESEND_WAIT_SECONDS);
@@ -257,8 +257,8 @@ export function startCheckInbox(opts: {
   };
   if (opts.justSent) cooldown(RESEND_WAIT_SECONDS);
 
-  var sub: { unsubscribe(): void } | null = null;
-  var sb = getSupabase() as unknown as SignInClient;
+  let sub: { unsubscribe(): void } | null = null;
+  const sb = getSupabase() as unknown as SignInClient;
   if (sb) {
     sub = sb.auth.onAuthStateChange(function (event, session) {
       if (event === 'SIGNED_IN' && session) opts.onSignedIn(session.user);

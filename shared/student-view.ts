@@ -31,7 +31,7 @@ export const StudentView = (function () {
   }
   // A time as the server writes it, in milliseconds, or null (as s/student-data.js reads it).
   function when(v: unknown) {
-    var t = v ? Date.parse(String(v).replace(/(\.\d{3})\d+/, '$1')) : NaN;
+    const t = v ? Date.parse(String(v).replace(/(\.\d{3})\d+/, '$1')) : NaN;
     return isFinite(t) ? t : null;
   }
   // One value as text with its keys in order, so two copies compare equal whatever order their keys came in.
@@ -54,18 +54,18 @@ export const StudentView = (function () {
 
   /* ── What the page draws, from a reply ──────────────────── */
 
-  var STATUSES = { NS: 'NS', EXC: 'EXC', LATE: 'LATE' } as Record<string, string>;
+  const STATUSES = { NS: 'NS', EXC: 'EXC', LATE: 'LATE' } as Record<string, string>;
 
   // A level's name alone, "Developing": constants.js's scoreLevelText with no + or −.
   function levelName(level: unknown) {
-    var l = Number(level);
+    const l = Number(level);
     return [1, 2, 3, 4].indexOf(l) >= 0 && typeof scoreLevelText === 'function' ? scoreLevelText(l, 0) : '';
   }
 
   // A level as one row's name for it, "Proficient +": constants.js's scoreLevelText.
   function levelRow(id: unknown, name: unknown, part: SvGradePart | null | undefined): SvRow {
-    var value = part ? num(part.value) : null;
-    var mod = part ? num(part.modifier) || 0 : 0;
+    const value = part ? num(part.value) : null;
+    const mod = part ? num(part.modifier) || 0 : 0;
     return {
       id: str(id),
       name: str(name),
@@ -89,16 +89,16 @@ export const StudentView = (function () {
      stored one, for its colour. "4 Competent · Proficient": the score, then
      what it counts as. The goal is the column that counts as Proficient. */
   function sixRow(rubric: SvReplyRubric, row: SvRowBuilt, c: SvReplyCriterion, part: SvGradePart | null): SvRow {
-    var given = row.level ? RubricScale.fromStored(rubric, row.level, part ? num(part.modifier) || 0 : 0) : 0;
-    var at = function (k: number) {
+    const given = row.level ? RubricScale.fromStored(rubric, row.level, part ? num(part.modifier) || 0 : 0) : 0;
+    const at = function (k: number) {
       return row.checks.filter(function (x) {
         return x.level === k;
       });
     };
-    var ks = RubricScale.columns(rubric).map(function (col: { k: number }) {
+    const ks = RubricScale.columns(rubric).map(function (col: { k: number }) {
       return col.k;
     });
-    var top = ks[ks.length - 1];
+    const top = ks[ks.length - 1];
     row.descriptors = [1, 2, 3, 4, 5, 6].map(function (k) {
       return str(c['level_' + k + '_descriptor']);
     });
@@ -119,7 +119,7 @@ export const StudentView = (function () {
             }),
           }
         : null;
-    var goal = ks.filter(function (k: number) {
+    const goal = ks.filter(function (k: number) {
       return (RubricScale.toStored(rubric, k) as RsStored).level === 3;
     })[0];
     row.goal = goal ? row.descriptors[goal - 1] : '';
@@ -137,9 +137,9 @@ export const StudentView = (function () {
 
   function rubricView(rubric: SvReplyRubric, grade: SvGrade | null, tags: Record<string, SvReplyTag>): SvRubric {
     tags = tags || {};
-    var six = !!window.RubricScale && RubricScale.has(rubric);
-    var criteria = ((grade && grade.criteria) || {}) as Record<string, SvGradePart>;
-    var ticked = {} as Record<string, boolean>;
+    const six = !!window.RubricScale && RubricScale.has(rubric);
+    const criteria = ((grade && grade.criteria) || {}) as Record<string, SvGradePart>;
+    const ticked = {} as Record<string, boolean>;
     ((grade && grade.checks) || []).forEach(function (id) {
       ticked[id] = true;
     });
@@ -148,8 +148,8 @@ export const StudentView = (function () {
       name: str(rubric.name),
       style: str(rubric.style) || 'standard',
       rows: (rubric.criteria || []).map(function (c) {
-        var part = criteria[c.id] || null;
-        var row = levelRow(c.id, c.name, part) as SvRowBuilt;
+        const part = criteria[c.id] || null;
+        const row = levelRow(c.id, c.name, part) as SvRowBuilt;
         row.beyond = str(part && part.beyond);
         // The competencies this row counts toward, by name ("Counts toward Perspective").
         row.toward = list(c.tag_ids)
@@ -167,8 +167,8 @@ export const StudentView = (function () {
           return { id: k.id, level: num(k.level), label: str(k.label), ticked: !!ticked[k.id] };
         });
         if (six) return sixRow(rubric, row, c, part);
-        var given = (row.level as number) >= 1 && (row.level as number) <= 4 ? row.level : 0;
-        var at = function (l: number) {
+        const given = (row.level as number) >= 1 && (row.level as number) <= 4 ? row.level : 0;
+        const at = function (l: number) {
           return row.checks.filter(function (k) {
             return k.level === l;
           });
@@ -210,14 +210,14 @@ export const StudentView = (function () {
     rubric: SvReplyRubric | null | undefined,
     resultOf: SvResultOf | null | undefined,
   ) {
-    var previous = row.previous;
+    const previous = row.previous;
     piece.updatedAt = str(row.updated_at);
     if (!previous || typeof previous !== 'object') return;
-    var rows = piece.rubric ? piece.rubric.rows : piece.competencies;
+    const rows = piece.rubric ? piece.rubric.rows : piece.competencies;
     // Worded as today's rows are, so a rubric's own column is named on both sides ("4 Competent · Proficient").
-    var before = gradeRows(row, previous, tags, rubric);
+    const before = gradeRows(row, previous, tags, rubric);
     rows.forEach(function (r) {
-      var was = before.find(b => b.id === r.id);
+      const was = before.find(b => b.id === r.id);
       if (was && was.text && was.text !== r.text) Object.assign(r, { was: was.text, wasLevel: was.level });
     });
     // A result with no rows under it (points, Complete, one level for all of it) says what it was itself.
@@ -250,7 +250,7 @@ export const StudentView = (function () {
     tags: Record<string, SvReplyTag>,
     rubric: SvReplyRubric | null | undefined,
   ): SvPiece['gradedOn'] {
-    var ids = list(row.tag_ids).slice();
+    const ids = list(row.tag_ids).slice();
     if (rubric) {
       list(rubric.criteria).forEach(function (c) {
         Array.prototype.push.apply(ids, list(c && c.tag_ids));
@@ -267,11 +267,11 @@ export const StudentView = (function () {
   }
 
   // A handout file's kinds (2026111706): a web page, a text file, an EPUB.
-  var FILE_KINDS = { html: true, txt: true, epub: true } as Record<string, boolean>;
+  const FILE_KINDS = { html: true, txt: true, epub: true } as Record<string, boolean>;
   // A link a student may open: http:// or https:// only, as text.
-  var WEB = /^https?:\/\/[^\s"'<>]+$/i;
+  const WEB = /^https?:\/\/[^\s"'<>]+$/i;
   function hostOf(url: string) {
-    var m = /^https?:\/\/([^/?#:]+)/i.exec(url);
+    const m = /^https?:\/\/([^/?#:]+)/i.exec(url);
     return m ? m[1].toLowerCase().replace(/^www\./, '') : '';
   }
 
@@ -282,7 +282,7 @@ export const StudentView = (function () {
      pages (a handout's), url and host (a link's), type (a file's: 'html' |
      'txt' | 'epub') } ]. */
   function resourcesOf(v: unknown): SvResource[] {
-    var seen = {} as Record<string, boolean>;
+    const seen = {} as Record<string, boolean>;
     return list(v as SvReplyResource[])
       .filter(function (r) {
         if (!r || typeof r !== 'object' || !text(r.id) || seen[r.id as string]) return false;
@@ -290,17 +290,17 @@ export const StudentView = (function () {
         return true;
       })
       .map(function (r) {
-        var title = text(r.title).trim();
+        const title = text(r.title).trim();
         if (r.kind === 'pdf') {
-          var n = typeof r.page_count === 'number' && isFinite(r.page_count) ? Math.floor(r.page_count) : 0;
+          const n = typeof r.page_count === 'number' && isFinite(r.page_count) ? Math.floor(r.page_count) : 0;
           return n >= 1 && n <= 20 ? { id: r.id, kind: 'handout', title: title || 'Handout', pages: n } : null;
         }
         if (FILE_KINDS[r.kind as string] === true)
           return { id: r.id, kind: 'file', type: r.kind, title: title || 'Handout' };
         if (r.kind === 'link') {
-          var url = text(r.url).trim();
+          const url = text(r.url).trim();
           if (!WEB.test(url) || url.length > 2000) return null;
-          var host = hostOf(url);
+          const host = hostOf(url);
           return host ? { id: r.id, kind: 'link', title: title || host, url: url, host: host } : null;
         }
         return null;
@@ -314,8 +314,8 @@ export const StudentView = (function () {
      type is read as none): its unit, its category and what that counts
      toward the grade, the teacher's Description, its Core Competencies. */
   function aboutOf(row: SvReplyAssessment) {
-    var percent = row.category_percent;
-    var name = text(row.category_name);
+    const percent = row.category_percent;
+    const name = text(row.category_name);
     return {
       unit: text(row.module_name),
       category: name
@@ -373,13 +373,13 @@ export const StudentView = (function () {
      none and has none in. Read as the contract types it; anything else reads as none. kinds is `takes`
      (2026120205; null without it, s/send-ways.js); thumbs is the student's own pages to show, as addresses on
      this device (Demo Mode's, or fetched through `file-links` by s/send.js). */
-  var TAKES = { photos: 'photos', photos_files: 'photos_files' } as Record<string, string>;
+  const TAKES = { photos: 'photos', photos_files: 'photos_files' } as Record<string, string>;
   function sendOf(entry: SvReplyWorkEntry | null | undefined): SvSend | null {
     if (!entry || typeof entry !== 'object') return null;
-    var sent = entry.sent && typeof entry.sent === 'object' ? entry.sent : null;
-    var takes = TAKES[entry.students_send as string] || '';
+    const sent = entry.sent && typeof entry.sent === 'object' ? entry.sent : null;
+    const takes = TAKES[entry.students_send as string] || '';
     if (!takes && !sent) return null;
-    var whole = function (v: unknown) {
+    const whole = function (v: unknown) {
       return typeof v === 'number' && isFinite(v) && v >= 0 ? Math.floor(v) : 0;
     };
     return {
@@ -421,11 +421,11 @@ export const StudentView = (function () {
      the wrong shape reads as none. */
   function marksOf(m: { pages?: unknown; notes?: unknown } | null | undefined) {
     if (!m || typeof m !== 'object') return null;
-    var whole = function (v: unknown) {
+    const whole = function (v: unknown) {
       return typeof v === 'number' && isFinite(v) && v >= 0 ? Math.floor(v) : -1;
     };
-    var pages = whole(m.pages);
-    var notes = whole(m.notes);
+    const pages = whole(m.pages);
+    const notes = whole(m.notes);
     return pages >= 1 && notes >= 0 ? { pages: pages, notes: notes } : null;
   }
 
@@ -442,22 +442,22 @@ export const StudentView = (function () {
     work: SvReplyWork | null | undefined,
     feedback: SvReplyFeedback | null | undefined,
   ): Record<string, number> {
-    var out = {} as Record<string, number>;
-    var whole = function (v: unknown) {
+    const out = {} as Record<string, number>;
+    const whole = function (v: unknown) {
       return typeof v === 'number' && isFinite(v) && v >= 0 ? Math.min(Math.floor(v), 200) : 0;
     };
-    var more = function (id: unknown, n: number) {
+    const more = function (id: unknown, n: number) {
       if (typeof id === 'string' && n > (out[id] || 0)) out[id] = n;
     };
     if (work && typeof work === 'object' && work.ok !== false) {
       list(work.assessments).forEach(function (entry) {
-        var sent = entry && entry.sent && typeof entry.sent === 'object' ? entry.sent : null;
+        const sent = entry && entry.sent && typeof entry.sent === 'object' ? entry.sent : null;
         if (sent && sent.on_paper !== true) more(entry.id, whole(sent.pages) + ((sent.writing as number) > 0 ? 1 : 0));
       });
     }
     if (feedback && typeof feedback === 'object' && feedback.ok === true) {
       list(feedback.assessments).forEach(function (entry) {
-        var m = entry && entry.marks && typeof entry.marks === 'object' ? entry.marks : null;
+        const m = entry && entry.marks && typeof entry.marks === 'object' ? entry.marks : null;
         if (m) more(entry.id, Math.max(whole(m.work_pages), whole(m.pages)));
       });
     }
@@ -466,11 +466,11 @@ export const StudentView = (function () {
 
   // The `feedback` reply's pieces by id (Mark Up only, for now), or none for a reply that is not one.
   function marksBy(feedback: SvReplyFeedback | null | undefined) {
-    var out = {} as Record<string, { pages: number; notes: number }>;
+    const out = {} as Record<string, { pages: number; notes: number }>;
     if (!feedback || typeof feedback !== 'object' || feedback.ok !== true) return out;
     list(feedback.assessments).forEach(function (entry) {
       if (!entry || typeof entry.id !== 'string') return;
-      var m = marksOf(entry.marks);
+      const m = marksOf(entry.marks);
       if (m) out[entry.id] = m;
     });
     return out;
@@ -480,7 +480,7 @@ export const StudentView = (function () {
      (S10-F1; the contract's `reflection`), or null. Only the student's own
      words and the teacher's answer once sent: the server sends nothing
      else, and anything of the wrong type reads as none. */
-  var SENSE = { yes: 'yes', not_sure: 'not_sure' } as Record<string, string>;
+  const SENSE = { yes: 'yes', not_sure: 'not_sure' } as Record<string, string>;
   function reflectionOf(r: SvReplyReflection | null | undefined): SvReflection | null {
     if (!r || typeof r !== 'object' || !SENSE[r.makes_sense as string] || !text(r.sent_at)) return null;
     return {
@@ -499,11 +499,11 @@ export const StudentView = (function () {
   }
 
   function reflectionsBy(feedback: SvReplyFeedback | null | undefined) {
-    var out = {} as Record<string, SvReflection>;
+    const out = {} as Record<string, SvReflection>;
     if (!feedback || typeof feedback !== 'object' || feedback.ok !== true) return out;
     list(feedback.assessments).forEach(function (entry) {
       if (!entry || typeof entry.id !== 'string') return;
-      var r = reflectionOf(entry.reflection);
+      const r = reflectionOf(entry.reflection);
       if (r) out[entry.id] = r;
     });
     return out;
@@ -518,16 +518,16 @@ export const StudentView = (function () {
      of the wrong shape reads as none. first_thumbs and thumbs are the
      pages to show (Demo Mode's own, as `work`'s thumbs are), checked to be
      a picture this page made or ships. */
-  var REVISION_STATES = { open: 'open', sent: 'sent', returned: 'returned' } as Record<string, string>;
-  var REVISION_PAGE = /^(blob:|data:image\/jpeg|\/assets\/sample-work\/|\.\.\/assets\/sample-work\/)[^"'<>\s]*$/;
+  const REVISION_STATES = { open: 'open', sent: 'sent', returned: 'returned' } as Record<string, string>;
+  const REVISION_PAGE = /^(blob:|data:image\/jpeg|\/assets\/sample-work\/|\.\.\/assets\/sample-work\/)[^"'<>\s]*$/;
   function revisionOf(r: SvReplyRevision | null | undefined): SvRevisionIn | null {
     if (!r || typeof r !== 'object' || !REVISION_STATES[r.state as string]) return null; // no words from the teacher is fine
-    var pages = function (v: unknown) {
+    const pages = function (v: unknown) {
       return list(v).filter(function (u): u is string {
         return typeof u === 'string' && REVISION_PAGE.test(u);
       });
     };
-    var by = text(r.revise_by).slice(0, 10);
+    const by = text(r.revise_by).slice(0, 10);
     return {
       state: REVISION_STATES[r.state as string],
       whatToFix: text(r.what_to_fix),
@@ -547,11 +547,11 @@ export const StudentView = (function () {
   }
 
   function revisionsBy(feedback: SvReplyFeedback | null | undefined) {
-    var out = {} as Record<string, SvRevisionIn>;
+    const out = {} as Record<string, SvRevisionIn>;
     if (!feedback || typeof feedback !== 'object' || feedback.ok !== true) return out;
     list(feedback.assessments).forEach(function (entry) {
       if (!entry || typeof entry.id !== 'string') return;
-      var r = revisionOf(entry.revision);
+      const r = revisionOf(entry.revision);
       if (r) out[entry.id] = r;
     });
     return out;
@@ -568,7 +568,7 @@ export const StudentView = (function () {
   ): SvRow[] {
     if (rubric) return rubricView(rubric, grade, tags).rows;
     if (row.score_mode === 'points' || row.score_mode === 'complete') return [];
-    var parts = grade.tags || {};
+    const parts = grade.tags || {};
     return (row.tag_ids || [])
       .filter(function (id) {
         return parts[id];
@@ -590,11 +590,11 @@ export const StudentView = (function () {
     rubric: SvReplyRubric | null | undefined,
     resultOf: SvResultOf | null | undefined,
   ): SvRevision {
-    var names = {} as Record<string, string>;
+    const names = {} as Record<string, string>;
     (rubric ? rubricView(rubric, null, tags).rows : []).forEach(function (r) {
       names[r.id] = r.name;
     });
-    var out = {
+    const out = {
       state: rev.state,
       whatToFix: rev.whatToFix,
       reviseBy: rev.reviseBy,
@@ -615,18 +615,18 @@ export const StudentView = (function () {
       before: null as SvRevision['before'],
     } as SvRevision;
     if (rev.state !== 'returned' || !rev.firstGrade || piece.result.kind === 'none') return out;
-    var first = (resultOf && resultOf(piece.id, rev.firstGrade)) || NO_RESULT;
-    var then = {} as Record<string, SvRow>;
+    const first = (resultOf && resultOf(piece.id, rev.firstGrade)) || NO_RESULT;
+    const then = {} as Record<string, SvRow>;
     gradeRows(row, rev.firstGrade, tags, rubric).forEach(function (r) {
       if (r.text) then[r.id] = r;
     });
-    var now = (piece.rubric ? piece.rubric.rows : piece.competencies || []).filter(function (r) {
+    const now = (piece.rubric ? piece.rubric.rows : piece.competencies || []).filter(function (r) {
       return r.text;
     });
     out.before = {
       result: first,
       rows: now.map(function (r) {
-        var was = then[r.id] || null;
+        const was = then[r.id] || null;
         return {
           name: r.name,
           before: was ? was.text : '',
@@ -646,19 +646,19 @@ export const StudentView = (function () {
      made (never the piece it was made on). Worked out from the reply's
      dates, with no clock. null with no plan, or nothing to do after it. */
   function planFor(feedback: SvReplyFeedback | null | undefined, work: SvPiece[]) {
-    var lp = feedback && typeof feedback === 'object' && feedback.ok === true ? feedback.last_plan : null;
+    const lp = feedback && typeof feedback === 'object' && feedback.ok === true ? feedback.last_plan : null;
     if (!lp || typeof lp !== 'object' || !text(lp.plan).trim() || !text(lp.sent_at)) return null;
-    var from = text(lp.assessment_id);
-    var made = text(lp.sent_at).slice(0, 10);
-    var next: { dueDate: string; date: string; id: string } | null = null;
+    const from = text(lp.assessment_id);
+    const made = text(lp.sent_at).slice(0, 10);
+    let next: { dueDate: string; date: string; id: string } | null = null;
     work.forEach(function (p) {
       if (p.kind !== 'due' || p.id === from) return;
-      var due = p.dueDate || p.date || '';
+      const due = p.dueDate || p.date || '';
       if (!due || due < made) return;
       if (!next || due < (next.dueDate || next.date)) next = p;
     });
     if (!next) return null;
-    var source = work.filter(function (p) {
+    const source = work.filter(function (p) {
       return p.id === from;
     })[0];
     return {
@@ -674,9 +674,9 @@ export const StudentView = (function () {
      first sent. Counts only: no name of anyone in the group. Anything of
      the wrong shape reads as none. */
   function groupsBy(groups: SvReplyGroups | null | undefined) {
-    var out = {} as Record<string, NonNullable<SvPiece['group']>>;
+    const out = {} as Record<string, NonNullable<SvPiece['group']>>;
     if (!groups || typeof groups !== 'object' || groups.ok !== true) return out;
-    var whole = function (v: unknown) {
+    const whole = function (v: unknown) {
       return typeof v === 'number' && isFinite(v) && v >= 0 ? Math.floor(v) : -1;
     };
     list(groups.assessments).forEach(function (g) {
@@ -716,35 +716,35 @@ export const StudentView = (function () {
     groups: SvReplyGroups | null | undefined,
   ): SvView {
     page = page || {};
-    var grouped = groupsBy(groups);
-    var marked = marksBy(feedback);
-    var paged = pagesBy(work, feedback);
-    var reflections = reflectionsBy(feedback);
-    var revisions = revisionsBy(feedback);
-    var sending = {} as Record<string, SvSend>;
+    const grouped = groupsBy(groups);
+    const marked = marksBy(feedback);
+    const paged = pagesBy(work, feedback);
+    const reflections = reflectionsBy(feedback);
+    const revisions = revisionsBy(feedback);
+    const sending = {} as Record<string, SvSend>;
     if (work && typeof work === 'object' && work.send_work === true) {
       list(work.assessments).forEach(function (entry) {
-        var send = entry && typeof entry.id === 'string' ? sendOf(entry) : null;
+        const send = entry && typeof entry.id === 'string' ? sendOf(entry) : null;
         if (send) sending[entry.id] = send;
       });
     }
-    var course = (page.course || {}) as Partial<SvReplyCourse>;
-    var student = (page.student || {}) as Partial<SvReplyPage['student']>;
-    var tags = page.tags || {};
-    var rubrics = {} as Record<string, SvReplyRubric>;
+    const course = (page.course || {}) as Partial<SvReplyCourse>;
+    const student = (page.student || {}) as Partial<SvReplyPage['student']>;
+    const tags = page.tags || {};
+    const rubrics = {} as Record<string, SvReplyRubric>;
     (page.rubrics || []).forEach(function (r) {
       if (r && r.id) rubrics[r.id] = r;
     });
-    var pieces = [] as SvPiece[];
+    let pieces = [] as SvPiece[];
     (page.assessments || []).forEach(function (row) {
       // A DIBELS benchmark is a reading record, not work a student gets back.
       if (!row || !row.id || row.score_mode === 'dibels') return;
-      var status = STATUSES[row.status as string] || null;
-      var hidden = status === 'NS' || status === 'EXC';
-      var grade = status !== 'NS' && row.returned_at && row.grade && typeof row.grade === 'object' ? row.grade : null;
-      var open = !!grade && !gradeGiven(grade); // a comment with no grade: work still to do (decisions/2026-12-03)
+      const status = STATUSES[row.status as string] || null;
+      const hidden = status === 'NS' || status === 'EXC';
+      const grade = status !== 'NS' && row.returned_at && row.grade && typeof row.grade === 'object' ? row.grade : null;
+      const open = !!grade && !gradeGiven(grade); // a comment with no grade: work still to do (decisions/2026-12-03)
       // aboutOf and the lines below it fill in the rest: unit, category, description, resources, Core Competencies, send.
-      var piece = {
+      const piece = {
         id: str(row.id),
         title: str(row.title),
         date: str(row.date).slice(0, 10),
@@ -789,9 +789,9 @@ export const StudentView = (function () {
         piece.rubric = rubricView(rubrics[row.rubric_id], null, tags);
       }
       if (grade) {
-        var returned = when(row.returned_at);
-        var changed = when(row.updated_at);
-        var seen = when(row.seen_at);
+        const returned = when(row.returned_at);
+        const changed = when(row.updated_at);
+        const seen = when(row.seen_at);
         piece.updated = changed != null && !(seen != null && seen >= changed) && canon(row.previous) !== canon(grade);
         piece.unseen = !(seen != null && seen >= Math.max(returned || 0, changed || 0));
         piece.result = { ...((resultOf && resultOf(piece.id)) || NO_RESULT) };
@@ -807,28 +807,28 @@ export const StudentView = (function () {
       }
       /* A revision asked for (S11-F2): Needs Revision while nothing is in, Sent again once it is in, and Back with
          Before and After once its grade is returned. Missing and Excused show their status. */
-      var rev = hidden ? null : revisions[piece.id] || null;
+      const rev = hidden ? null : revisions[piece.id] || null;
       if (rev && (rev.state !== 'returned' || grade)) {
         piece.revision = revisionView(piece, rev, row, tags, row.rubric_id ? rubrics[row.rubric_id] : null, resultOf);
         if (rev.state === 'open') piece.kind = 'revise';
         else if (rev.state === 'sent') piece.kind = 'sent';
-        var asked = when(rev.askedAt);
-        var seenAt = when(row.seen_at);
+        const asked = when(rev.askedAt);
+        const seenAt = when(row.seen_at);
         piece.reviseUnseen = rev.state === 'open' && asked != null && !(seenAt != null && seenAt >= asked);
       }
       pieces.push(piece);
     });
     pieces = inOrder(pieces);
-    var plan = planFor(feedback, pieces);
+    const plan = planFor(feedback, pieces);
     pieces.forEach(function (p) {
       if (plan && p.id === plan.pieceId) p.plan = { text: plan.text, fromTitle: plan.fromTitle };
     });
-    var count = function (kind: string) {
+    const count = function (kind: string) {
       return pieces.filter(function (p) {
         return p.kind === kind;
       }).length;
     };
-    var changes = pieces
+    const changes = pieces
       .filter(function (p) {
         return (p.kind === 'back' && p.result.kind !== 'none' && (p.updated || p.unseen)) || p.reviseUnseen;
       })
@@ -875,15 +875,15 @@ export const StudentView = (function () {
   function todayIn(cid: string) {
     if (typeof courseToday === 'function' && cid) {
       try {
-        var t = String(courseToday(cid) || '');
+        const t = String(courseToday(cid) || '');
         if (/^\d{4}-\d{2}-\d{2}$/.test(t)) return t;
       } catch (e) {
         // Fall through to the date in Vancouver.
       }
     }
     // This device's date: a student's phone in BC is on the class's day, and Demo Mode dates its samples from it.
-    var d = new Date();
-    var pad = function (n: number) {
+    const d = new Date();
+    const pad = function (n: number) {
       return (n < 10 ? '0' : '') + n;
     };
     return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -896,7 +896,7 @@ export const StudentView = (function () {
      2026-11-14), so the reply's `reports` is not read.
        questionnaire: { id, title, description, minutes, state: 'open' |
                         'sent' | 'not_open_yet', opens_on, closes_on, sent_at } */
-  var Q_STATES = { open: 'open', sent: 'sent', not_open_yet: 'soon' } as Record<string, string>;
+  const Q_STATES = { open: 'open', sent: 'sent', not_open_yet: 'soon' } as Record<string, string>;
   function questionnairesOf(page: Partial<SvReplyPage>) {
     return (Array.isArray(page.questionnaires) ? page.questionnaires : [])
       .filter(function (q) {
@@ -919,15 +919,15 @@ export const StudentView = (function () {
      same date: the one made later first (Colin, Nov 10); two made at the
      same instant by id. As s/assignments.js orders its list. */
   function inOrder(list: SvPiece[]) {
-    var madeAt = function (p: SvPiece) {
+    const madeAt = function (p: SvPiece) {
       return when(p.created_at);
     };
     return list.slice().sort(function (x: SvPiece, y: SvPiece) {
-      var a = x.dueDate || x.date || '';
-      var b = y.dueDate || y.date || '';
+      const a = x.dueDate || x.date || '';
+      const b = y.dueDate || y.date || '';
       if (a !== b) return a < b ? 1 : -1;
-      var m = madeAt(x);
-      var n = madeAt(y);
+      const m = madeAt(x);
+      const n = madeAt(y);
       if (m == null || n == null) return 0;
       if (m !== n) return m < n ? 1 : -1;
       return x.id < y.id ? 1 : x.id > y.id ? -1 : 0;
@@ -980,7 +980,7 @@ export const StudentView = (function () {
 
   // A bank step as a sentence: a capital first, a full stop last (as CompetencyWording writes one).
   function sentence(t: unknown) {
-    var s = str(t).trim();
+    let s = str(t).trim();
     if (!s) return '';
     s = s.charAt(0).toUpperCase() + s.slice(1);
     return /[.!?]$/.test(s) ? s : s + '.';
@@ -991,7 +991,7 @@ export const StudentView = (function () {
      among the strongest), with its step. { id, name, text } or null. */
   function overallNextStep(groups: SvSkillGroup[]) {
     if (typeof CommentBank === 'undefined' || !CommentBank || !CommentBank.nextStepOf) return null;
-    var comps = [] as Array<{
+    const comps = [] as Array<{
       skill: SvSkillBuilt;
       id: string;
       level: number;
@@ -1003,8 +1003,8 @@ export const StudentView = (function () {
         if (s.value > 0) comps.push({ skill: s, id: s.id, level: s.value, scores: s.pieces, bankId: s.bankId });
       });
     });
-    var c = CommentBank.nextStepOf(comps);
-    var s = c && c.skill;
+    const c = CommentBank.nextStepOf(comps);
+    const s = c && c.skill;
     return s && s.next && !s.next.top && s.next.text ? { id: s.id, name: s.name, text: s.next.text } : null;
   }
 
@@ -1012,17 +1012,17 @@ export const StudentView = (function () {
      each course's name when the class holds more than one. */
   function skillGroups(cid: string, competencies: readonly SvCompetencyGiven[], work: SvPiece[]): SvSkillGroup[] {
     const given = new Map(competencies.map(each => [each.id, each] as const));
-    var grouped = getGroupedSections(cid) || { groups: [], ungrouped: [] };
-    var subjects = {} as Record<string, string>;
+    const grouped = getGroupedSections(cid) || { groups: [], ungrouped: [] };
+    const subjects = {} as Record<string, string>;
     ((typeof getSubjects === 'function' && getSubjects(cid)) || []).forEach(function (s) {
       if (s && s.id) subjects[s.id] = str(s.name);
     });
-    var out = [] as SvSkillGroup[];
-    var add = function (folder: string, sections: FvSection[]) {
-      var bySubject = [] as Array<{ subject: string; sections: FvSection[] }>;
+    const out = [] as SvSkillGroup[];
+    const add = function (folder: string, sections: FvSection[]) {
+      const bySubject = [] as Array<{ subject: string; sections: FvSection[] }>;
       sections.forEach(function (sec) {
-        var subject = subjects[sec.subject] || '';
-        var last = bySubject[bySubject.length - 1];
+        const subject = subjects[sec.subject] || '';
+        let last = bySubject[bySubject.length - 1];
         if (!last || last.subject !== subject) bySubject.push((last = { subject: subject, sections: [] }));
         last.sections.push(sec);
       });
@@ -1041,7 +1041,7 @@ export const StudentView = (function () {
     });
     if ((grouped.ungrouped || []).length) add('', grouped.ungrouped);
     // One course's name says nothing; two or more head their skills.
-    var names = {} as Record<string, boolean>;
+    const names = {} as Record<string, boolean>;
     out.forEach(function (g) {
       if (g.subject) names[g.subject] = true;
     });
@@ -1119,7 +1119,7 @@ export const StudentView = (function () {
      field; the student's own page is not touched. */
   function unopened(page: SvReplyPage | null) {
     if (!page) return page;
-    var copy = Object.assign({}, page);
+    const copy = Object.assign({}, page);
     copy.assessments = (page.assessments || []).map(function (a) {
       return Object.assign({}, a, { updated_at: null, seen_at: null, previous: null });
     });

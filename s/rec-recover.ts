@@ -14,14 +14,14 @@ import type { RecScreen } from './rec.ts';
 import type { StudentPageState } from './student.ts';
 export const RecRecover = (function () {
   'use strict';
-  var Safe = window.RecSafety;
+  const Safe = window.RecSafety;
 
   /**
    *@param from the unbroken run of rows from piece `from`
    */
   function runFrom(rows: DeviceTakeRow[], from: number) {
-    var out: DeviceTakeRow[] = [];
-    for (var i = 0; i < rows.length; i++) {
+    const out: DeviceTakeRow[] = [];
+    for (let i = 0; i < rows.length; i++) {
       if (rows[i].seq < from) continue;
       if (rows[i].seq !== from + out.length) break;
       out.push(rows[i]);
@@ -39,13 +39,13 @@ export const RecRecover = (function () {
   function deviceTake(t: TakeSyncApi, student: string, aid: string) {
     return Promise.resolve(Safe.calm(() => t.device.scan()) || []).then(
       function (all) {
-        var by: Record<string, DeviceTakeRow[]> = {};
+        const by: Record<string, DeviceTakeRow[]> = {};
         (all || []).forEach(function (r) {
           if (r.student === student && r.aid === aid) (by[r.id] = by[r.id] || []).push(r);
         });
-        var ids = Object.keys(by);
+        const ids = Object.keys(by);
         if (!ids.length) return null;
-        var newest = (id: string) =>
+        const newest = (id: string) =>
           Math.max.apply(
             null,
             by[id].map(r => r.at || 0),
@@ -61,11 +61,11 @@ export const RecRecover = (function () {
    * The server's unbroken run of this student's take: { id, n, blob, mime, ms } (n -1: its count is unsure) or null. A take going on another device now is not offered.
    **/
   function serverTake(t: TakeSyncApi, aid: string) {
-    var ask = Promise.resolve(t.unfinished(aid)).then(function (u) {
+    const ask = Promise.resolve(t.unfinished(aid)).then(function (u) {
       if (!u || u.elsewhere || !u.pieces) return null;
       return Promise.resolve(t.recover(aid)).then(function (r) {
         if (!r || !r.blob) return null;
-        var got = { id: String(u.takeId), n: u.pieces, blob: r.blob, mime: r.mime, ms: r.ms };
+        const got = { id: String(u.takeId), n: u.pieces, blob: r.blob, mime: r.mime, ms: r.ms };
         if (r.ms === u.ms) return got;
         // A piece landed between the two answers: asked once more, else the server's run is taken alone.
         return Promise.resolve(t.unfinished(aid)).then(function (again) {
@@ -82,13 +82,13 @@ export const RecRecover = (function () {
    **/
   function choose(dev: RvDevice | null, srv: RvServer | null) {
     if (dev && srv && dev.id === srv.id && srv.n >= 0) {
-      var tail = runFrom(dev.rows, srv.n);
-      var blobs = [srv.blob].concat(tail.map(r => r.blob));
+      const tail = runFrom(dev.rows, srv.n);
+      const blobs = [srv.blob].concat(tail.map(r => r.blob));
       return { id: srv.id, blob: new Blob(blobs, { type: srv.mime }), mime: srv.mime, ms: srv.ms + msOf(tail) };
     }
-    var own = dev ? runFrom(dev.rows, 0) : [];
+    const own = dev ? runFrom(dev.rows, 0) : [];
     if (own.length) {
-      var mime = own[0].mime;
+      const mime = own[0].mime;
       return {
         id: dev!.id,
         blob: new Blob(
@@ -106,15 +106,15 @@ export const RecRecover = (function () {
    *@returns the take's key on the device, or ''
    */
   function restore(S: StudentPageState, R: Pick<RecScreen, 'aid'>): Promise<string> {
-    var t = Safe.T();
-    var student = S && S.page && S.page.student ? String(S.page.student.id) : '';
+    const t = Safe.T();
+    const student = S && S.page && S.page.student ? String(S.page.student.id) : '';
     if (!t || !student) return Promise.resolve('');
-    var aid = String(R.aid);
+    const aid = String(R.aid);
     return deviceTake(t, student, aid)
       .then(dev => serverTake(t!, aid).then(srv => choose(dev, srv)))
       .then(function (got) {
         if (!got || !got.ms || !got.blob.size) return '';
-        var key = Safe.prefixOf(student, aid) + got.id;
+        const key = Safe.prefixOf(student, aid) + got.id;
         return window.AudioRecStore.put(key, 0, got.blob, got.mime, got.ms).then(ok => (ok ? key : ''));
       })
       .catch(() => '');
@@ -122,9 +122,9 @@ export const RecRecover = (function () {
 
   /** TakeSync's unsent pieces older than 24 hours are wiped, of any student. */
   function sweep() {
-    var t = Safe.T();
+    const t = Safe.T();
     if (!t) return Promise.resolve();
-    var cut = Date.now() - Safe.DAY_MS;
+    const cut = Date.now() - Safe.DAY_MS;
     return Promise.resolve(Safe.calm(() => t!.device.scan()) || [])
 
       .then(function (rows) {
@@ -138,17 +138,17 @@ export const RecRecover = (function () {
 
   /** After each draw: who is signed in, told to TakeSync once.*/
   function seen(S: StudentPageState) {
-    var t = Safe.T();
-    var who = Safe.who;
+    const t = Safe.T();
+    const who = Safe.who;
     if (!t || !S || !S.page || !S.page.student) return;
     if (!who.swept) {
       who.swept = true;
       sweep();
     }
-    var id = String(S.page.student.id || '');
+    const id = String(S.page.student.id || '');
     if (!id || id === who.student) return;
     // Another of this session's classes is the same student: nothing of theirs is wiped.
-    var same = !!who.student && (S.page.classes || []).some(c => c.enrollmentId === who.student);
+    const same = !!who.student && (S.page.classes || []).some(c => c.enrollmentId === who.student);
     who.turn++;
     who.student = id;
     Safe.calm(function () {
@@ -160,14 +160,14 @@ export const RecRecover = (function () {
 
   /** The page's state is being replaced: a recording going stops and its pieces are handed over.*/
   function signOut(old: Pick<StudentPageState, 'rec'>) {
-    var t = Safe.T();
-    var who = Safe.who;
-    var turn = ++who.turn;
+    const t = Safe.T();
+    const who = Safe.who;
+    const turn = ++who.turn;
     who.student = '';
-    var R = old && old.rec;
-    var live = R && R.live;
+    const R = old && old.rec;
+    const live = R && R.live;
     if (R) R.live = null;
-    var stopped = Promise.resolve();
+    let stopped = Promise.resolve();
     if (live && live.handle)
       stopped = Promise.resolve(live.handle.stop()).then(
         () => Safe.end(live!),

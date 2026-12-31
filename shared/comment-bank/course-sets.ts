@@ -33,17 +33,17 @@ export function _setLevel(c: CbComp) {
 
 /** @type {(f: CbFacts) => CbComp | null} */
 function setStrengthCompOf(f: CbFacts): CbComp | null {
-  var ok = function (c: CbComp | null | undefined) {
+  const ok = function (c: CbComp | null | undefined) {
     return !!c && !!c.bankId && !!setEntry(c.bankId) && !isSensitive(c) && isProficient(c.level);
   };
-  var first = strengthSkills(f)[0];
+  const first = strengthSkills(f)[0];
   if (first && ok(first.comp)) return first.comp;
   // Else the highest competency at Proficient or above that is not the
   // next step's or the one the best piece shows (its sentences say what
   // it looks like in the work, whatever its phrase's length).
-  var step = nextStepOf(f.comps) || (tentSkillOf(f) || {}).comp;
-  var piece = _pieceSkill(f);
-  var pick = null as CbComp | null;
+  const step = nextStepOf(f.comps) || (tentSkillOf(f) || {}).comp;
+  const piece = _pieceSkill(f);
+  let pick = null as CbComp | null;
   (f.comps || []).forEach(function (c: CbComp) {
     if (!ok(c) || c === step || (piece && piece.comp === c)) return;
     if (!pick || tenths(c.level) > tenths(pick.level)) pick = c;
@@ -52,18 +52,18 @@ function setStrengthCompOf(f: CbFacts): CbComp | null {
 }
 
 export function setSentencesFor(f: CbFacts) {
-  var out: CbSentence[] = [];
-  var strong = setStrengthCompOf(f);
-  var next = nextSkillOf(f);
-  var step = stepSkillOf(f);
+  const out: CbSentence[] = [];
+  const strong = setStrengthCompOf(f);
+  const next = nextSkillOf(f);
+  const step = stepSkillOf(f);
   (f.comps || []).forEach(function (c) {
-    var e = c.bankId ? setEntry(c.bankId) : null;
+    const e = c.bankId ? setEntry(c.bankId) : null;
     if (!e || !(c.level > 0)) return;
-    var tag = String(c.id);
+    const tag = String(c.id);
     // A sensitive set's sentences are Browse only, and it has no home
     // line (Colin, Nov 4).
-    var only = e.sensitive;
-    var label = String(c.name || '');
+    const only = e.sensitive;
+    const label = String(c.name || '');
     if (isProficient(c.level))
       e.strength.forEach(function (t, i) {
         out.push({
@@ -80,7 +80,7 @@ export function setSentencesFor(f: CbFacts) {
           src: 'set ' + (e as { key: string }).key,
         });
       });
-    var lv = _setLevel(c);
+    const lv = _setLevel(c);
     if (lv && e.next[lv])
       out.push({
         id: 'set:' + tag + ':n',
@@ -117,14 +117,15 @@ export function setSentencesFor(f: CbFacts) {
    and claim, so verify() says what changed. null when the set file has
    not loaded or the competency has no set. */
 export function setSentenceById(f: CbFacts, id: string) {
-  var m = String(id || '').match(/^set:(.+):(s0|s1|n|h)$/);
+  const m = String(id || '').match(/^set:(.+):(s0|s1|n|h)$/);
   if (!m) return null;
-  var c = _byId((f && f.comps) || [], m[1]);
-  var e = c && c.bankId ? setEntry(c.bankId) : null;
+  const c = _byId((f && f.comps) || [], m[1]);
+  const e = c && c.bankId ? setEntry(c.bankId) : null;
   if (!e) return null;
-  var kind = m[2].charAt(0);
-  var text = kind === 's' ? e.strength[Number(m[2].charAt(1))] : kind === 'n' ? e.next[_setLevel(c as CbComp)] : e.home;
-  var slot = (kind === 's' ? 'sets_' : kind === 'n' ? 'setn_' : 'seth_') + (c as CbComp).id;
+  const kind = m[2].charAt(0);
+  const text =
+    kind === 's' ? e.strength[Number(m[2].charAt(1))] : kind === 'n' ? e.next[_setLevel(c as CbComp)] : e.home;
+  const slot = (kind === 's' ? 'sets_' : kind === 'n' ? 'setn_' : 'seth_') + (c as CbComp).id;
   return {
     id: id,
     part: kind === 's' ? 'now' : kind === 'n' ? 'go' : 'how',

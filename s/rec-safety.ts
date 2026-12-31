@@ -24,16 +24,16 @@ import type { RecLive } from './rec-flow.ts';
      older than 24 hours are wiped then, and when the page first draws. */
 export const RecSafety = (function () {
   'use strict';
-  var BATCH_MS = 9000; // three of the recorder's 3-second pieces
-  var BATCH_BYTES = 60000; // a piece stays well under 64 KB
-  var ASK_MS = 5000; // a server slower than this is not waited for
-  var DAY_MS = 24 * 60 * 60 * 1000;
-  var open: RecLive[] = [];
-  var who = { student: '', turn: 0, swept: false };
+  const BATCH_MS = 9000; // three of the recorder's 3-second pieces
+  const BATCH_BYTES = 60000; // a piece stays well under 64 KB
+  const ASK_MS = 5000; // a server slower than this is not waited for
+  const DAY_MS = 24 * 60 * 60 * 1000;
+  let open: RecLive[] = [];
+  const who = { student: '', turn: 0, swept: false };
 
   /** TakeSync, when the flag is on and it is there.*/
   function T(): TakeSyncApi | null {
-    var w = window;
+    const w = window;
     return w.RecStudent && w.RecStudent.on() && w.TakeSync ? w.TakeSync : null;
   }
 
@@ -55,7 +55,7 @@ export const RecSafety = (function () {
 
   /** A take as TakeSync knows it, from a device key: { id, aid, student, mime } or null.*/
   function takeOfKey(key: string) {
-    var m = /^fvrec:([^:]*):(.*):([^:]+)$/.exec(String(key || ''));
+    const m = /^fvrec:([^:]*):(.*):([^:]+)$/.exec(String(key || ''));
     return m ? ({ id: m[3], aid: m[2], student: m[1], mime: '' } as TakeSyncTake) : null;
   }
 
@@ -63,8 +63,8 @@ export const RecSafety = (function () {
    * A new take begins: its TakeSync take, and its id for the device key ('' without TakeSync).
    **/
   function begin(R: RecScreen, live: RecLive) {
-    var t = T();
-    var A = window.AudioRecorder;
+    const t = T();
+    const A = window.AudioRecorder;
     live.batch = { blobs: [], bytes: 0 };
     live.sentMs = 0;
     live.seq = 0;
@@ -76,13 +76,13 @@ export const RecSafety = (function () {
 
   /** What is batched goes to TakeSync as one piece.*/
   function send(live: RecLive) {
-    var b = live.batch;
+    const b = live.batch;
     if (!live.sync || live.gone || !b || !b.blobs.length) return;
-    var blob = new Blob(b.blobs, { type: b.blobs[0].type || live.sync.mime });
-    var ms = Math.max(0, (b.ms || 0) - live.sentMs!);
+    const blob = new Blob(b.blobs, { type: b.blobs[0].type || live.sync.mime });
+    const ms = Math.max(0, (b.ms || 0) - live.sentMs!);
     live.sentMs = b.ms || live.sentMs;
     live.batch = { blobs: [], bytes: 0 };
-    var t = T();
+    const t = T();
     if (t) calm(() => t!.push(live.sync!, live.seq!++, blob, ms));
   }
 
@@ -91,7 +91,7 @@ export const RecSafety = (function () {
    **/
   function piece(live: RecLive, blob: Blob, ms: number) {
     if (!live.sync || live.gone) return;
-    var b = live.batch!;
+    let b = live.batch!;
     if (b.blobs.length && b.bytes + blob.size > BATCH_BYTES) send(live);
     b = live.batch!;
     b.blobs.push(blob);
@@ -104,13 +104,13 @@ export const RecSafety = (function () {
   function end(live: RecLive) {
     send(live);
     open = open.filter(l => l !== live);
-    var t = T();
+    const t = T();
     if (t && live.sync && !live.gone) calm(() => t!.flush(live.sync!));
   }
 
   /** The page is hidden or closing: what is batched goes now, with keepalive. */
   function hidden() {
-    var t = T();
+    const t = T();
     if (!t) return;
     open.forEach(function (live) {
       send(live);
@@ -120,7 +120,7 @@ export const RecSafety = (function () {
 
   /** Cancel, or the microphone never opened: the take is thrown away.*/
   function cancel(live: RecLive) {
-    var t = T();
+    const t = T();
     open = open.filter(l => l !== live);
     if (!live || !live.sync || live.gone) return;
     live.gone = true;
@@ -131,10 +131,10 @@ export const RecSafety = (function () {
    * A take of the device given up (Record Again, Restart Part) or kept as a part.
    **/
   function release(key: string, kept: boolean) {
-    var t = T();
-    var take = takeOfKey(key);
+    const t = T();
+    const take = takeOfKey(key);
     if (!t || !take) return;
-    var id = take.id;
+    const id = take.id;
     open.forEach(function (l) {
       if (l.sync && l.sync.id === id) l.gone = true;
     });
@@ -147,7 +147,7 @@ export const RecSafety = (function () {
    **/
   function inTime<V, N>(p: Promise<V>, none: N) {
     return new Promise<V | N>(function (resolve) {
-      var timer = setTimeout(() => resolve(none), ASK_MS);
+      const timer = setTimeout(() => resolve(none), ASK_MS);
       p.then(
         v => {
           clearTimeout(timer);

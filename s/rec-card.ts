@@ -11,26 +11,25 @@ import type { StudentPageState } from './student.ts'; // @ts-check
    rc-revise (s/rec-revise.js), rc-listen and rc-moment (s/rec-feedback.js). */
 export const RecCard = (function () {
   'use strict';
-  var S: StudentPageState | null = null;
-  var store: {
+  let S: StudentPageState | null = null;
+  const store: {
     rows: RecListRow[] | null;
     recs: Record<string, Recording>;
     busy: boolean;
     msg: Record<string, string>;
     gen: number;
   } = { rows: null, recs: {}, busy: false, msg: {}, gen: 0 };
-  var stale = false;
-  var dues: Record<string, string> = {}; // each piece's due day, kept for Your Recording's "Was due" line
-  var dues: Record<string, string> = {}; // each piece's due day, kept for Your Recording's "Was due" line
+  let stale = false;
+  const dues: Record<string, string> = {}; // each piece's due day, kept for Your Recording's "Was due" line
 
   function on() {
-    var w = window;
+    const w = window;
     return !!(w.BuildFlags && w.BuildFlags.on('recordings') && w.RecData && w.RecordingModel && w.RecCardModel);
   }
 
   /** The class's zone, from the page it opened. */
   function zone() {
-    var l = S && S.page && S.page.learning;
+    const l = S && S.page && S.page.learning;
     return (l && l.timezone) || 'America/Vancouver';
   }
 
@@ -38,10 +37,10 @@ export const RecCard = (function () {
       an answer that lands after the page is up must not take a keyboard student's place. */
   function repaint() {
     if (!S || S.screen !== 'assignments' || S.sendAsk) return;
-    var go = () => {
+    const go = () => {
       if (!S || S.screen !== 'assignments' || S.sendAsk) return;
       // Drawn again on whatever tab is showing (the badge is in the bar): the page stays where it was scrolled to.
-      var y = window.scrollY || 0;
+      const y = window.scrollY || 0;
       (StudentPage as StudentPageFull).repaintPage();
       if (y && window.scrollTo) window.scrollTo(0, y);
     };
@@ -52,7 +51,7 @@ export const RecCard = (function () {
   function warm() {
     if (!on() || store.rows || store.busy) return;
     store.busy = true;
-    var done = function () {
+    const done = function () {
       store.busy = false;
       store.gen += 1;
       if (!store.rows) store.rows = [];
@@ -61,7 +60,7 @@ export const RecCard = (function () {
     window.RecData.list()
       .then(function (rows: RecListRow[]) {
         store.rows = rows || [];
-        var takes = store.rows.filter(r => r.settings && r.settings.takesRecording);
+        const takes = store.rows.filter(r => r.settings && r.settings.takesRecording);
         return Promise.all(
           takes.map(r =>
             window.RecData.load(r.assessmentId).then(
@@ -91,12 +90,12 @@ export const RecCard = (function () {
     if (!on() || !p) return '';
     warm();
     if (p.dueDate) dues[p.id] = p.dueDate;
-    var rec = store.recs[p.id];
+    const rec = store.recs[p.id];
     if (!rec) return '';
-    var X = window.RecCardModel;
-    var row = (store.rows || []).filter(r => r.assessmentId === p.id)[0];
-    var st = X.stateOf(rec, row && row.summary ? row.summary.newFromPartner : 0);
-    var V = window.RecCardView as Record<string, unknown>;
+    const X = window.RecCardModel;
+    const row = (store.rows || []).filter(r => r.assessmentId === p.id)[0];
+    const st = X.stateOf(rec, row && row.summary ? row.summary.newFromPartner : 0);
+    const V = window.RecCardView as Record<string, unknown>;
     return V[st]
       ? '<div class="sp-rc" data-rc="' +
           st +
@@ -111,7 +110,7 @@ export const RecCard = (function () {
     if (!on()) return 0;
     warm();
     return (store.rows || []).reduce(function (n, r) {
-      var s = r.summary;
+      const s = r.summary;
       return n + (s && s.status === 'draft' ? Number(s.newFromPartner) || 0 : 0);
     }, 0);
   }
@@ -141,21 +140,21 @@ export const RecCard = (function () {
    * Plays a part or all of a recording, from the card.
    **/
   function play(aid: string, key: string) {
-    var rec = store.recs[aid];
+    const rec = store.recs[aid];
     if (!rec) return;
     window.RecData.urls(aid).then(function (urls: Record<string, string>) {
       window.RecPlay.toggle(key, function () {
-        var M = window.RecordingModel;
+        const M = window.RecordingModel;
         if (key.indexOf('all:') === 0)
           return { segments: M.segments(M.ready(rec.parts)), urlOf: (p: RecPart) => urls[p.id] };
-        var part = rec.parts.filter((x: RecPart) => 'part:' + x.id === key)[0];
+        const part = rec.parts.filter((x: RecPart) => 'part:' + x.id === key)[0];
         return window.RecPlay.oneSource(part, urls);
       });
     });
   }
 
   function withdraw(aid: string) {
-    var rec = store.recs[aid];
+    const rec = store.recs[aid];
     if (rec) window.RecLink.keep(aid, rec.link);
     return change(
       aid,
@@ -169,8 +168,8 @@ export const RecCard = (function () {
    **/
   function click(act: string, el: Element) {
     if (act.indexOf('rc-') !== 0 || !S || S.screen !== 'assignments') return;
-    var aid = el.getAttribute('data-piece') || (el.closest('[data-piece]') || el).getAttribute('data-piece') || '';
-    var key = el.getAttribute('data-key') || '';
+    const aid = el.getAttribute('data-piece') || (el.closest('[data-piece]') || el).getAttribute('data-piece') || '';
+    const key = el.getAttribute('data-key') || '';
     if (act === 'rc-play') return play(aid, key);
     if (act === 'rc-open') return window.RecStudent.enter(aid, 'list');
     if (act === 'rc-unsend') return (StudentPage as StudentPageFull).askWithdraw(aid, act, () => withdraw(aid));

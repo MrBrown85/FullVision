@@ -8,9 +8,9 @@
 export const MPullRefresh = (function () {
   'use strict';
 
-  var PULL_THRESHOLD = 70;
-  var PULL_HOLD = 48;
-  var _pull: {
+  const PULL_THRESHOLD = 70;
+  const PULL_HOLD = 48;
+  let _pull: {
     content: HTMLElement;
     startX: number;
     startY: number;
@@ -18,10 +18,10 @@ export const MPullRefresh = (function () {
     on: boolean;
     dy: number;
   } | null = null;
-  var _pullIndicator: HTMLElement | null = null;
-  var _refreshing = false;
-  var _pullToRefreshInitialized = false;
-  var _reload: () => Promise<void> = function (): Promise<void> {
+  let _pullIndicator: HTMLElement | null = null;
+  let _refreshing = false;
+  let _pullToRefreshInitialized = false;
+  let _reload: () => Promise<void> = function (): Promise<void> {
     return Promise.resolve();
   };
   function init(reload: () => Promise<void>) {
@@ -34,11 +34,11 @@ export const MPullRefresh = (function () {
         _pull = null;
         _pullOff();
         if (_refreshing) return;
-        var at = e.target as Element;
-        var content = at.closest('.m-screen-content') as HTMLElement | null;
+        const at = e.target as Element;
+        const content = at.closest('.m-screen-content') as HTMLElement | null;
         if (!content || content.scrollTop > 0) return;
         if (at.closest('.m-card-stack')) return;
-        var backdrop = document.getElementById('m-sheet-backdrop');
+        const backdrop = document.getElementById('m-sheet-backdrop');
         if (backdrop && !backdrop.classList.contains('u-hidden')) return;
         _pull = {
           content: content,
@@ -63,8 +63,8 @@ export const MPullRefresh = (function () {
 
   function _pullMove(e: TouchEvent) {
     if (!_pull) return;
-    var dx = e.touches[0].clientX - _pull.startX;
-    var dy = e.touches[0].clientY - _pull.startY;
+    const dx = e.touches[0].clientX - _pull.startX;
+    const dy = e.touches[0].clientY - _pull.startY;
     if (!_pull.decided) {
       if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
       _pull.decided = true;
@@ -79,7 +79,7 @@ export const MPullRefresh = (function () {
     if (!_pull.on) return;
     e.preventDefault();
     // Resistance: the content moves less and less as the pull grows.
-    var pull = Math.min(120, Math.max(0, dy) * 0.5);
+    const pull = Math.min(120, Math.max(0, dy) * 0.5);
     _pull.dy = pull;
     _pull.content.style.transform = 'translateY(' + pull + 'px)';
     if (!_pullIndicator) return;
@@ -94,7 +94,7 @@ export const MPullRefresh = (function () {
       _pull = null;
       return;
     }
-    var p = _pull;
+    const p = _pull;
     _pull = null;
     p.content.classList.remove('m-pulling');
     if (p.dy >= PULL_THRESHOLD) {
@@ -110,12 +110,12 @@ export const MPullRefresh = (function () {
   }
 
   function _showPullIndicator() {
-    var ind = _pullIndicator;
+    let ind = _pullIndicator;
     if (!ind) {
       ind = _pullIndicator = document.createElement('div');
       ind.className = 'm-pull-indicator';
       ind.innerHTML = '<span class="m-pull-spinner"></span>';
-      var app = document.getElementById('m-app');
+      const app = document.getElementById('m-app');
       if (app) app.prepend(ind);
     }
     ind.classList.remove('m-pull-settle');

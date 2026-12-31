@@ -26,7 +26,7 @@ export const MCritOwn = (function () {
     fit: (el: HTMLElement) => void;
     timers: Record<string, number>;
   };
-  var _deps: CritOwnDeps = { syncReturnBar: function () {}, fit: function () {}, timers: {} };
+  let _deps: CritOwnDeps = { syncReturnBar: function () {}, fit: function () {}, timers: {} };
   function configure(deps: CritOwnDeps) {
     _deps = deps;
   }
@@ -41,17 +41,17 @@ export const MCritOwn = (function () {
      members who take its grade (not Missing or Excused) each have a name
      under the comment; tapped, it opens that member's box. */
   function _critOwnMembers(cell: Cell, rowId: RowId): { group: boolean; own?: boolean; ids: readonly StudentId[] } {
-    var group = readGroupOf(cell.classId, cell.studentId, cell.assessmentId);
+    const group = readGroupOf(cell.classId, cell.studentId, cell.assessmentId);
     if (!group || group.separate.includes(cell.studentId)) return { group: false, ids: [cell.studentId] };
     // A row that is the member's own (graded for each student, or they are
     // apart on it; grade-group-rows.js): the line is theirs alone.
     if (isOwnRow(cell, rowId)) return { group: false, own: true, ids: [cell.studentId] };
-    var separate = group.separate;
+    const separate = group.separate;
     return {
       group: true,
       // Not a member apart on this row: their line is in their own part, under their own row.
       ids: group.members.filter(function (m) {
-        var theirs = { ...cell, studentId: m };
+        const theirs = { ...cell, studentId: m };
         return !separate.includes(m) && !readMark(theirs).locked && !isOwnRow(theirs, rowId);
       }),
     };
@@ -86,14 +86,14 @@ export const MCritOwn = (function () {
   }
   // html-safe: names and lines go through MC.esc; ids are ids; _critOwnBoxHtml is checked; the rest is fixed markup.
   function _critOwnHtml(cell: Cell, rowId: RowId) {
-    var who = _critOwnMembers(cell, rowId);
-    var html = '';
-    var buttons = '';
-    var any = false;
+    const who = _critOwnMembers(cell, rowId);
+    let html = '';
+    let buttons = '';
+    let any = false;
     who.ids.forEach(function (m) {
-      var st = studentAt(cell.classId, m);
-      var theirs = { ...cell, studentId: m };
-      var text = _ownLine(theirs, rowId);
+      const st = studentAt(cell.classId, m);
+      const theirs = { ...cell, studentId: m };
+      const text = _ownLine(theirs, rowId);
       if (text) any = true;
       if (!text && !who.group && !who.own) return;
       html += _critOwnBoxHtml(st, theirs, rowId, text, !!who.own);
@@ -108,7 +108,7 @@ export const MCritOwn = (function () {
           '</button>';
     });
     if (!html) return '';
-    var open = any || !!_critComment(cell, rowId);
+    const open = any || !!_critComment(cell, rowId);
     return (
       '<div class="m-crit-own-wrap' +
       (who.own ? ' is-own' : '') +
@@ -124,8 +124,8 @@ export const MCritOwn = (function () {
   }
   // A member's name tapped: their box opens, the cursor in it.
   function openCritOwn(btn: HTMLElement) {
-    var wrap: HTMLElement | null = btn.closest('.m-crit-own-wrap');
-    var box: HTMLTextAreaElement | null =
+    const wrap: HTMLElement | null = btn.closest('.m-crit-own-wrap');
+    const box: HTMLTextAreaElement | null =
       wrap && wrap.querySelector('.m-crit-own-input[data-sid="' + btn.dataset.own + '"]');
     if (!box) return;
     (box.closest('.m-crit-own') as HTMLElement).hidden = false;
@@ -135,9 +135,9 @@ export const MCritOwn = (function () {
   /* The comment button on a member's own row (grade-group-rows.js): it opens
      their line, the cursor in it. False on any other row. */
   function openOwnRow(btn: HTMLElement) {
-    var group: HTMLElement | null = btn.closest('.m-crit-group');
-    var wrap: HTMLElement | null = group && group.querySelector('.m-crit-own-wrap.is-own');
-    var box: HTMLTextAreaElement | null = wrap && wrap.querySelector('.m-crit-own-input');
+    const group: HTMLElement | null = btn.closest('.m-crit-group');
+    const wrap: HTMLElement | null = group && group.querySelector('.m-crit-own-wrap.is-own');
+    const box: HTMLTextAreaElement | null = wrap && wrap.querySelector('.m-crit-own-input');
     if (!box) return false;
     (wrap as HTMLElement).hidden = false;
     (box.closest('.m-crit-own') as HTMLElement).hidden = false;
@@ -145,21 +145,21 @@ export const MCritOwn = (function () {
     return true;
   }
   function _saveCritOwn(cid: string, el: HTMLTextAreaElement) {
-    var key = 'own:' + el.dataset.sid + ':' + el.dataset.aid + ':' + el.dataset.critid;
+    const key = 'own:' + el.dataset.sid + ':' + el.dataset.aid + ':' + el.dataset.critid;
     clearTimeout(_deps.timers[key]);
     delete _deps.timers[key];
-    var cell = cellOf(cid, el.dataset.sid as string, el.dataset.aid as string);
-    var rowId = toRowId(el.dataset.critid);
-    var said = _said(cell, rowId);
-    var text = el.value.trim();
+    const cell = cellOf(cid, el.dataset.sid as string, el.dataset.aid as string);
+    const rowId = toRowId(el.dataset.critid);
+    const said = _said(cell, rowId);
+    const text = el.value.trim();
     if (!said || text === said.own) return;
     giveRowComment(cell, rowId, 'own', text);
-    var group = el.closest('.m-crit-group');
-    var btn = group && group.querySelector('.m-crit-comment-btn');
-    var card: HTMLElement | null = el.closest('.m-swiper-card');
+    const group = el.closest('.m-crit-group');
+    const btn = group && group.querySelector('.m-crit-comment-btn');
+    const card: HTMLElement | null = el.closest('.m-swiper-card');
     if (btn && card) {
       // Whose row it is: the member's own on a group's split card, else the card's.
-      var theirs = cellOf(cid, ((group as Element).getAttribute('data-sid') || card.dataset.sid)!, cell.assessmentId);
+      const theirs = cellOf(cid, ((group as Element).getAttribute('data-sid') || card.dataset.sid)!, cell.assessmentId);
       btn.classList.toggle('is-on', !!_critComment(theirs, rowId) || _hasLines(theirs, rowId));
     }
     _deps.syncReturnBar();
@@ -167,10 +167,10 @@ export const MCritOwn = (function () {
   // Left empty: back behind the member's name.
   function _closeEmptyCritOwn(el: HTMLTextAreaElement) {
     if (el.value.trim()) return;
-    var label: HTMLElement | null = el.closest('.m-crit-own');
-    var wrap: HTMLElement | null = el.closest('.m-crit-own-wrap');
+    const label: HTMLElement | null = el.closest('.m-crit-own');
+    const wrap: HTMLElement | null = el.closest('.m-crit-own-wrap');
     if (wrap && wrap.classList.contains('is-own')) return void (wrap.hidden = true);
-    var btn: HTMLElement | null = wrap && wrap.querySelector('.m-crit-own-btn[data-own="' + el.dataset.sid + '"]');
+    const btn: HTMLElement | null = wrap && wrap.querySelector('.m-crit-own-btn[data-own="' + el.dataset.sid + '"]');
     if (!btn) return;
     (label as HTMLElement).hidden = true;
     btn.hidden = false;
@@ -179,7 +179,7 @@ export const MCritOwn = (function () {
   // Typed in: saves a moment after the last key.
   function input(cid: string, el: HTMLTextAreaElement) {
     _deps.fit(el);
-    var key = 'own:' + el.dataset.sid + ':' + el.dataset.aid + ':' + el.dataset.critid;
+    const key = 'own:' + el.dataset.sid + ':' + el.dataset.aid + ':' + el.dataset.critid;
     clearTimeout(_deps.timers[key]);
     _deps.timers[key] = setTimeout(function () {
       _saveCritOwn(cid, el);

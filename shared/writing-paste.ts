@@ -22,14 +22,14 @@
 export const WritingPaste = (function () {
   'use strict';
 
-  var Rule = window.WritingRule;
-  var Lines = window.WritingPasteLines;
-  var SKIP =
+  const Rule = window.WritingRule;
+  const Lines = window.WritingPasteLines;
+  const SKIP =
     /^(script|style|head|title|meta|link|img|svg|video|audio|iframe|object|embed|template|noscript|button|input|select|textarea|canvas|math)$/;
-  var BLOCK =
+  const BLOCK =
     /^(p|div|h[1-6]|blockquote|pre|section|article|header|footer|figure|figcaption|address|center|dd|dt|main|aside|nav)$/;
 
-  var tagOf = Lines.tagOf;
+  const tagOf = Lines.tagOf;
 
   function styleOf(el: Element) {
     return String((el.getAttribute && el.getAttribute('style')) || '').toLowerCase();
@@ -39,18 +39,18 @@ export const WritingPaste = (function () {
    * The marks inside el: its tag, then its style (Docs' outer bold is font-weight:normal).
    **/
   function marksOf(el: Element, marks: import('../types/strict/L0-04').PasteMarks) {
-    var m = { b: marks.b, i: marks.i, u: marks.u, a: marks.a, h: marks.h, sup: marks.sup, sub: marks.sub };
-    var tag = tagOf(el);
-    var st = styleOf(el);
+    const m = { b: marks.b, i: marks.i, u: marks.u, a: marks.a, h: marks.h, sup: marks.sup, sub: marks.sub };
+    const tag = tagOf(el);
+    const st = styleOf(el);
     if (tag === 'b' || tag === 'strong') m.b = true;
     if (tag === 'i' || tag === 'em') m.i = true;
     if (tag === 'u' || tag === 'ins') m.u = true;
-    var w = /font-weight\s*:\s*([a-z0-9]+)/.exec(st);
+    const w = /font-weight\s*:\s*([a-z0-9]+)/.exec(st);
     if (w) m.b = w[1] === 'bold' || w[1] === 'bolder' || Number(w[1]) >= 600;
-    var fs = /font-style\s*:\s*([a-z]+)/.exec(st);
+    const fs = /font-style\s*:\s*([a-z]+)/.exec(st);
     if (fs) m.i = fs[1] === 'italic' || fs[1] === 'oblique';
     if (/text-decoration(-line)?\s*:[^;]*underline/.test(st)) m.u = true;
-    var href = tag === 'a' ? el.getAttribute('href') : el.getAttribute && el.getAttribute('data-wm-link');
+    const href = tag === 'a' ? el.getAttribute('href') : el.getAttribute && el.getAttribute('data-wm-link');
     if (href) m.a = String(href).trim();
     // Highlight, superscript and subscript, with the flag writingMarks on (writing-marks-rule.js).
     return window.WritingMarkRule ? window.WritingMarkRule.fromElement(el, tag, st, m) : m;
@@ -58,8 +58,8 @@ export const WritingPaste = (function () {
 
   /** What kind of line a block element starts.*/
   function blockKind(el: Element) {
-    var tag = tagOf(el);
-    var cls = String((el.getAttribute && el.getAttribute('class')) || '');
+    const tag = tagOf(el);
+    const cls = String((el.getAttribute && el.getAttribute('class')) || '');
     if (tag === 'h1' || /\bMsoTitle\b/.test(cls)) return 'h1';
     if (/^h[2-6]$/.test(tag) || /\bMsoSubtitle\b/.test(cls)) return 'h2';
     return 'p';
@@ -67,10 +67,10 @@ export const WritingPaste = (function () {
 
   /** A Word list paragraph: {t, lvl}, or null.*/
   function wordListItem(el: Element) {
-    var st = styleOf(el);
-    var m = /mso-list\s*:\s*l\d+\s+level(\d+)/.exec(st);
+    const st = styleOf(el);
+    const m = /mso-list\s*:\s*l\d+\s+level(\d+)/.exec(st);
     if (!m) return null;
-    var marker = '';
+    let marker = '';
     (function find(n) {
       Lines.kids(n).forEach(function (c) {
         if (!marker && c.nodeType === 1) {
@@ -79,7 +79,7 @@ export const WritingPaste = (function () {
         }
       });
     })(el);
-    var t = /^(\d+|[a-z]|[ivxlc]+)[.)]/i.test(marker) ? 'ol' : 'ul';
+    const t = /^(\d+|[a-z]|[ivxlc]+)[.)]/i.test(marker) ? 'ol' : 'ul';
     return { t: t, lvl: Math.max(0, Number(m[1]) - 1) };
   }
 
@@ -102,8 +102,8 @@ export const WritingPaste = (function () {
     marks: import('../types/strict/L0-04').PasteMarks,
     b: import('../types/strict/L0-04').PasteBuilder,
   ) {
-    var tag = tagOf(el);
-    var st = styleOf(el);
+    const tag = tagOf(el);
+    const st = styleOf(el);
     if (SKIP.test(tag) || /display\s*:\s*none|mso-list\s*:\s*ignore/.test(st)) return;
     if (tag === 'br') return b.br();
     if (tag === 'table')
@@ -115,12 +115,12 @@ export const WritingPaste = (function () {
         walk(el, marks, b);
       });
     if (tag === 'li') {
-      var aria = Number(el.getAttribute('aria-level'));
+      const aria = Number(el.getAttribute('aria-level'));
       return b.listItem(aria >= 1 ? aria - 1 : null, function () {
         walk(el, marks, b);
       });
     }
-    var word = BLOCK.test(tag) ? wordListItem(el) : null;
+    const word = BLOCK.test(tag) ? wordListItem(el) : null;
     if (word)
       return b.wordItem(word, function () {
         walk(el, marksOf(el, marks), b);
@@ -137,7 +137,7 @@ export const WritingPaste = (function () {
    *
    */
   function fromDOM(root: Element | Document, opts?: { paste?: boolean }) {
-    var b = Lines.builder();
+    const b = Lines.builder();
     walk(root as Element, {}, b);
     return Rule.normalize(b.done(!!(opts && opts.paste)));
   }
@@ -147,16 +147,16 @@ export const WritingPaste = (function () {
    *
    */
   function fromHTML(html: string, parser?: DOMParser) {
-    var src = String(html);
+    let src = String(html);
     // A fragment gets a body around it, as a browser's parser gives it; a whole page (Word's) keeps its own.
     if (!/<body[\s>]/i.test(src)) src = '<!doctype html><html><head></head><body>' + src + '</body></html>';
-    var doc = (parser || new DOMParser()).parseFromString(src, 'text/html');
+    const doc = (parser || new DOMParser()).parseFromString(src, 'text/html');
     return fromDOM(doc.body || doc, { paste: true });
   }
 
   /** A plain-text paste: one paragraph a line.*/
   function fromText(text: string) {
-    var blocks = String(text)
+    const blocks = String(text)
       .replace(/\r\n?/g, '\n')
       .split('\n')
       .map(function (s) {

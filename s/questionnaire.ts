@@ -12,31 +12,31 @@ import { esc } from '../shared/html.ts';
   // A copy of student.js from before the split holds these screens itself.
   if (typeof StudentPage === 'undefined' || !StudentPage.addScreens) return;
 
-  var MESSAGES = StudentPage.MESSAGES;
-  var className = StudentPage.className;
-  var fmtDate = StudentPage.fmtDate;
-  var header = StudentPage.header;
-  var codeBox = StudentPage.codeBox;
-  var slipParts = StudentPage.slipParts;
-  var identityFields = StudentPage.identityFields;
-  var verifyIdentity = StudentPage.verifyIdentity;
-  var saveDraft = StudentPage.saveDraft;
-  var clearDraft = StudentPage.clearDraft;
-  var paint = StudentPage.paint;
-  var grow = StudentPage.grow;
+  const MESSAGES = StudentPage.MESSAGES;
+  const className = StudentPage.className;
+  const fmtDate = StudentPage.fmtDate;
+  const header = StudentPage.header;
+  const codeBox = StudentPage.codeBox;
+  const slipParts = StudentPage.slipParts;
+  const identityFields = StudentPage.identityFields;
+  const verifyIdentity = StudentPage.verifyIdentity;
+  const saveDraft = StudentPage.saveDraft;
+  const clearDraft = StudentPage.clearDraft;
+  const paint = StudentPage.paint;
+  const grow = StudentPage.grow;
   // A teacher-built reflection's questions and the new kinds (s/question-kinds.js); a copy of
   // index.html from before it draws the ready-made reflections as it always did.
-  var Kinds: typeof StudentQuestionKinds | null =
+  const Kinds: typeof StudentQuestionKinds | null =
     typeof StudentQuestionKinds !== 'undefined' ? StudentQuestionKinds : null;
-  var STARRED = 'Answer the questions marked with a star first.';
-  var PREVIEW_KEY = 'fv-reflect-preview';
+  const STARRED = 'Answer the questions marked with a star first.';
+  const PREVIEW_KEY = 'fv-reflect-preview';
 
   // The page's state and its #app: student.js's own, handed over by share.
   // Both are set by share() in s/student.js at page start, before any use.
-  var S = null as unknown as StudentPageState;
-  var root = null as unknown as HTMLElement;
+  let S = null as unknown as StudentPageState;
+  let root = null as unknown as HTMLElement;
 
-  var CORE: Record<string, { name: string; group: string; line: string }> = {
+  const CORE: Record<string, { name: string; group: string; line: string }> = {
     COM: { name: 'Communicating', group: 'Communication', line: 'I can share my ideas and listen to others.' },
     COL: { name: 'Collaborating', group: 'Communication', line: 'I can work with others toward a shared goal.' },
     CT: { name: 'Creative Thinking', group: 'Thinking', line: 'I can come up with new ideas and try them out.' },
@@ -61,15 +61,15 @@ import { esc } from '../shared/html.ts';
       line: 'I can be kind, include others and care for my community.',
     },
   };
-  var CORE_ORDER = ['COM', 'COL', 'CT', 'CRT', 'PPI', 'PAR', 'SAR'];
-  var GROUPS = ['Communication', 'Thinking', 'Personal & Social'];
-  var STEPS = ['Beginning', 'Growing', 'Confident', 'Leading'];
+  const CORE_ORDER = ['COM', 'COL', 'CT', 'CRT', 'PPI', 'PAR', 'SAR'];
+  const GROUPS = ['Communication', 'Thinking', 'Personal & Social'];
+  const STEPS = ['Beginning', 'Growing', 'Confident', 'Leading'];
 
   /* ── Small helpers ─────────────────────────────────────────── */
 
   function allQuestions(data: SqData | null | undefined): SqQuestion[] {
-    var out: SqQuestion[] = [];
-    var skip = noGoalQuestions(data);
+    const out: SqQuestion[] = [];
+    const skip = noGoalQuestions(data);
     ((data && data.parts) || []).forEach(function (p) {
       (p.questions || []).forEach(function (q) {
         if (!skip[q.id]) out.push(q);
@@ -82,8 +82,8 @@ import { esc } from '../shared/html.ts';
      question and the ones after it, then a Core Competency pick and the
      ones after it. */
   function goalGroups(part: SqPart): SqGoalGroup[] {
-    var groups: SqGoalGroup[] = [];
-    var cur = null as SqGoalGroup | null;
+    const groups: SqGoalGroup[] = [];
+    let cur = null as SqGoalGroup | null;
     (part.questions || []).forEach(function (q) {
       if (q.kind === 'goal_status' || q.kind === 'core_pick' || !cur) {
         cur = { lead: q.kind, items: [] };
@@ -95,14 +95,14 @@ import { esc } from '../shared/html.ts';
   }
 
   function hasCourseGoal(data: SqData | null | undefined) {
-    var goal = data && data.context && data.context.course_goal;
+    const goal = data && data.context && data.context.course_goal;
     return !!(goal && String(goal.text || '').trim());
   }
 
   /* With no course goal written yet there is nothing to check on: the goal
      status and its next step are left out ({question id: true}). */
   function noGoalQuestions(data: SqData | null | undefined): Record<string, boolean> {
-    var out: Record<string, boolean> = {};
+    const out: Record<string, boolean> = {};
     if (!data || !data.parts || hasCourseGoal(data)) return out;
     data.parts.forEach(function (p) {
       if (p.kind !== 'goal_checkin') return;
@@ -120,7 +120,7 @@ import { esc } from '../shared/html.ts';
      teacher's own words (a `custom` part, and the preview, which is one)
      stay as they wrote them. */
   function promptText(q: SqQuestion, course: string | undefined, part?: SqPart): string {
-    var p = q.prompt || '';
+    const p = q.prompt || '';
     if (part && part.kind === 'custom') return p;
     return course ? p.replace(/\bthis class\b/g, course) : p;
   }
@@ -141,7 +141,7 @@ import { esc } from '../shared/html.ts';
       if ((v as SqScaleAnswer).level) return true;
       if ((v as SqScaleAnswer).levels && Object.keys((v as SqScaleAnswer).levels as Record<string, number>).length)
         return true;
-      var w = (v as SqScaleAnswer).why;
+      const w = (v as SqScaleAnswer).why;
       if (typeof w === 'string') return w.trim() !== '';
       return !!(
         w &&
@@ -172,13 +172,13 @@ import { esc } from '../shared/html.ts';
      sent agree. The ready-made reflections' choices are left as they are. */
   function tidyChoices(state: StudentPageState) {
     if (!Kinds || !state || !state.answers) return;
-    var kinds = Kinds;
+    const kinds = Kinds;
     (((state.data && state.data.parts) || []) as SqPart[]).forEach(function (p) {
       if (p.kind !== 'custom') return;
       (p.questions || []).forEach(function (q) {
         if (q.kind !== 'choice' || !Object.prototype.hasOwnProperty.call(state.answers, q.id)) return;
-        var v = state.answers[q.id];
-        var kept = kinds.choiceKept(q, v);
+        const v = state.answers[q.id];
+        const kept = kinds.choiceKept(q, v);
         if (JSON.stringify(kept) !== JSON.stringify(v)) state.answers[q.id] = kept;
       });
     });
@@ -195,12 +195,12 @@ import { esc } from '../shared/html.ts';
      with the part it is on, or null. */
   function firstMissing(state: StudentPageState): { part: number; q: SqQuestion } | null {
     tidyChoices(state);
-    var skip = noGoalQuestions(state.data);
-    var parts = (state.data && state.data.parts) || [];
-    for (var i = 0; i < parts.length; i++) {
-      var qs = parts[i].questions || [];
-      for (var j = 0; j < qs.length; j++) {
-        var q = qs[j];
+    const skip = noGoalQuestions(state.data);
+    const parts = (state.data && state.data.parts) || [];
+    for (let i = 0; i < parts.length; i++) {
+      const qs = parts[i].questions || [];
+      for (let j = 0; j < qs.length; j++) {
+        const q = qs[j];
         if (skip[q.id] || q.kind === 'section' || !Kinds || !Kinds.required(q)) continue;
         if (!isComplete(q, state.answers[q.id])) return { part: i, q: q };
       }
@@ -210,12 +210,12 @@ import { esc } from '../shared/html.ts';
 
   /* The answers as submit takes them: only the answered ones. */
   function collect(state: StudentPageState): Record<string, unknown> {
-    var out: Record<string, unknown> = {};
+    const out: Record<string, unknown> = {};
     tidyChoices(state);
     allQuestions(state.data).forEach(function (q) {
-      var v = state.answers[q.id];
+      const v = state.answers[q.id];
       if (Kinds && isNewKind(q)) {
-        var nv = Kinds.value(q, v);
+        const nv = Kinds.value(q, v);
         if (nv !== undefined) out[q.id] = nv;
         return;
       }
@@ -236,12 +236,12 @@ import { esc } from '../shared/html.ts';
   /* ── Rendering ─────────────────────────────────────────────── */
 
   function progressHtml(state: StudentPageState) {
-    var qs = countedQuestions(state.data);
-    var done = answeredCount(state);
-    var segs = qs.length <= 16 ? qs.length : 16;
-    var lit = qs.length <= 16 ? done : Math.round((done / qs.length) * 16);
-    var bar = '';
-    for (var i = 0; i < segs; i++) bar += '<span' + (i < lit ? ' class="on"' : '') + '></span>';
+    const qs = countedQuestions(state.data);
+    const done = answeredCount(state);
+    const segs = qs.length <= 16 ? qs.length : 16;
+    const lit = qs.length <= 16 ? done : Math.round((done / qs.length) * 16);
+    let bar = '';
+    for (let i = 0; i < segs; i++) bar += '<span' + (i < lit ? ' class="on"' : '') + '></span>';
     return (
       '<div class="sp-progress"><div class="sp-head-sub" id="sp-count">' +
       esc(done + ' of ' + qs.length + ' answered') +
@@ -252,13 +252,13 @@ import { esc } from '../shared/html.ts';
   }
 
   function renderConfirm(state: StudentPageState) {
-    var d: SqData = state.data!;
-    var first = (d.student && d.student.first_name) || '';
-    var parts: { title: string; count?: number }[] = slipParts(d);
-    var n = parts.reduce(function (sum, p) {
+    const d: SqData = state.data!;
+    const first = (d.student && d.student.first_name) || '';
+    const parts: { title: string; count?: number }[] = slipParts(d);
+    const n = parts.reduce(function (sum, p) {
       return sum + (p.count || 0);
     }, 0);
-    var minutes = Math.max(2, Math.round((n * 1.4) / 5) * 5 || 5);
+    const minutes = Math.max(2, Math.round((n * 1.4) / 5) * 5 || 5);
     return (
       header(className(d.course), 'Student Questions') +
       '<main class="sp-main sp-main-center">' +
@@ -310,9 +310,9 @@ import { esc } from '../shared/html.ts';
   }
 
   function questionBody(q: SqQuestion, v: SqAnswer, course: string | undefined): string {
-    var o = (q.options || {}) as SqOptions;
-    var id = 'q-' + q.id;
-    var html = '';
+    const o = (q.options || {}) as SqOptions;
+    const id = 'q-' + q.id;
+    let html = '';
     if (q.kind === 'text') {
       html +=
         '<label class="sp-q" for="' +
@@ -343,11 +343,11 @@ import { esc } from '../shared/html.ts';
       return html;
     }
     if (q.kind === 'short_set') {
-      var labels = o.labels && o.labels.length ? o.labels : [''];
-      var vals = Array.isArray(v) ? v : [];
+      const labels = o.labels && o.labels.length ? o.labels : [''];
+      const vals = Array.isArray(v) ? v : [];
       html += '<div class="sp-q" id="' + id + '">' + esc(promptText(q, course)) + '</div><div class="sp-shield">';
       labels.forEach(function (lab, i) {
-        var fid = id + '-' + i;
+        const fid = id + '-' + i;
         html +=
           '<div><label class="sp-sub-label" for="' +
           fid +
@@ -366,8 +366,8 @@ import { esc } from '../shared/html.ts';
       return html + '</div>';
     }
     if (q.kind === 'choice') {
-      var picked = Array.isArray(v) ? v : [];
-      var choices = (o.choices || []).slice();
+      const picked = Array.isArray(v) ? v : [];
+      const choices = (o.choices || []).slice();
       picked.forEach(function (p) {
         if (choices.indexOf(p) < 0) choices.push(p);
       });
@@ -381,7 +381,7 @@ import { esc } from '../shared/html.ts';
           ',minmax(0,1fr))">' +
           choices
             .map(function (c) {
-              var on = picked.indexOf(c) >= 0;
+              const on = picked.indexOf(c) >= 0;
               return (
                 '<button type="button" class="sp-seg-btn" role="radio" aria-checked="' +
                 on +
@@ -398,14 +398,14 @@ import { esc } from '../shared/html.ts';
           '</div>';
         return html;
       }
-      var single = o.multiple === false;
+      const single = o.multiple === false;
       html +=
         '<div class="sp-chips"' +
         (single ? ' role="radiogroup" aria-labelledby="' + id + '"' : ' role="group" aria-labelledby="' + id + '"') +
         '>' +
         choices
           .map(function (c) {
-            var on = picked.indexOf(c) >= 0;
+            const on = picked.indexOf(c) >= 0;
             return (
               '<button type="button" class="sp-chip" ' +
               (single ? 'role="radio" aria-checked="' : 'aria-pressed="') +
@@ -439,7 +439,7 @@ import { esc } from '../shared/html.ts';
       return html;
     }
     if (q.kind === 'goal_status') {
-      var gs = typeof v === 'string' ? v : '';
+      const gs = typeof v === 'string' ? v : '';
       html += '<div class="sp-q" id="' + id + '">' + esc(promptText(q, course)) + '</div>';
       html +=
         '<div class="sp-grid2" role="radiogroup" aria-labelledby="' +
@@ -464,8 +464,8 @@ import { esc } from '../shared/html.ts';
       return html;
     }
     if (q.kind === 'core_pick') {
-      var cp = typeof v === 'string' ? v : '';
-      var allowed = q.core_ids && q.core_ids.length ? q.core_ids : CORE_ORDER;
+      const cp = typeof v === 'string' ? v : '';
+      const allowed = q.core_ids && q.core_ids.length ? q.core_ids : CORE_ORDER;
       html +=
         '<div class="sp-q" id="' +
         id +
@@ -475,7 +475,7 @@ import { esc } from '../shared/html.ts';
         id +
         '" class="sp-core">';
       GROUPS.forEach(function (g) {
-        var ids = CORE_ORDER.filter(function (k) {
+        const ids = CORE_ORDER.filter(function (k) {
           return CORE[k].group === g && allowed.indexOf(k) >= 0;
         });
         if (!ids.length) return;
@@ -503,20 +503,20 @@ import { esc } from '../shared/html.ts';
       return html + '</div>';
     }
     if (q.kind === 'scale4') {
-      var sv = (v && typeof v === 'object' ? v : {}) as SqScaleAnswer;
+      const sv = (v && typeof v === 'object' ? v : {}) as SqScaleAnswer;
       html += '<div class="sp-q">' + esc(promptText(q, course)) + '</div>';
-      var cores = q.core_ids && q.core_ids.length ? q.core_ids : [null];
+      const cores = q.core_ids && q.core_ids.length ? q.core_ids : [null];
       cores.forEach(function (k) {
-        var key = k || '_';
-        var level = k ? ((sv.levels || {}) as Record<string, number>)[k] : sv.level;
-        var why = k
+        const key = k || '_';
+        const level = k ? ((sv.levels || {}) as Record<string, number>)[k] : sv.level;
+        const why = k
           ? sv.why && typeof sv.why === 'object'
             ? sv.why[k]
             : ''
           : typeof sv.why === 'string'
             ? sv.why
             : '';
-        var gid = id + '-' + key;
+        const gid = id + '-' + key;
         html += '<div class="sp-core">';
         if (k && CORE[k]) {
           html +=
@@ -585,7 +585,7 @@ import { esc } from '../shared/html.ts';
         '</section>'
       );
     }
-    var tag = '';
+    let tag = '';
     if (part.kind === 'about_me' && q.repeated_key) {
       tag = (q.repeated_key === 'better_at' ? 'Your course goal \u00b7 ' : '') + 'Asked again in January and June';
     }
@@ -600,11 +600,11 @@ import { esc } from '../shared/html.ts';
   /* The Goal Check-In in two cards: the course goal (from its goal status
      question) and the Core Competency goal (from its pick). */
   function goalSections(state: StudentPageState, part: SqPart) {
-    var course = state.data!.course.name;
-    var groups = goalGroups(part);
+    const course = state.data!.course.name;
+    const groups = goalGroups(part);
     return groups
       .map(function (g) {
-        var html = '<section class="sp-card">';
+        let html = '<section class="sp-card">';
         if (g.lead === 'goal_status' && !hasCourseGoal(state.data)) {
           // No goal to check on: say so instead of asking how it is going.
           return (
@@ -618,7 +618,7 @@ import { esc } from '../shared/html.ts';
         }
         if (g.lead === 'goal_status') {
           html += '<h2 class="sp-h2">' + esc('My ' + course + ' Goal') + '</h2>';
-          var goal = state.data!.context && state.data!.context.course_goal;
+          const goal = state.data!.context && state.data!.context.course_goal;
           if (goal && goal.text) {
             html +=
               '<div class="sp-earlier"><div class="sp-tag">' +
@@ -639,15 +639,17 @@ import { esc } from '../shared/html.ts';
   }
 
   function reflectionIntro(part: SqPart) {
-    var scale = (part.questions || []).filter(function (q) {
+    const scale = (part.questions || []).filter(function (q) {
       return q.kind === 'scale4' && (q.core_ids || []).length;
     })[0];
-    var groups: Record<string, boolean> = {};
+    const groups: Record<string, boolean> = {};
     ((scale && scale.core_ids) || []).forEach(function (k) {
       if (CORE[k]) groups[CORE[k].group] = true;
     });
-    var g = Object.keys(groups);
-    var kicker = [g.length === 1 ? g[0] : '', part.grade ? 'Grade ' + part.grade : ''].filter(Boolean).join(' \u00b7 ');
+    const g = Object.keys(groups);
+    const kicker = [g.length === 1 ? g[0] : '', part.grade ? 'Grade ' + part.grade : '']
+      .filter(Boolean)
+      .join(' \u00b7 ');
     return (
       '<section class="sp-card">' +
       (kicker ? '<div class="sp-kicker">' + esc(kicker) + '</div>' : '') +
@@ -658,10 +660,10 @@ import { esc } from '../shared/html.ts';
   }
 
   function renderPart(state: StudentPageState) {
-    var d: SqData = state.data!;
-    var part: SqPart = d.parts[state.part];
-    var course = d.course.name;
-    var body = '';
+    const d: SqData = state.data!;
+    const part: SqPart = d.parts[state.part];
+    const course = d.course.name;
+    let body = '';
     tidyChoices(state);
     if (state.preview) body += '<p class="sp-preview-note" role="note">This is a preview. Nothing is sent.</p>';
     if (part.kind === 'core_reflection') body += reflectionIntro(part);
@@ -673,10 +675,10 @@ import { esc } from '../shared/html.ts';
         body += questionCard(q, state.answers[q.id], part, course);
       });
     }
-    var last = state.part === d.parts.length - 1;
-    var next = d.parts[state.part + 1];
-    var nextLabel = next ? 'Next: ' + (next.kind === 'goal_checkin' ? 'My Goals' : next.title) : '';
-    var title = part.kind === 'goal_checkin' && state.part > 0 ? d.parts[0].title : part.title;
+    const last = state.part === d.parts.length - 1;
+    const next = d.parts[state.part + 1];
+    const nextLabel = next ? 'Next: ' + (next.kind === 'goal_checkin' ? 'My Goals' : next.title) : '';
+    const title = part.kind === 'goal_checkin' && state.part > 0 ? d.parts[0].title : part.title;
     return (
       header(title, course, progressHtml(state)) +
       '<main class="sp-main">' +
@@ -703,9 +705,9 @@ import { esc } from '../shared/html.ts';
   }
 
   function renderSent(state: StudentPageState) {
-    var d: SqData = state.data!;
-    var first = (d.student && d.student.first_name) || '';
-    var reflection = d.parts.some(function (p) {
+    const d: SqData = state.data!;
+    const first = (d.student && d.student.first_name) || '';
+    const reflection = d.parts.some(function (p) {
       return p.kind === 'core_reflection';
     });
     return (
@@ -735,13 +737,13 @@ import { esc } from '../shared/html.ts';
   /* ── Answers ───────────────────────────────────────────────── */
 
   function setAnswer(state: StudentPageState, q: SqQuestion, el: SqInput) {
-    var id = q.id;
-    var kind = el.dataset.kind;
+    const id = q.id;
+    const kind = el.dataset.kind;
     if (kind === 'text') {
       state.answers[id] = el.value;
     } else if (kind === 'short_set') {
-      var arr = Array.isArray(state.answers[id]) ? (state.answers[id] as string[]).slice() : [];
-      var n = ((q.options || {}).labels || ['']).length;
+      const arr = Array.isArray(state.answers[id]) ? (state.answers[id] as string[]).slice() : [];
+      const n = ((q.options || {}).labels || ['']).length;
       while (arr.length < n) arr.push('');
       arr[Number(el.dataset.i)] = el.value;
       state.answers[id] = arr;
@@ -750,8 +752,8 @@ import { esc } from '../shared/html.ts';
     } else if (kind === 'other') {
       setOther(state, q, el.value);
     } else if (kind === 'select') {
-      var v = el.value;
-      var ons = state.otherOn || (state.otherOn = {});
+      const v = el.value;
+      const ons = state.otherOn || (state.otherOn = {});
       if (Kinds && v === Kinds.OTHER) {
         ons[id] = true;
         state.answers[id] = [];
@@ -760,7 +762,7 @@ import { esc } from '../shared/html.ts';
         state.answers[id] = v ? [v] : [];
       }
     } else if (kind === 'why') {
-      var cur: SqScaleAnswer = Object.assign({}, (state.answers[id] || {}) as SqScaleAnswer);
+      const cur: SqScaleAnswer = Object.assign({}, (state.answers[id] || {}) as SqScaleAnswer);
       if (el.dataset.core === '_') cur.why = el.value;
       else
         cur.why = Object.assign({}, typeof cur.why === 'object' && cur.why ? cur.why : {}, {
@@ -771,9 +773,9 @@ import { esc } from '../shared/html.ts';
   }
 
   function toggleChoice(state: StudentPageState, q: SqQuestion, value: string) {
-    var single = (q.options || {}).multiple === false;
-    var cur = Array.isArray(state.answers[q.id]) ? (state.answers[q.id] as string[]).slice() : [];
-    var at = cur.indexOf(value);
+    const single = (q.options || {}).multiple === false;
+    let cur = Array.isArray(state.answers[q.id]) ? (state.answers[q.id] as string[]).slice() : [];
+    const at = cur.indexOf(value);
     if (single) cur = at >= 0 ? [] : [value];
     else if (at >= 0) cur.splice(at, 1);
     else cur.push(value);
@@ -785,15 +787,15 @@ import { esc } from '../shared/html.ts';
      typed Other kept. */
   function pickChoice(state: StudentPageState, q: SqQuestion, value: string) {
     if (!Kinds) return;
-    var single = (q.options || {}).multiple === false;
-    var list = Kinds.choicesOf(q);
-    var cur = Array.isArray(state.answers[q.id]) ? (state.answers[q.id] as string[]).slice() : [];
+    const single = (q.options || {}).multiple === false;
+    const list = Kinds.choicesOf(q);
+    const cur = Array.isArray(state.answers[q.id]) ? (state.answers[q.id] as string[]).slice() : [];
     if (single) {
       (state.otherOn || (state.otherOn = {}))[q.id] = false;
       state.answers[q.id] = cur.indexOf(value) >= 0 ? [] : [value];
       return;
     }
-    var at = cur.indexOf(value);
+    const at = cur.indexOf(value);
     if (at >= 0) cur.splice(at, 1);
     else if (list.indexOf(value) >= 0) cur.push(value);
     state.answers[q.id] = cur;
@@ -802,12 +804,12 @@ import { esc } from '../shared/html.ts';
   // Other pressed: chosen (one answer: the choices go) or not (the typed answer goes).
   function toggleOther(state: StudentPageState, q: SqQuestion): boolean {
     if (!Kinds) return false;
-    var ons = state.otherOn || (state.otherOn = {});
-    var on = !otherOn(state, q, state.answers[q.id]);
+    const ons = state.otherOn || (state.otherOn = {});
+    const on = !otherOn(state, q, state.answers[q.id]);
     ons[q.id] = on;
-    var single = (q.options || {}).multiple === false;
-    var list = Kinds.choicesOf(q);
-    var cur = (Array.isArray(state.answers[q.id]) ? state.answers[q.id] : []) as string[];
+    const single = (q.options || {}).multiple === false;
+    const list = Kinds.choicesOf(q);
+    const cur = (Array.isArray(state.answers[q.id]) ? state.answers[q.id] : []) as string[];
     state.answers[q.id] =
       on && single
         ? []
@@ -822,16 +824,16 @@ import { esc } from '../shared/html.ts';
      choice picked and Other goes off. */
   function setOther(state: StudentPageState, q: SqQuestion, text: string) {
     if (!Kinds) return;
-    var list = Kinds.choicesOf(q);
-    var single = (q.options || {}).multiple === false;
-    var cur = ((Array.isArray(state.answers[q.id]) ? state.answers[q.id] : []) as string[]).filter(function (x) {
+    const list = Kinds.choicesOf(q);
+    const single = (q.options || {}).multiple === false;
+    const cur = ((Array.isArray(state.answers[q.id]) ? state.answers[q.id] : []) as string[]).filter(function (x) {
       return !single && list.indexOf(x) >= 0;
     });
-    var t = String(text || '')
+    const t = String(text || '')
       .trim()
       .slice(0, 60);
-    var hit = Kinds.listedChoice(q, t);
-    var ons = state.otherOn || (state.otherOn = {});
+    const hit = Kinds.listedChoice(q, t);
+    const ons = state.otherOn || (state.otherOn = {});
     if (hit) {
       if (cur.indexOf(hit) < 0) cur.push(hit);
       ons[q.id] = false;
@@ -851,9 +853,9 @@ import { esc } from '../shared/html.ts';
   // A likert statement's column pressed: that one, or none when pressed again.
   function setLikert(state: StudentPageState, q: SqQuestion, si: number, choice: string) {
     if (!Kinds) return;
-    var s = Kinds.statementsOf(q)[si];
+    const s = Kinds.statementsOf(q)[si];
     if (s == null) return;
-    var cur: Record<string, string> = Object.assign(
+    const cur: Record<string, string> = Object.assign(
       {},
       (state.answers[q.id] && typeof state.answers[q.id] === 'object' ? state.answers[q.id] : {}) as Record<
         string,
@@ -868,10 +870,10 @@ import { esc } from '../shared/html.ts';
   // A ranking's row moved one place up (-1) or down (+1); from then on it is the student's order.
   function moveRank(state: StudentPageState, q: SqQuestion, i: number, dir: number): number {
     if (!Kinds) return -1;
-    var order = Kinds.rankOrder(q, state.answers[q.id]);
-    var j = i + dir;
+    const order = Kinds.rankOrder(q, state.answers[q.id]);
+    const j = i + dir;
     if (i < 0 || i >= order.length || j < 0 || j >= order.length) return -1;
-    var t = order[i];
+    const t = order[i];
     order[i] = order[j];
     order[j] = t;
     state.answers[q.id] = order;
@@ -879,10 +881,10 @@ import { esc } from '../shared/html.ts';
   }
 
   function setStep(state: StudentPageState, q: SqQuestion, core: string, step: number) {
-    var cur: SqScaleAnswer = Object.assign({}, (state.answers[q.id] || {}) as SqScaleAnswer);
+    const cur: SqScaleAnswer = Object.assign({}, (state.answers[q.id] || {}) as SqScaleAnswer);
     if (core === '_') cur.level = cur.level === step ? undefined : step;
     else {
-      var lv = Object.assign({}, cur.levels || {});
+      const lv = Object.assign({}, cur.levels || {});
       if (lv[core] === step) delete lv[core];
       else lv[core] = step;
       cur.levels = lv;
@@ -895,7 +897,7 @@ import { esc } from '../shared/html.ts';
   function send() {
     if (S.sending) return Promise.resolve();
     // A question marked with a star and not answered: say so, and go to it.
-    var miss = firstMissing(S);
+    const miss = firstMissing(S);
     if (miss) {
       S.message = STARRED;
       S.part = miss.part;
@@ -903,7 +905,7 @@ import { esc } from '../shared/html.ts';
       focusQuestion(miss.q);
       return Promise.resolve();
     }
-    var answers = collect(S);
+    const answers = collect(S);
     if (!Object.keys(answers).length) {
       S.message = MESSAGES.empty;
       paint();
@@ -924,12 +926,12 @@ import { esc } from '../shared/html.ts';
      second try: a refusal says why and the answers stay on screen.
      Answered already (`already_sent`) is as good as sent. */
   function sendFromCard(answers: Record<string, unknown>) {
-    var state = S;
-    var form = S.cardForm;
+    const state = S;
+    const form = S.cardForm;
     S.sending = true;
     S.message = '';
     paint();
-    var body = { questionnaire_id: form!.id, answers: answers };
+    const body = { questionnaire_id: form!.id, answers: answers };
     return (StudentPage as StudentPageFull).askClass('answer', body, form!.student).then(function (res) {
       if (S !== state || S.cardForm !== form || S.screen !== 'part') return;
       S.sending = false;
@@ -964,7 +966,7 @@ import { esc } from '../shared/html.ts';
   function starsDone() {
     if (!S || S.message !== STARRED || firstMissing(S)) return;
     S.message = '';
-    var m = root && root.querySelector('.sp-foot .sp-msg');
+    const m = root && root.querySelector('.sp-foot .sp-msg');
     if (m) m.remove();
   }
   // An answer changed by a press: the star message checked, the draft kept.
@@ -975,15 +977,15 @@ import { esc } from '../shared/html.ts';
 
   function updateCount() {
     starsDone();
-    var box = root && root.querySelector('.sp-progress');
+    const box = root && root.querySelector('.sp-progress');
     if (!box) return;
-    var tmp = document.createElement('div');
+    const tmp = document.createElement('div');
     tmp.innerHTML = progressHtml(S);
     box.replaceWith(tmp.firstChild as ChildNode);
   }
 
   function onClick(act: string, el: SqEl) {
-    var q = el.dataset.q ? questionById(el.dataset.q) : null;
+    const q = el.dataset.q ? questionById(el.dataset.q) : null;
     if (act === 'start' && S.data && S.data.check) {
       verifyIdentity();
     } else if (act === 'start') {
@@ -1031,9 +1033,9 @@ import { esc } from '../shared/html.ts';
           '"]',
       );
     } else if (act === 'starter' && q) {
-      var box = root.querySelector('#q-' + q.id) as HTMLTextAreaElement | null;
-      var cur = ((S.answers[q.id] || '') as string).replace(/\s+$/, '');
-      var add = el.dataset.text.replace(/\u2026$/, '').trim() + ' ';
+      const box = root.querySelector('#q-' + q.id) as HTMLTextAreaElement | null;
+      const cur = ((S.answers[q.id] || '') as string).replace(/\s+$/, '');
+      const add = el.dataset.text.replace(/\u2026$/, '').trim() + ' ';
       S.answers[q.id] = cur ? cur + '\n' + add : add;
       if (box) {
         box.value = S.answers[q.id] as string;
@@ -1044,16 +1046,16 @@ import { esc } from '../shared/html.ts';
       saveDraft();
       updateCount();
     } else if (act === 'other-open' && q) {
-      var row = root.querySelector('[data-other="' + q.id + '"]') as HTMLElement | null;
+      const row = root.querySelector('[data-other="' + q.id + '"]') as HTMLElement | null;
       if (row) {
         row.hidden = false;
         (row.querySelector('input') as HTMLInputElement).focus();
       }
     } else if (act === 'other-add' && q) {
-      var input = root.querySelector('#q-' + q.id + '-other') as HTMLInputElement | null;
-      var val = input ? input.value.trim().slice(0, 60) : '';
+      const input = root.querySelector('#q-' + q.id + '-other') as HTMLInputElement | null;
+      const val = input ? input.value.trim().slice(0, 60) : '';
       if (val) {
-        var list = Array.isArray(S.answers[q.id]) ? (S.answers[q.id] as string[]).slice() : [];
+        const list = Array.isArray(S.answers[q.id]) ? (S.answers[q.id] as string[]).slice() : [];
         if (list.indexOf(val) < 0) list.push(val);
         S.answers[q.id] = list;
         saveDraft();
@@ -1064,7 +1066,7 @@ import { esc } from '../shared/html.ts';
       kept();
       paint('[data-act="kc-pick"][data-q="' + cssEsc(q.id) + '"][data-value="' + cssEsc(el.dataset.value) + '"]');
     } else if (act === 'kc-other' && q && Kinds) {
-      var on = toggleOther(S, q);
+      const on = toggleOther(S, q);
       kept();
       paint(on ? '#q-' + cssId(q.id) + '-other' : '[data-act="kc-other"][data-q="' + cssEsc(q.id) + '"]');
     } else if (act === 'rate' && q && Kinds) {
@@ -1084,16 +1086,16 @@ import { esc } from '../shared/html.ts';
           '"]',
       );
     } else if ((act === 'rank-up' || act === 'rank-down') && q && Kinds) {
-      var dir = act === 'rank-up' ? -1 : 1;
-      var before = rankTops(q);
-      var to = moveRank(S, q, Number(el.dataset.i), dir);
+      const dir = act === 'rank-up' ? -1 : 1;
+      const before = rankTops(q);
+      const to = moveRank(S, q, Number(el.dataset.i), dir);
       if (to < 0) return;
       kept();
       paint();
       glide(q, before);
       // The focus stays on the row moved: the same arrow, or the other one at either end.
-      var sel = '[data-q="' + cssEsc(q.id) + '"][data-i="' + to + '"]';
-      var btn = (root.querySelector('[data-act="' + act + '"]' + sel) ||
+      const sel = '[data-q="' + cssEsc(q.id) + '"][data-i="' + to + '"]';
+      const btn = (root.querySelector('[data-act="' + act + '"]' + sel) ||
         root.querySelector('.sp-rq-move' + sel)) as HTMLElement | null;
       if (btn) btn.focus({ preventScroll: true });
     }
@@ -1108,8 +1110,8 @@ import { esc } from '../shared/html.ts';
      (about 200 ms); nothing fades. With Reduce Motion the rows that moved fade
      up in their new places instead. Read before the page is drawn again. */
   function rankTops(q: SqQuestion): Record<string, number> {
-    var out: Record<string, number> = {};
-    var list = (root && root.querySelector('[data-rank-q="' + cssEsc(q.id) + '"]')) as HTMLElement | null;
+    const out: Record<string, number> = {};
+    const list = (root && root.querySelector('[data-rank-q="' + cssEsc(q.id) + '"]')) as HTMLElement | null;
     if (!list || typeof list.querySelectorAll !== 'function') return out;
     list.querySelectorAll('li[data-rank]').forEach(function (li) {
       if (typeof li.getBoundingClientRect === 'function')
@@ -1118,21 +1120,21 @@ import { esc } from '../shared/html.ts';
     return out;
   }
   function glide(q: SqQuestion, before: Record<string, number>) {
-    var still =
+    const still =
       typeof window !== 'undefined' &&
       typeof window.matchMedia === 'function' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var list = (root && root.querySelector('[data-rank-q="' + cssEsc(q.id) + '"]')) as HTMLElement | null;
+    const list = (root && root.querySelector('[data-rank-q="' + cssEsc(q.id) + '"]')) as HTMLElement | null;
     if (!list) return;
-    var moved: HTMLElement[] = [];
+    const moved: HTMLElement[] = [];
     (list.querySelectorAll('li[data-rank]') as NodeListOf<HTMLElement>).forEach(function (li) {
-      var was = before[li.getAttribute('data-rank') as string];
+      const was = before[li.getAttribute('data-rank') as string];
       if (was == null || typeof li.getBoundingClientRect !== 'function') return;
-      var now = li.getBoundingClientRect();
+      const now = li.getBoundingClientRect();
       /* The screen's pixels to the row's own: at a Text Size the page is
          zoomed, and a transform is drawn at the zoom (1 when not zoomed). */
-      var scale = li.offsetHeight > 0 && now.height > 0 ? now.height / li.offsetHeight : 1;
-      var dy = (was - now.top) / scale;
+      const scale = li.offsetHeight > 0 && now.height > 0 ? now.height / li.offsetHeight : 1;
+      const dy = (was - now.top) / scale;
       if (!dy) return;
       if (still) return void (window.MotionSafety && window.MotionSafety.fade(li));
       li.style.transition = 'none';
@@ -1150,9 +1152,9 @@ import { esc } from '../shared/html.ts';
   /* The focus on a question: its first box, the chosen choice or the
      first, or its first button. */
   function focusQuestion(q: SqQuestion) {
-    var box = root && root.querySelector('[data-qbox="' + cssEsc(q.id) + '"]');
+    const box = root && root.querySelector('[data-qbox="' + cssEsc(q.id) + '"]');
     if (!box) return;
-    var el = (box.querySelector('input, textarea, select') ||
+    const el = (box.querySelector('input, textarea, select') ||
       box.querySelector('[role="radio"][tabindex="0"]') ||
       box.querySelector('button')) as HTMLElement | null;
     if (el && el.focus) el.focus({ preventScroll: false });
@@ -1164,7 +1166,7 @@ import { esc } from '../shared/html.ts';
 
   function onInput(el: SqInput) {
     if (!el.dataset || !el.dataset.q) return;
-    var q = questionById(el.dataset.q);
+    const q = questionById(el.dataset.q);
     if (!q) return;
     // A menu is read when its choice is made (onChange): choosing Other opens its box.
     if (el.dataset.kind === 'select') return;
@@ -1178,14 +1180,14 @@ import { esc } from '../shared/html.ts';
   // A menu chosen, or a date picked (a date also says so as it is typed: onInput).
   function onChange(el: SqInput) {
     if (!el.dataset || !el.dataset.q || !S || S.screen !== 'part') return;
-    var q = questionById(el.dataset.q);
+    const q = questionById(el.dataset.q);
     if (!q || !Kinds) return;
     if (el.dataset.kind === 'date') return onInput(el);
     if (el.dataset.kind !== 'select') return;
-    var was = otherOn(S, q, S.answers[q.id]);
+    const was = otherOn(S, q, S.answers[q.id]);
     setAnswer(S, q, el);
     kept();
-    var now = otherOn(S, q, S.answers[q.id]);
+    const now = otherOn(S, q, S.answers[q.id]);
     if (was !== now) paint(now ? '#q-' + cssId(q.id) + '-other' : '#q-' + cssId(q.id));
     else updateCount();
   }
@@ -1200,22 +1202,22 @@ import { esc } from '../shared/html.ts';
      #preview-reflection. It is read once and removed. A reflection in the
      shape the `form` route gives, or null for nothing to preview. */
   function readPreview(): SqData | null {
-    var d = null as SqDraft | null;
+    let d = null as SqDraft | null;
     try {
-      var raw = localStorage.getItem(PREVIEW_KEY);
+      const raw = localStorage.getItem(PREVIEW_KEY);
       localStorage.removeItem(PREVIEW_KEY);
       d = JSON.parse(raw || 'null');
     } catch (e) {
       d = null;
     }
     if (!d || typeof d !== 'object' || !Array.isArray(d.questions)) return null;
-    var seen: Record<string, boolean> = {};
-    var questions = d.questions
+    const seen: Record<string, boolean> = {};
+    const questions = d.questions
       .filter(function (q) {
         return q && typeof q === 'object' && str(q.kind) && str(q.prompt).trim();
       })
       .map(function (q, i) {
-        var id = String(q.id == null ? '' : q.id).replace(/[^\w-]/g, '');
+        let id = String(q.id == null ? '' : q.id).replace(/[^\w-]/g, '');
         if (!id || seen[id]) id = 'preview-' + (i + 1);
         seen[id] = true;
         return {
@@ -1272,8 +1274,8 @@ import { esc } from '../shared/html.ts';
 
   /* ── Demo Mode's reflections ───────────────────────────────── */
 
-  var DEMO_CUSTOM_ID = 'demo-q-unit2';
-  var UNIT2 = {
+  const DEMO_CUSTOM_ID = 'demo-q-unit2';
+  const UNIT2 = {
     title: 'Unit 2 Exit Reflection',
     description: 'A few questions about how the unit went. About 5 minutes.',
   };
@@ -1308,7 +1310,7 @@ import { esc } from '../shared/html.ts';
      questions, then a Section Heading and a Date, so every new kind can be
      tried. */
   function demoCustom(): SqData {
-    var q = function (n: number, kind: string, prompt: string, options: SqOptions): SqQuestion {
+    const q = function (n: number, kind: string, prompt: string, options: SqOptions): SqQuestion {
       return { id: 'demo-unit2-' + n, kind: kind, prompt: prompt, options: options, core_ids: [], teacher_only: false };
     };
     return {

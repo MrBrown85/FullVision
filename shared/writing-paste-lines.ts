@@ -36,7 +36,7 @@ export const WritingPasteLines = (function () {
   }
 
   function runOf(x: string, marks: import('../types/strict/L0-04').PasteMarks) {
-    var r: import('../types/strict/L0-04').WritingRun = { x: x };
+    const r: import('../types/strict/L0-04').WritingRun = { x: x };
     if (marks.b) r.b = true;
     if (marks.i) r.i = true;
     if (marks.u) r.u = true;
@@ -60,17 +60,17 @@ export const WritingPasteLines = (function () {
   }
 
   Builder.prototype.open = function () {
-    var it = this.item;
-    var kind = it ? 'item' : this.kinds[this.kinds.length - 1];
+    const it = this.item;
+    const kind = it ? 'item' : this.kinds[this.kinds.length - 1];
     this.line = { kind: kind, t: it && it.t, lvl: it && it.lvl, runs: [], space: false };
   };
 
   /** The line ends; kept when it has words, or is an empty line explicit asks for.*/
   Builder.prototype.flush = function (explicit: boolean) {
-    var l = this.line;
+    const l = this.line;
     if (!l) return;
     this.line = null;
-    var last = l.runs[l.runs.length - 1];
+    const last = l.runs[l.runs.length - 1];
     if (last) {
       last.x = last.x.replace(/ +$/, '');
       if (!last.x) l.runs.pop();
@@ -100,7 +100,7 @@ export const WritingPasteLines = (function () {
    * Source text: folded to single spaces, except inside <pre>, where its lines stay lines.
    **/
   Builder.prototype.text = function (s: string, marks: import('../types/strict/L0-04').PasteMarks) {
-    var self = this;
+    const self = this;
     if (!this.pre || this.cell) return this.add(String(s).replace(/[ \t\n\r\f]+/g, ' '), marks);
     String(s)
       .split(/\r\n?|\n/)
@@ -126,7 +126,7 @@ export const WritingPasteLines = (function () {
     }
     this.flush(false);
     this.kinds.push(kind);
-    var was = this.pre;
+    const was = this.pre;
     this.pre = isPre;
     fn();
     this.flush(false);
@@ -147,7 +147,7 @@ export const WritingPasteLines = (function () {
    * An <li>: at its aria-level when it has one (Docs), else at its list's depth.
    **/
   Builder.prototype.listItem = function (lvl: number | null, fn: () => void) {
-    var t = this.lists[this.lists.length - 1] || 'ul';
+    const t = this.lists[this.lists.length - 1] || 'ul';
     this.wordItem({ t: t, lvl: lvl === null ? Math.max(0, this.lists.length - 1) : lvl }, fn);
   };
 
@@ -157,7 +157,7 @@ export const WritingPasteLines = (function () {
   Builder.prototype.wordItem = function (it: { t: string; lvl: number }, fn: () => void) {
     if (this.cell) return this.block('p', false, fn);
     this.flush(false);
-    var was = this.item;
+    const was = this.item;
     this.item = it;
     fn();
     this.flush(false);
@@ -171,7 +171,7 @@ export const WritingPasteLines = (function () {
     el: Element,
     cellFn: (cell: Element, b: import('../types/strict/L0-04').PasteBuilder) => void,
   ) {
-    var self = this;
+    const self = this;
     if (this.cell) {
       rowsOf(el, []).forEach(function (tr) {
         cellsOf(tr).forEach(function (td) {
@@ -183,9 +183,9 @@ export const WritingPasteLines = (function () {
       return;
     }
     this.flush(false);
-    var rows = rowsOf(el, []).map(function (tr) {
+    const rows = rowsOf(el, []).map(function (tr) {
       return cellsOf(tr).map(function (td) {
-        var sub = new (Builder as unknown as import('../types/strict/L0-04').PasteBuilderCtor)(true);
+        const sub = new (Builder as unknown as import('../types/strict/L0-04').PasteBuilderCtor)(true);
         cellFn(td, sub);
         return { c: sub.cellRuns() };
       });
@@ -196,7 +196,7 @@ export const WritingPasteLines = (function () {
 
   Builder.prototype.cellRuns = function () {
     if (!this.line) return [];
-    var runs = this.line.runs;
+    const runs = this.line.runs;
     this.flush(false);
     return runs;
   };
@@ -204,9 +204,9 @@ export const WritingPasteLines = (function () {
   /** The document; trim drops empty lines at its start and end (a paste's, not the editor's).*/
   Builder.prototype.done = function (trim: boolean) {
     this.flush(false);
-    var b = this.blocks;
+    const b = this.blocks;
     if (!trim) return { v: 1, blocks: b };
-    var blank = function (x: import('../types/strict/L0-04').WritingBlock) {
+    const blank = function (x: import('../types/strict/L0-04').WritingBlock) {
       return x && x.c && !x.c.length;
     };
     while (b.length && blank(b[0])) b.shift();

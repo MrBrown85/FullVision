@@ -17,23 +17,23 @@ interface DemoPageReply {
 export const RowOwnerDemo = (function () {
   'use strict';
 
-  var PIECE = 'demo-jigsaw';
-  var RUBRIC = 'demo-rubric-jigsaw';
+  const PIECE = 'demo-jigsaw';
+  const RUBRIC = 'demo-rubric-jigsaw';
   // Row ids in the server's shape (uuids), so the sample goes through the same rule as a real piece.
-  var NOTES = 'd5000000-0000-4000-8000-000000000001';
-  var SIMULATION = 'd5000000-0000-4000-8000-000000000002';
+  const NOTES = 'd5000000-0000-4000-8000-000000000001';
+  const SIMULATION = 'd5000000-0000-4000-8000-000000000002';
 
   /**
    *@returns YYYY-MM-DD, `days` from today on this device
    */
   function day(days: number): string {
-    var d = new Date();
+    const d = new Date();
     d.setDate(d.getDate() + days);
     return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
   }
 
   function criterion(id: string, name: string, words: string[]) {
-    var c: Record<string, string | number | string[]> = {
+    const c: Record<string, string | number | string[]> = {
       id: id,
       name: name,
       weight: 1,
@@ -72,14 +72,14 @@ export const RowOwnerDemo = (function () {
   /** The sample piece as the server sends it, its grade returned yesterday.
    *  @param me the sample student's enrollment id */
   function piece(me: string) {
-    var level = { value: 3, modifier: 0, comment: null, beyond: null };
-    var criteria: Record<string, typeof level> = {};
+    const level = { value: 3, modifier: 0, comment: null, beyond: null };
+    const criteria: Record<string, typeof level> = {};
     criteria[NOTES] = level;
     criteria[SIMULATION] = level;
     // Cece and her partner, as the teacher's Pairs: the notes marked for each, the simulation for the pair.
-    var config = { pairs: [[me, 'demo-partner']], eachStudent: [NOTES], apart: {} };
-    var owner = window.RowOwner.ownerOf(config, 'pairs', me, 'proficiency');
-    var a = {
+    const config = { pairs: [[me, 'demo-partner']], eachStudent: [NOTES], apart: {} };
+    const owner = window.RowOwner.ownerOf(config, 'pairs', me, 'proficiency');
+    const a = {
       id: PIECE,
       title: 'Jigsaw',
       date: day(-6),
@@ -110,7 +110,7 @@ export const RowOwnerDemo = (function () {
   function page<R extends DemoPageReply | null | undefined>(reply: R, demo: { hash?: unknown } | null | undefined): R {
     if (!demo || !/^demo-card-split$/i.test(String(demo.hash || ''))) return reply;
     if (!reply || reply.ok !== true || !window.RowOwner) return reply;
-    var me = reply.student && reply.student.enrollment_id;
+    const me = reply.student && reply.student.enrollment_id;
     // Cece's first class only: her second class (demo-cece-hum) has no rubric work.
     if (typeof me !== 'string' || me === 'demo-cece-hum') return reply;
     return Object.assign({}, reply, {

@@ -64,8 +64,8 @@ export const AudioRecSession = (function () {
       this.cfg = cfg;
       // The level meter's context is made now, inside the tap that started
       // the recording: iOS lets audio start only from a tap.
-      var w = window as Window & { AudioContext?: typeof AudioContext; webkitAudioContext?: typeof AudioContext };
-      var Ctx = w.AudioContext || w.webkitAudioContext;
+      const w = window as Window & { AudioContext?: typeof AudioContext; webkitAudioContext?: typeof AudioContext };
+      const Ctx = w.AudioContext || w.webkitAudioContext;
       /** @type {AudioContext | null} */
       this.ctx = null;
       try {
@@ -114,7 +114,7 @@ export const AudioRecSession = (function () {
     }
 
     _takeLock() {
-      var wl = navigator.wakeLock;
+      const wl = navigator.wakeLock;
       if (!wl || this.state === 'stopped' || document.visibilityState !== 'visible') return;
       wl.request('screen').then(
         lock => {
@@ -133,10 +133,10 @@ export const AudioRecSession = (function () {
 
     _piece(e: BlobEvent) {
       if (!e.data || !e.data.size) return;
-      var blob = e.data;
-      var n = this.n++;
-      var ms = this.ms();
-      var hand = this.opts.onPiece;
+      const blob = e.data;
+      const n = this.n++;
+      const ms = this.ms();
+      const hand = this.opts.onPiece;
       this.got = true;
       this.chunks.push(blob);
       this.saving = this.saving
@@ -147,7 +147,7 @@ export const AudioRecSession = (function () {
 
     /** Some Safari versions give no piece until Stop: with none after two pieces' time, they are asked for on a timer. */
     _watch() {
-      var every = this.cfg.pieceMs;
+      const every = this.cfg.pieceMs;
       window.setTimeout(() => {
         if (this.got || this.state === 'stopped' || !this.rec) return;
         this.poke = window.setInterval(() => {
@@ -157,12 +157,12 @@ export const AudioRecSession = (function () {
     }
 
     _meter() {
-      var ctx = this.ctx;
+      const ctx = this.ctx;
       if (!ctx || !this.stream) return;
-      var analyser = ctx.createAnalyser();
+      const analyser = ctx.createAnalyser();
       analyser.fftSize = 1024;
       ctx.createMediaStreamSource(this.stream).connect(analyser);
-      var frame = new Uint8Array(analyser.fftSize);
+      const frame = new Uint8Array(analyser.fftSize);
       this.quietSince = performance.now();
       this.timer = window.setInterval(() => {
         // Ready (armed, not recording yet): the level still moves the Get Ready rings and can say it hears nothing.
@@ -173,7 +173,7 @@ export const AudioRecSession = (function () {
     }
 
     _level(level: number) {
-      var now = performance.now();
+      const now = performance.now();
       if (level >= this.cfg.quiet) {
         this.quietSince = now;
         this.warned = false;
@@ -209,7 +209,7 @@ export const AudioRecSession = (function () {
       this.stopping = new Promise(resolve => {
         this.done = resolve;
       });
-      var rec = this.rec;
+      const rec = this.rec;
       if (rec && rec.state !== 'inactive') rec.stop();
       else this._settle();
       if (reason && this.opts.onStopped) this.opts.onStopped({ ms: this.kept, reason: reason });
@@ -219,7 +219,7 @@ export const AudioRecSession = (function () {
     /** Done once every piece is on the device and handed on. */
     _settle() {
       this._cleanUp();
-      var done = this.done;
+      const done = this.done;
       this.done = null;
       this.saving.then(() => {
         if (done) done({ blob: new Blob(this.chunks, { type: this.mime }), mime: this.mime, ms: this.kept });
@@ -228,7 +228,7 @@ export const AudioRecSession = (function () {
 
     begin(stream: MediaStream) {
       this.stream = stream;
-      var rec = new MediaRecorder(stream, { mimeType: this.mime, audioBitsPerSecond: this.cfg.bits });
+      const rec = new MediaRecorder(stream, { mimeType: this.mime, audioBitsPerSecond: this.cfg.bits });
       this.rec = rec;
       rec.ondataavailable = e => this._piece(e);
       // The browser stopped it by itself (an interruption): keep what was saved.
@@ -257,7 +257,7 @@ export const AudioRecSession = (function () {
     /** Starts recording on the stream that is already open. Nothing before this call is in the take. */
     go() {
       if (this.state !== 'ready' && this.state !== 'starting') return;
-      var rec = this.rec;
+      const rec = this.rec;
       if (!rec) return;
       rec.start(this.cfg.pieceMs);
       this.state = 'recording';
@@ -269,7 +269,7 @@ export const AudioRecSession = (function () {
 
     /** What AudioRecorder.start resolves with. */
     handle() {
-      var self = this;
+      const self = this;
       return {
         get state() {
           return self.state;

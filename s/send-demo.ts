@@ -20,14 +20,14 @@ const DEMO_TAKES = {
 /* The `work` reply for Demo Mode's class on `day`, as the contract gives it, or null with Send Work off. */
 export function demoWorkOf(state: StudentPageState, day: string) {
   if (!state.demoSend || !state.reply) return null;
-  var sentFor = state.demoSent || {};
+  const sentFor = state.demoSent || {};
   // #demo-card-revise (S11-F2): the pieces returned for revision (s/feedback.js).
-  var revs =
+  const revs =
     typeof (StudentPage as StudentPageFull).demoRevisions === 'function'
       ? (StudentPage as StudentPageFull).demoRevisions(state)
       : null;
   // Returned pieces with pages in (s/feedback.js), as the server's `work` lists a returned piece's work.
-  var handed =
+  const handed =
     typeof (StudentPage as StudentPageFull).demoHandedIn === 'function'
       ? (StudentPage as StudentPageFull).demoHandedIn(state)
       : {};
@@ -49,10 +49,10 @@ export function demoWorkOf(state: StudentPageState, day: string) {
 
 /* A piece the sample takes work for, or `rec`, what has been handed in for it. */
 function takenWork(a: StudentPageAssessment, rec: StudentPageState['demoSent'][string] | null, day: string) {
-  var takes = DEMO_TAKES[a.id] || {};
-  var due = a.due_date ? String(a.due_date).slice(0, 10) : '';
-  var closes = takes.after === 'stop' && due ? due : null;
-  var open = !closes || day <= closes;
+  const takes = DEMO_TAKES[a.id] || {};
+  const due = a.due_date ? String(a.due_date).slice(0, 10) : '';
+  const closes = takes.after === 'stop' && due ? due : null;
+  const open = !closes || day <= closes;
   return {
     id: a.id,
     students_send: takes.students_send || 'nothing',
@@ -115,8 +115,8 @@ function handedWork(a: StudentPageAssessment, h: StudentDemoHandedIn) {
    can't be changed; a revision can be until the teacher starts grading it.
    Late is judged by Revise By. */
 function revisionWork(a: StudentPageAssessment, r: StudentDemoRevision, day: string) {
-  var rec = r.revision;
-  var open = !r.returned;
+  const rec = r.revision;
+  const open = !r.returned;
   return {
     id: a.id,
     students_send: 'photos',

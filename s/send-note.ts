@@ -24,10 +24,10 @@ import { esc } from '../shared/html.ts';
 
 export const SendNote = (function () {
   'use strict';
-  var WARN = 200;
+  const WARN = 200;
 
   function left(note: string, max: number) {
-    var n = max - String(note || '').length;
+    const n = max - String(note || '').length;
     if (n > WARN) return '';
     return n <= 0 ? 'The note is full.' : n + (n === 1 ? ' character' : ' characters') + ' left.';
   }
@@ -48,21 +48,21 @@ export const SendNote = (function () {
   /** The note as typed, cut to max; the box grown and the count and scroll kept up.
    **/
   function input(el: HTMLTextAreaElement, max: number) {
-    var note = String(el.value || '').slice(0, max);
-    var wrap = el.parentNode;
-    var page = window.StudentPage;
+    const note = String(el.value || '').slice(0, max);
+    const wrap = el.parentNode;
+    const page = window.StudentPage;
     if (page && page.grow) page.grow(el);
-    var count = wrap && (wrap as Element).querySelector('#sp-send-count');
+    const count = wrap && (wrap as Element).querySelector('#sp-send-count');
     if (count) count.textContent = left(note, max);
-    var foot = wrap && (wrap as Element).querySelector('.sp-send-foot');
+    const foot = wrap && (wrap as Element).querySelector('.sp-send-foot');
     if (!foot || el.selectionEnd < el.value.length || !window.scrollBy) return note;
-    var over =
+    const over =
       (count && count.textContent ? count : el).getBoundingClientRect().bottom + 12 - foot.getBoundingClientRect().top;
     if (over > 0) window.scrollBy(0, over);
     return note;
   }
 
-  var PLAN_ARROW =
+  const PLAN_ARROW =
     '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
   /** Your Plan From Last Time and Did You Do It? (S10-F2), above the note. Moved here from s/send.js.
    **/
@@ -76,7 +76,7 @@ export const SendNote = (function () {
       '</p><h3 class="sp-send-plan-ask" id="sp-send-plan-ask">Did You Do It?</h3><div class="sp-choices" role="radiogroup" aria-label="Did you follow your plan?">' +
       Object.keys(FOLLOWED)
         .map(function (k) {
-          var on = send.followed === k;
+          const on = send.followed === k;
           return (
             // Yes green when chosen, as the board; Partly and Not This Time blue.
             '<button type="button" class="sp-choice' +
@@ -100,9 +100,9 @@ export const SendNote = (function () {
   /** The button, and the assignment under it when open.
    * @param p the piece*/
   function about(p: SvPiece, open: boolean) {
-    var view = window.StudentPageView;
-    var rubric = window.StudentRubric;
-    var body =
+    const view = window.StudentPageView;
+    const rubric = window.StudentRubric;
+    const body =
       (p.description ? '<p class="sp-piece-about">' + esc(p.description) + '</p>' : '') +
       // A handout opens from the Assignments list only: send.js keeps the draft first (send-handout).
       (view && view.resourcesHtml
@@ -131,19 +131,19 @@ export const SendNote = (function () {
     );
   }
 
-  var drafts: Record<string, StudentSendJob> = {};
+  let drafts: Record<string, StudentSendJob> = {};
   /** Back from Check and Send: a send not started, with something in it, is kept for its piece.
    **/
   function keep(send: StudentSendJob) {
-    var key = send.student + ':' + send.id + ':' + !!send.replace;
+    const key = send.student + ':' + send.id + ':' + !!send.replace;
     if (send.step === 'check' && !send.busy && (send.pages.length || send.note)) drafts[key] = send;
     else delete drafts[key];
   }
   /** The draft for this student's piece, if one is kept, taken off the list.
    **/
   function kept(student: string, id: string, replace: boolean) {
-    var key = student + ':' + id + ':' + !!replace;
-    var send = drafts[key];
+    const key = student + ':' + id + ':' + !!replace;
+    const send = drafts[key];
     delete drafts[key];
     return send && send.step === 'check' ? send : null;
   }

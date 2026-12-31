@@ -17,7 +17,7 @@ export const RubricDraft = (function () {
 
   // The Proficient column keeps at most this many statements, so a drafted
   // rubric still fits the half and quarter sheet handouts.
-  var MAX_PROFICIENT = 3;
+  const MAX_PROFICIENT = 3;
 
   function _clean(s: unknown) {
     return String(s == null ? '' : s)
@@ -31,9 +31,9 @@ export const RubricDraft = (function () {
      keeps in tag.i_can_text. */
   function statementsOf(tag: Partial<FvTag> | null | undefined) {
     if (!tag) return [];
-    var list = tag.i_can_statements || tag.iCanStatements;
+    let list = tag.i_can_statements || tag.iCanStatements;
     if (!Array.isArray(list) || !list.length) {
-      var text = tag.i_can_text || tag.iCanText || tag.text || '';
+      const text = tag.i_can_text || tag.iCanText || tag.text || '';
       list = String(text).split(/\n+/);
     }
     return list.map(_clean).filter(Boolean);
@@ -42,8 +42,8 @@ export const RubricDraft = (function () {
   /* "I can design for welding." → "design for welding". A statement that
      doesn't start with "I can" is kept as written. */
   function actionOf(statement: unknown) {
-    var s = _clean(statement);
-    var m = s.match(/^i\s+(?:can|am able to)\s+(.+)$/i);
+    const s = _clean(statement);
+    const m = s.match(/^i\s+(?:can|am able to)\s+(.+)$/i);
     return m ? m[1] : s;
   }
 
@@ -58,10 +58,10 @@ export const RubricDraft = (function () {
     draft: import('../types/strict/L0-04').LevelDraft,
     saved: import('../types/strict/L0-04').SavedWording | null | undefined,
   ) {
-    var used = false;
+    let used = false;
     if (saved) {
       [1, 2, 3, 4].forEach(function (l) {
-        var t = String(saved[l] || '').trim();
+        const t = String(saved[l] || '').trim();
         if (t) {
           draft.levels[l] = t;
           used = true;
@@ -84,7 +84,7 @@ export const RubricDraft = (function () {
   }
 
   function _drafted(tag: Partial<FvTag> | null | undefined): import('../types/strict/L0-04').LevelDraft {
-    var statements = statementsOf(tag);
+    const statements = statementsOf(tag);
     if (!statements.length) {
       return {
         generic: true,
@@ -96,8 +96,8 @@ export const RubricDraft = (function () {
         },
       };
     }
-    var first = actionOf(statements[0]);
-    var proficient = statements
+    const first = actionOf(statements[0]);
+    const proficient = statements
       .slice(0, MAX_PROFICIENT)
       .map(function (s: string) {
         return _sentence('I can ' + actionOf(s));
@@ -125,7 +125,7 @@ export const RubricDraft = (function () {
     newId: () => string,
     saved: import('../types/strict/L0-04').SavedWording | null | undefined,
   ) {
-    var d = draftLevels(tag, saved);
+    const d = draftLevels(tag, saved);
     return {
       id: newId(),
       name: _tagName(tag),
@@ -152,7 +152,7 @@ export const RubricDraft = (function () {
   }
 
   function hasDescriptors(crit: FvCriterion | null | undefined) {
-    var levels = (crit && crit.levels) || {};
+    const levels = (crit && crit.levels) || {};
     return [1, 2, 3, 4].some(function (l) {
       return !!String(levels[l] || '').trim();
     });
@@ -164,8 +164,8 @@ export const RubricDraft = (function () {
 
   // FNV-1a, 32 bits, base 36: short and the same in every browser.
   function _hash(s: string) {
-    var h = 0x811c9dc5;
-    for (var i = 0; i < s.length; i++) {
+    let h = 0x811c9dc5;
+    for (let i = 0; i < s.length; i++) {
       h ^= s.charCodeAt(i);
       h = Math.imul(h, 0x01000193) >>> 0;
     }
@@ -178,9 +178,9 @@ export const RubricDraft = (function () {
      different statements (Science 8 vs Science 9) doesn't. Never a tag id,
      which differs in every class. */
   function competencyKey(tag: Partial<FvTag> | null | undefined) {
-    var label = _norm((tag && (tag.label || tag.name || tag.code)) || '');
+    const label = _norm((tag && (tag.label || tag.name || tag.code)) || '');
     if (!label) return '';
-    var statements = statementsOf(tag).map(_norm);
+    const statements = statementsOf(tag).map(_norm);
     return (label + (statements.length ? '#' + _hash(statements.join('|')) : '')).slice(0, 400);
   }
 
@@ -193,18 +193,18 @@ export const RubricDraft = (function () {
     getTag: (id: string) => Partial<FvTag> | null | undefined,
     getSaved: (key: string) => import('../types/strict/L0-04').SavedWording | null | undefined,
   ) {
-    var out: { key: string; level: number; text: string }[] = [];
+    const out: { key: string; level: number; text: string }[] = [];
     // A Six-Point rubric's levels are scores, not the four proficiency levels.
     if (rubric && Array.isArray(rubric.scale) && rubric.scale.length) return out;
     ((rubric && rubric.criteria) || []).forEach(function (crit) {
       if (!crit || (crit.tagIds || []).length !== 1) return;
-      var tag = getTag((crit.tagIds as string[])[0]);
-      var key = competencyKey(tag);
+      const tag = getTag((crit.tagIds as string[])[0]);
+      const key = competencyKey(tag);
       if (!key) return;
-      var plain = _drafted(tag).levels;
-      var saved = getSaved(key) || {};
+      const plain = _drafted(tag).levels;
+      const saved = getSaved(key) || {};
       [1, 2, 3, 4].forEach(function (l) {
-        var text = String((crit.levels && crit.levels[l]) || '').trim();
+        const text = String((crit.levels && crit.levels[l]) || '').trim();
         if (!text || text === plain[l] || text === String(saved[l] || '').trim()) return;
         out.push({ key: key, level: l, text: text });
       });

@@ -30,13 +30,13 @@ export interface RecHearState {
 import type { StudentPageState } from './student.ts';
 export const RecHear = (function () {
   'use strict';
-  var S: StudentPageState | null = null;
-  var RATES = [1, 1.5, 2];
+  let S: StudentPageState | null = null;
+  const RATES = [1, 1.5, 2];
 
   const on = window.RecUi.on;
 
   function dom(H: RecHearState) {
-    var root = H.root || document.body;
+    const root = H.root || document.body;
     return { root: root, wave: root.querySelector<HTMLElement>('[data-rcl-wave]') };
   }
 
@@ -44,24 +44,24 @@ export const RecHear = (function () {
    * Changes what moves with the playhead, in place.
    **/
   function tick(H: RecHearState, ms: number) {
-    var d = dom(H);
-    var total = H.total || 1;
-    var playing = !!(H.player && H.player.playing());
+    const d = dom(H);
+    const total = H.total || 1;
+    const playing = !!(H.player && H.player.playing());
     if (d.wave) window.AudioWave.paint(d.wave, { played: ms / total });
-    var t = d.root.querySelector('[data-rcl-time]');
+    const t = d.root.querySelector('[data-rcl-time]');
     if (t) t.textContent = window.RecordingModel.fmt(ms) + ' / ' + window.RecordingModel.fmt(total);
-    var play = d.root.querySelector('[data-rcl-play]');
+    const play = d.root.querySelector('[data-rcl-play]');
     if (play) {
       play.classList.toggle('is-playing', playing);
       play.setAttribute('aria-label', playing ? 'Pause' : 'Play');
     }
-    var now = window.RecCardModel.activeAt(H.comments, ms);
+    const now = window.RecCardModel.activeAt(H.comments, ms);
     d.root.querySelectorAll('.sp-rcl-comment').forEach(function (el: Element) {
-      var lit = !!now && el.getAttribute('data-id') === now.id;
+      const lit = !!now && el.getAttribute('data-id') === now.id;
       el.classList.toggle('is-on', lit);
       if (lit) el.setAttribute('aria-current', 'true');
       else el.removeAttribute('aria-current');
-      var word = el.querySelector('[data-rcl-now]');
+      const word = el.querySelector('[data-rcl-now]');
       if (word) word.textContent = lit && playing ? 'Playing' : '';
     });
   }
@@ -69,8 +69,8 @@ export const RecHear = (function () {
   /** The player, made the first time it is needed.*/
   function player(H: RecHearState) {
     if (H.player) return H.player;
-    var M = window.RecordingModel;
-    var p = window.AudioPlayer.create({
+    const M = window.RecordingModel;
+    const p = window.AudioPlayer.create({
       segments: M.segments(H.rec.parts),
       urlOf: (x: RecPart) => H.urls[x.id],
     });
@@ -105,7 +105,7 @@ export const RecHear = (function () {
    **/
   function playFrom(H: RecHearState, ms: number) {
     window.RecPlay.stop();
-    var p = player(H);
+    const p = player(H);
     p.seek(ms);
     Promise.resolve(p.play()).then(null, () => tick(H, ms));
     tick(H, ms);
@@ -113,7 +113,7 @@ export const RecHear = (function () {
 
   function toggle(H: RecHearState) {
     window.RecPlay.stop();
-    var p = player(H);
+    const p = player(H);
     Promise.resolve(p.toggle()).then(null, () => tick(H, p.time()));
     tick(H, p.time());
   }
@@ -121,21 +121,21 @@ export const RecHear = (function () {
   function speed(H: RecHearState) {
     H.rate = (H.rate + 1) % RATES.length;
     if (H.player) H.player.rate(RATES[H.rate]);
-    var b = dom(H).root.querySelector('[data-rcl-speed]');
+    const b = dom(H).root.querySelector('[data-rcl-speed]');
     if (b) b.textContent = RATES[H.rate] + '×';
   }
 
   /** The waveform's bars take each person's colour, and its pins sit at the comments.*/
   function drawn(H: RecHearState) {
-    var d = dom(H);
+    const d = dom(H);
     if (!d.wave) return;
-    var M = window.RecordingModel;
-    var total = Math.max(1, M.total(H.rec.parts));
-    var at = 0;
+    const M = window.RecordingModel;
+    const total = Math.max(1, M.total(H.rec.parts));
+    let at = 0;
     H.wave.spans.forEach(function (s) {
-      var c = M.colour(H.rec.members, s.by, H.rec.me).solid;
+      const c = M.colour(H.rec.members, s.by, H.rec.me).solid;
       d.wave!.querySelectorAll<HTMLElement>('.aw-bars').forEach(function (layer) {
-        for (var i = at; i < at + s.n && i < layer.children.length; i++) {
+        for (let i = at; i < at + s.n && i < layer.children.length; i++) {
           (layer.children[i] as HTMLElement).style.setProperty('--aw-played-c', c);
           (layer.children[i] as HTMLElement).style.setProperty('--aw-ahead-c', window.RecCardModel.lighten(c));
         }
@@ -144,15 +144,15 @@ export const RecHear = (function () {
     });
     window.AudioWave.paint(d.wave, {
       pins: H.comments.map((c: RecComment) => {
-        var crit = H.criteria.filter((x: RecCriterion) => x.id === c.crit)[0];
-        var t = M.fmt(c.at);
+        const crit = H.criteria.filter((x: RecCriterion) => x.id === c.crit)[0];
+        const t = M.fmt(c.at);
         return { id: c.id, at: c.at / total, label: t, name: 'Comment at ' + t + (crit ? ', ' + crit.name : '') };
       }),
     });
     d.wave!.onclick = function (e: MouseEvent) {
-      var pin = (e.target as Element).closest('.aw-pin');
-      var pid = pin ? pin.getAttribute('data-pin-id') : '';
-      var c = pid ? H.comments.filter((x: RecComment) => x.id === pid)[0] : null;
+      const pin = (e.target as Element).closest('.aw-pin');
+      const pid = pin ? pin.getAttribute('data-pin-id') : '';
+      const c = pid ? H.comments.filter((x: RecComment) => x.id === pid)[0] : null;
       playFrom(H, c ? c.at : window.AudioWave.at(d.wave!, e.clientX) * total);
     };
     tick(H, H.player ? H.player.time() : 0);
@@ -162,12 +162,12 @@ export const RecHear = (function () {
    * Opens Listen to Recording on a returned piece, and plays from `at` when given.
    **/
   function open(aid: string, at: number | null) {
-    var rec = window.RecCard.store.recs[aid];
+    const rec = window.RecCard.store.recs[aid];
     if (!S || !rec || !on()) return;
-    var view = (StudentPage as StudentPageFull).viewOf ? (StudentPage as StudentPageFull).viewOf(S) : null;
-    var piece = view && view.work.filter(x => x.id === aid)[0];
+    const view = (StudentPage as StudentPageFull).viewOf ? (StudentPage as StudentPageFull).viewOf(S) : null;
+    const piece = view && view.work.filter(x => x.id === aid)[0];
     Promise.all([window.RecData.urls(aid), window.RecData.feedback(aid)]).then(function (got) {
-      var s = window.RecCardModel.split(got[1].comments);
+      const s = window.RecCardModel.split(got[1].comments);
       window.RecPlay.stop();
       S!.rch = {
         aid: aid,
@@ -200,25 +200,25 @@ export const RecHear = (function () {
   /** The page's own Reflect on Feedback, through its button on Your Feedback. */
   function reflect() {
     back();
-    var b = document.querySelector('[data-act="reflect-open"]') as HTMLElement | null;
+    const b = document.querySelector('[data-act="reflect-open"]') as HTMLElement | null;
     if (b) b.click();
   }
 
   /** Does the page offer Reflect on Feedback on this piece?*/
   function canReflect(H: RecHearState) {
-    var view = (StudentPage as StudentPageFull).viewOf ? (StudentPage as StudentPageFull).viewOf(S!) : null;
-    var p = H.piece;
+    const view = (StudentPage as StudentPageFull).viewOf ? (StudentPage as StudentPageFull).viewOf(S!) : null;
+    const p = H.piece;
     return !!(view && view.reflectOn && p && p.kind === 'back' && p.result && p.result.text);
   }
 
   function render(state: StudentPageState) {
-    var H = state.rch;
+    const H = state.rch;
     if (!H) return '<main class="sp-main"></main>';
     return window.RecHearView.html(H, canReflect(H));
   }
 
   function click(act: string, el: Element) {
-    var H = S && S.screen === 'rec-listen' && S.rch;
+    const H = S && S.screen === 'rec-listen' && S.rch;
     if (!H || act.indexOf('rcl-') !== 0) return;
     if (act === 'rcl-back') return back();
     if (act === 'rcl-toggle') return toggle(H);

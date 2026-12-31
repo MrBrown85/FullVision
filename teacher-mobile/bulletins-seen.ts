@@ -134,7 +134,7 @@ export const MBulletinsSeen = (function () {
   > = new Map();
 
   function read(cid: ClassId, id: BulletinId) {
-    let r = reads.get(cid + '|' + id);
+    const r = reads.get(cid + '|' + id);
     if (r && (r.wait || Date.now() - r.at < FRESH)) return r;
     const me = { at: Date.now(), data: r ? r.data : null, wait: null as Promise<BulletinSeenData | null> | null };
     me.wait = whoHasSeen(cid, id).then(d => {

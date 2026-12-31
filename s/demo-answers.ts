@@ -35,7 +35,7 @@ export function keepDemo(hash: string) {
   }
 }
 export function isoDay(offset: number) {
-  var t = new Date();
+  const t = new Date();
   t.setDate(t.getDate() + offset);
   return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0');
 }
@@ -50,7 +50,7 @@ export function demoBirthday() {
    plan 1.2). Some work is returned, some is a draft, one returned grade
    has a newer draft over it, and some is not graded. */
 export function demoClass() {
-  var cls = demoScience();
+  const cls = demoScience();
   // #demo-card-group: one more piece, sent by Cece's group (S12-F1); every other demo is as it was.
   if (pageState.demo && pageState.demo.group) {
     cls.work.unshift({
@@ -317,13 +317,13 @@ function demoCore(ids: string[] | undefined) {
 /* What a sample piece's category counts, by the server's rule
    (migrations/local-test/s4-m1-contract.md, "category_percent"). */
 function demoPercent(cls: StudentDemoClass, w: StudentDemoWork, system: string) {
-  var cats = cls.categories || [];
-  var k = cats.filter(function (c: { name: string; weight: number }) {
+  const cats = cls.categories || [];
+  const k = cats.filter(function (c: { name: string; weight: number }) {
     return c.name === w.category;
   })[0];
   if (!k || w.score_mode === 'dibels') return null;
   if (k.weight === 0) return 0;
-  var total = cats.reduce(function (sum: number, c: { name: string; weight: number }) {
+  const total = cats.reduce(function (sum: number, c: { name: string; weight: number }) {
     return sum + c.weight;
   }, 0);
   return system !== 'proficiency' && total === 100 ? k.weight : null;
@@ -401,9 +401,9 @@ function demoClassFor(enrollment: string) {
    returned, the returned copy while a newer draft waits, the working copy
    otherwise. */
 export function returnedGrade(work: StudentDemoWork) {
-  var ret = work.ret;
+  const ret = work.ret;
   if (!ret || !ret.returned_at || !work.working) return null;
-  var grade = ret.is_draft ? ret.returned_copy : work.working;
+  const grade = ret.is_draft ? ret.returned_copy : work.working;
   if (!grade) return null;
   return demoRows(grade);
 }
@@ -413,15 +413,15 @@ export function returnedGrade(work: StudentDemoWork) {
    Comment, a level per competency, a level per criterion, the ticks. */
 function copyOf(rows: StudentDemoGrade | null) {
   if (!rows) return null;
-  var score = rows.score || {};
+  const score = rows.score || {};
   function level(r: StudentDemoScoreRow, criterion: boolean) {
-    var out: StudentDemoLevel = { value: r.value, modifier: r.modifier || 0, comment: r.comment || null };
+    const out: StudentDemoLevel = { value: r.value, modifier: r.modifier || 0, comment: r.comment || null };
     if (criterion) out.beyond = r.beyond || null;
     // The line for this student alone on group work, only when there is one.
     if (criterion && r.own) out.own = r.own;
     return out;
   }
-  var copy = {
+  const copy = {
     v: 1,
     value: score.value == null ? null : score.value,
     modifier: score.value == null ? 0 : score.modifier || 0,
@@ -473,9 +473,9 @@ export function demoCategoryId(name: string) {
    key of its own. */
 export function demoPage(system: string | undefined, enrollment: string) {
   if (enrollment !== DEMO_SECOND && StudentData.demoPaused(localStorage)) return { ok: false, error: 'closed' };
-  var cls = demoClassFor(enrollment);
-  var seen = (pageState.demo && pageState.demo.seen) || {};
-  var learning = StudentData.demoShowsGrade(
+  const cls = demoClassFor(enrollment);
+  const seen = (pageState.demo && pageState.demo.seen) || {};
+  const learning = StudentData.demoShowsGrade(
     !(pageState.demo && pageState.demo.noLearning),
     enrollment === DEMO_SECOND,
     localStorage,
@@ -498,10 +498,10 @@ export function demoPage(system: string | undefined, enrollment: string) {
     tags: DEMO_TAGS,
     rubrics: cls.rubrics,
     assessments: cls.work.map(function (w) {
-      var rows = returnedGrade(w);
+      const rows = returnedGrade(w);
       // Missing and Excused win at once: no grade is sent under either.
-      var hidden = w.status === 'NS' || w.status === 'EXC';
-      var back = rows ? w.ret : null;
+      const hidden = w.status === 'NS' || w.status === 'EXC';
+      const back = rows ? w.ret : null;
       return {
         id: w.id,
         title: w.title,
@@ -536,7 +536,7 @@ export function demoPage(system: string | undefined, enrollment: string) {
 
 // The classes the sample session has opened, as the server lists them.
 function demoClasses() {
-  var opened =
+  const opened =
     pageState.demo && pageState.demo.classes && pageState.demo.classes.length
       ? pageState.demo.classes
       : [demoClass().student.enrollment_id];
@@ -550,7 +550,7 @@ function demoClasses() {
 export function demoCard() {
   if (pageState.demo.wrong >= DEMO.tries) return { ok: false, error: 'card_locked' };
   if (!pageState.adding && StudentData.demoPaused(localStorage)) return { ok: false, error: 'closed' }; // paused by the teacher
-  var cls = pageState.adding ? demoSecondClass() : demoClass();
+  const cls = pageState.adding ? demoSecondClass() : demoClass();
   return {
     ok: true,
     kind: 'card',
@@ -566,15 +566,15 @@ export function demoCard() {
    screen a right answer starts a new session; Add Card (`add`)
    joins the one sent and gives back no new token. */
 export function demoVerify(body: StudentRouteBody, add: boolean) {
-  var right =
+  const right =
     pageState.demo.check === 'password'
       ? body.password === DEMO.password
       : (!body.birthday && !body.student_number) ||
         body.birthday === demoBirthday() ||
         body.student_number === DEMO.number;
   if (right) {
-    var cls = add ? demoSecondClass() : demoClass();
-    var e = cls.student.enrollment_id;
+    const cls = add ? demoSecondClass() : demoClass();
+    const e = cls.student.enrollment_id;
     if (!add) pageState.demo.classes = [];
     if (pageState.demo.classes.indexOf(e) < 0) pageState.demo.classes.push(e);
     return {
@@ -604,7 +604,7 @@ export const DEMO_ANSWERS: Record<string, (body: StudentRouteBody) => StudentRou
     return window.RowOwnerDemo.page(demoPage(pageState.demo.system, body.enrollment_id as string), pageState.demo);
   },
   seen: function (body: StudentRouteBody) {
-    var ids = body.assessment_ids || [];
+    const ids = body.assessment_ids || [];
     ids.forEach(function (id: string) {
       pageState.demo.seen[id] = new Date().toISOString();
     });

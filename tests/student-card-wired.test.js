@@ -1424,17 +1424,15 @@ describe('the page sends nothing anywhere else', () => {
     expect(app.match(/localStorage\.setItem\(/g)).toHaveLength(1);
     expect(app).not.toMatch(/sessionStorage/);
     expect(read('s/demo-answers.ts').match(/sessionStorage\./g)).toHaveLength(3);
-    expect(app).toContain('var kept = { t: s.token, x: s.expires, e: s.enrollment, z: z, b: s.badge };');
+    expect(app).toContain('const kept = { t: s.token, x: s.expires, e: s.enrollment, z: z, b: s.badge };');
     expect(app).toContain('localStorage.setItem(SESSION_KEY, JSON.stringify(kept));');
-    expect(app).toContain('var z = sizeOf(s.size) || undefined;');
+    expect(app).toContain('const z = sizeOf(s.size) || undefined;');
     expect(read('s/settings.ts')).toContain("return z === 'large' || z === 'larger' ? z : '';");
     expect(
-      read('s/demo-answers.ts').replace('StudentData.demoPaused(localStorage)', '') +
-        read('s/assignments.ts') +
-        read('s/student-data.ts') +
-        read('s/settings.ts') +
-        read('s/icon-count.ts'),
+      read('s/assignments.ts') + read('s/student-data.ts') + read('s/settings.ts') + read('s/icon-count.ts'),
     ).not.toMatch(/localStorage/);
+    // Demo Mode's answers hand the device's storage to StudentData to read its switches, and never write there.
+    expect(read('s/demo-answers.ts')).not.toMatch(/localStorage\./);
     // The address is only ever set to the page's own path.
     expect(app.match(/replaceState\(/g)).toHaveLength(1);
     expect(app).toContain("history.replaceState(null, '', location.pathname)");

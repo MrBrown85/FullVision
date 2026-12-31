@@ -1,7 +1,5 @@
 // @ts-check
-/* page-mobile.js — Mobile companion app shell
-   Manages tab bar, navigation stacks, and event delegation */
-
+/* The phone app's shell: the tab bar, each tab's stack of screens, and what a press does. */
 import { MGradeLook } from './grade-look.ts';
 import { MMarkUp } from './markup.ts';
 import { MObserve } from './tab-observe.ts';
@@ -32,19 +30,19 @@ import { openOrSay } from './not-open.ts';
 (function () {
   'use strict';
 
-  var MC = window.MComponents;
-  var APP_VERSION = '1.0';
-  var _activeTab = 'students';
-  var _navStacks: Record<string, string[]> = { students: [], observe: [], grade: [], bulletins: [] };
+  const MC = window.MComponents;
+  const APP_VERSION = '1.0';
+  let _activeTab = 'students';
+  const _navStacks: Record<string, string[]> = { students: [], observe: [], grade: [], bulletins: [] };
   // Where each tab was left: scroll, card, and the screens open on it.
-  var _tabState: Record<string, PhoneTabState | null> = { students: null, observe: null, grade: null, bulletins: null };
-  var _cid = null as unknown as ClassId; // set when the app boots, before any screen reads it; still null with no class yet
-  var _searchTimer = null as number | null;
+  let _tabState: Record<string, PhoneTabState | null> = { students: null, observe: null, grade: null, bulletins: null };
+  let _cid = null as unknown as ClassId; // set when the app boots, before any screen reads it; still null with no class yet
+  let _searchTimer = null as number | null;
   // The student whose page opened the current grading screen (Grade button).
-  var _gradeReturnSid: string | null = null;
-  var _teacher = { name: '', email: '' };
-  var _ignorePop = false; // set when Back here calls history.back(), so that popstate is not a second Back
-  var _swipeActive = false; // a swipe back in progress
+  let _gradeReturnSid: string | null = null;
+  let _teacher = { name: '', email: '' };
+  let _ignorePop = false; // set when Back here calls history.back(), so that popstate is not a second Back
+  let _swipeActive = false; // a swipe back in progress
 
   /* ── Boot ───────────────────────────────────────────────────── */
   async function boot() {
@@ -97,7 +95,7 @@ import { openOrSay } from './not-open.ts';
     _hideLoader();
     MPullRefresh.init(_doRefresh);
     // The teacher's other classes load in the background, for switching to one and for the icon's count.
-    var loadOthers = () => bringOthers().then(countEveryClass);
+    const loadOthers = () => bringOthers().then(countEveryClass);
     if (typeof requestIdleCallback === 'function') requestIdleCallback(loadOthers, { timeout: 3000 });
     else setTimeout(loadOthers, 1500);
 
@@ -120,7 +118,7 @@ import { openOrSay } from './not-open.ts';
   // Pull to refresh's reload (teacher-mobile/pull-refresh.js).
   async function _doRefresh() {
     try {
-      var timeout = new Promise(function (_, reject) {
+      const timeout = new Promise(function (_, reject) {
         setTimeout(function () {
           reject(new Error('timeout'));
         }, 8000);
@@ -130,13 +128,13 @@ import { openOrSay } from './not-open.ts';
     } catch (e) {
       console.warn('Pull-to-refresh error:', e);
       // prettier-ignore
-      var msg = (e as Error).message === 'timeout' ? 'Sync timed out' : 'Refresh failed — ' + ((e as Error).message || 'unknown error');
+      const msg = (e as Error).message === 'timeout' ? 'Sync timed out' : 'Refresh failed — ' + ((e as Error).message || 'unknown error');
       MC.showToast(msg);
     }
   }
 
   function _hideLoader() {
-    var el = document.getElementById('m-loading') as HTMLElement;
+    const el = document.getElementById('m-loading') as HTMLElement;
     if (!el || el.style.display === 'none') return;
     el.classList.add('is-done');
     setTimeout(function () {
@@ -148,7 +146,7 @@ import { openOrSay } from './not-open.ts';
   function _switchTab(tab: string) {
     if (tab === _activeTab) return;
     MGradeLook.flush(); // a return held for Undo goes now
-    var slide = MTabSlide.take(_activeTab, tab); // the page leaving, before the new tab is drawn
+    const slide = MTabSlide.take(_activeTab, tab); // the page leaving, before the new tab is drawn
     _tabState[_activeTab] = _captureTabState();
     _activeTab = tab;
     _gradeReturnSid = null;
@@ -162,24 +160,24 @@ import { openOrSay } from './not-open.ts';
 
   // The active tab, drawn again from the data, in the same place.
   function _rerenderActiveTab() {
-    var state = _captureTabState();
+    const state = _captureTabState();
     _renderTab(_activeTab);
     _restoreTabState(state);
   }
 
   /* ── Tab state: each tab stays where it was left ──────────── */
   function _captureTabState() {
-    var stack = document.getElementById('m-nav-stack') as HTMLElement;
-    var screens = stack ? stack.querySelectorAll('.m-screen') : [];
+    const stack = document.getElementById('m-nav-stack') as HTMLElement;
+    const screens = stack ? stack.querySelectorAll('.m-screen') : [];
     if (!screens.length) return null;
-    var state = {
+    const state = {
       keep: MScreenKeep.capture(screens[0]),
       cardIndex: _activeTab === 'students' && MStudents.getCardIndex ? MStudents.getCardIndex() : 0,
       gradeReturnSid: _gradeReturnSid,
       pushed: [] as PhonePushedScreen[],
     };
-    for (var i = 1; i < screens.length; i++) {
-      var raw = screens[i].getAttribute('data-restore');
+    for (let i = 1; i < screens.length; i++) {
+      const raw = screens[i].getAttribute('data-restore');
       if (!raw) continue;
       state.pushed.push({ desc: JSON.parse(raw), keep: MScreenKeep.capture(screens[i]) });
     }
@@ -188,8 +186,8 @@ import { openOrSay } from './not-open.ts';
 
   function _restoreTabState(state: PhoneTabState | null | undefined) {
     if (!state) return;
-    var stack = document.getElementById('m-nav-stack') as HTMLElement;
-    var root = stack.querySelector('.m-screen');
+    const stack = document.getElementById('m-nav-stack') as HTMLElement;
+    const root = stack.querySelector('.m-screen');
     if (!root) return;
     if (state.cardIndex && MStudents.goToCard) MStudents.goToCard(state.cardIndex);
     MScreenKeep.restore(root, state.keep);
@@ -199,8 +197,8 @@ import { openOrSay } from './not-open.ts';
 
   // A screen that was open on this tab, put back without the slide.
   function _restorePushed(p: PhonePushedScreen) {
-    var desc = p.desc;
-    var html;
+    const desc = p.desc;
+    let html;
     if (desc.kind === 'detail') html = MStudents.renderDetail(_cid, desc.sid as string);
     else if (desc.kind === 'swiper')
       html = MGrade.renderSwiper(_cid, desc.aid as string, {
@@ -213,18 +211,18 @@ import { openOrSay } from './not-open.ts';
       });
     else if (desc.kind === 'sweep') html = MSweep.render(_cid, { keep: true });
     if (!html) return;
-    var stack = document.getElementById('m-nav-stack') as HTMLElement;
-    var below = stack.querySelector('.m-screen:last-child') as HTMLElement | null;
-    var tmp = document.createElement('div');
+    const stack = document.getElementById('m-nav-stack') as HTMLElement;
+    const below = stack.querySelector('.m-screen:last-child') as HTMLElement | null;
+    const tmp = document.createElement('div');
     // html-safe: html is MStudents.renderDetail, MGrade.renderSwiper or MSweep.render, each checked to escape its text.
     tmp.innerHTML = html;
-    var screen = tmp.firstElementChild as HTMLElement;
+    const screen = tmp.firstElementChild as HTMLElement;
     screen.classList.remove('m-screen-hidden');
     screen.setAttribute('data-restore', JSON.stringify(desc));
     stack.appendChild(screen);
     if (below) below.style.display = 'none';
     _navStacks[_activeTab].push('detail');
-    var navBar = screen.querySelector('.m-nav-bar');
+    const navBar = screen.querySelector('.m-nav-bar');
     if (navBar) MC.setupScrollTitle(screen, navBar.id);
     if (desc.kind === 'swiper') MGrade.setupSwiper(_cid, desc.aid as string);
     MScreenKeep.restore(screen, p.keep);
@@ -233,7 +231,7 @@ import { openOrSay } from './not-open.ts';
   /* ── Demo Mode pill ─────────────────────────────────────────
      In Demo Mode each tab's top bar (MC.tabBar) shows the amber Demo pill at
      its left. A tap opens a sheet with the same items as the desktop panel. */
-  var DEMO_SECONDARY_STYLE = 'background:var(--surface-2);color:var(--text);border:none';
+  const DEMO_SECONDARY_STYLE = 'background:var(--surface-2);color:var(--text);border:none';
 
   function _demoSheetHtml() {
     return '<div class="m-demo-sheet" role="dialog" aria-labelledby="m-demo-title">' + _demoSheetInnerHtml() + '</div>';
@@ -268,7 +266,7 @@ import { openOrSay } from './not-open.ts';
   }
 
   function _demoSheetInnerHtml() {
-    var secondary = DEMO_SECONDARY_STYLE;
+    const secondary = DEMO_SECONDARY_STYLE;
     return (
       '<h2 class="m-demo-title" id="m-demo-title">Demo Mode</h2>' +
       '<p class="m-demo-text">A sample Science 8 class. Nothing is saved to an account.</p>' +
@@ -298,12 +296,12 @@ import { openOrSay } from './not-open.ts';
     // The Grade tab's red count follows the class's work waiting (S7-F4).
     if (window.MGradePhotos) MGradePhotos.syncTabBadge(_cid);
 
-    var stack = document.getElementById('m-nav-stack') as HTMLElement;
+    const stack = document.getElementById('m-nav-stack') as HTMLElement;
     stack.innerHTML = '';
     _navStacks[tab] = [];
 
     // as it was while the tabs' files were globals; set by the tab below
-    var html!: string;
+    let html!: string;
     const problem = readClassProblem(_cid); // no saved copy and the load failed: no tab draws the class
     if (problem) {
       html = _classProblemScreen(problem);
@@ -323,9 +321,11 @@ import { openOrSay } from './not-open.ts';
     if (tab === 'grade' && !problem) MGrade.filterAssessments(_cid);
 
     // Setup scroll → large title collapse
-    var screen = stack.querySelector('.m-screen');
+    const screen = stack.querySelector('.m-screen');
     if (screen) {
-      var navBarId = screen.querySelector('.m-nav-bar') ? (screen.querySelector('.m-nav-bar') as HTMLElement).id : null;
+      const navBarId = screen.querySelector('.m-nav-bar')
+        ? (screen.querySelector('.m-nav-bar') as HTMLElement).id
+        : null;
       if (navBarId) MC.setupScrollTitle(screen as HTMLElement, navBarId);
     }
 
@@ -346,7 +346,7 @@ import { openOrSay } from './not-open.ts';
     _tabState = { students: null, observe: null, grade: null };
     _gradeReturnSid = null;
     document.body.setAttribute('aria-busy', 'true');
-    var settle = function (switched: boolean) {
+    const settle = function (switched: boolean) {
       document.body.removeAttribute('aria-busy');
       if (switched) MC.dismissSheet(); // failed: the sheet stays
       _renderTab(_activeTab);
@@ -364,14 +364,14 @@ import { openOrSay } from './not-open.ts';
   /* ── Push/pop screens ───────────────────────────────────────── */
   // `restore` says how to draw the screen again when its tab is reopened.
   function _pushScreen(html: string, restore: PhoneScreenDesc) {
-    var stack = document.getElementById('m-nav-stack') as HTMLElement;
-    var current = stack.querySelector('.m-screen:last-child') as HTMLElement;
+    const stack = document.getElementById('m-nav-stack') as HTMLElement;
+    const current = stack.querySelector('.m-screen:last-child') as HTMLElement;
 
     // Insert new screen
-    var tmp = document.createElement('div');
+    const tmp = document.createElement('div');
     // html-safe: every caller passes MGrade.renderSwiper, MStudents.renderDetail or MSweep.render, each checked to escape its text.
     tmp.innerHTML = html;
-    var newScreen = tmp.firstElementChild as HTMLElement;
+    const newScreen = tmp.firstElementChild as HTMLElement;
     if (restore) newScreen.setAttribute('data-restore', JSON.stringify(restore));
     newScreen.classList.add('m-push-enter');
     stack.appendChild(newScreen);
@@ -398,7 +398,7 @@ import { openOrSay } from './not-open.ts';
         newScreen.classList.remove('m-push-enter-active');
 
         // Setup scroll for new screen
-        var navBar = newScreen.querySelector('.m-nav-bar');
+        const navBar = newScreen.querySelector('.m-nav-bar');
         if (navBar) MC.setupScrollTitle(newScreen, navBar.id);
       }, 240);
     });
@@ -406,12 +406,12 @@ import { openOrSay } from './not-open.ts';
 
   // `fromHistory`: the browser's own back already removed the entry.
   function _popScreen(fromHistory?: boolean) {
-    var stack = document.getElementById('m-nav-stack') as HTMLElement;
-    var screens = stack.querySelectorAll('.m-screen');
+    const stack = document.getElementById('m-nav-stack') as HTMLElement;
+    const screens = stack.querySelectorAll('.m-screen');
     if (screens.length < 2) return;
 
-    var top = screens[screens.length - 1] as HTMLElement;
-    var below = screens[screens.length - 2] as HTMLElement;
+    const top = screens[screens.length - 1] as HTMLElement;
+    const below = screens[screens.length - 2] as HTMLElement;
     if (top.id === 'm-screen-grade-swiper') MGradeLook.flush(); // a return held for Undo goes now
     if (_gradeReturnSid && top.id === 'm-screen-grade-swiper') {
       _returnToStudent(_gradeReturnSid, top);
@@ -458,16 +458,16 @@ import { openOrSay } from './not-open.ts';
     // The grading screen leaves the Grade tab for good.
     (top.parentNode as Node).removeChild(top);
     _switchTab('students');
-    var stack = document.getElementById('m-nav-stack') as HTMLElement;
+    const stack = document.getElementById('m-nav-stack') as HTMLElement;
     // The tab switch usually puts the student's page back itself.
-    var screen = stack.querySelector('.m-screen:last-child') as HTMLElement;
+    let screen = stack.querySelector('.m-screen:last-child') as HTMLElement;
     if (!(
       screen &&
       screen.id === 'm-screen-student-detail' &&
       screen.getAttribute('data-restore') === JSON.stringify({ kind: 'detail', sid: sid })
     )) {
-      var list = screen;
-      var tmp = document.createElement('div');
+      const list = screen;
+      const tmp = document.createElement('div');
       tmp.innerHTML = MStudents.renderDetail(_cid, sid);
       screen = tmp.firstElementChild as HTMLElement;
       screen.classList.remove('m-screen-hidden');
@@ -476,7 +476,7 @@ import { openOrSay } from './not-open.ts';
       if (window.MStudentDetail) MStudentDetail.opened(screen);
       if (list) list.style.display = 'none';
       _navStacks[_activeTab].push('detail');
-      var navBar = screen.querySelector('.m-nav-bar');
+      const navBar = screen.querySelector('.m-nav-bar');
       if (navBar) MC.setupScrollTitle(screen, navBar.id);
     }
 
@@ -497,28 +497,28 @@ import { openOrSay } from './not-open.ts';
      A drag from the left edge pulls the top screen aside, the screen under
      it following; past a third of the width, or a quick flick, it goes back. */
   function _bindEdgeSwipe() {
-    var stack = document.getElementById('m-nav-stack') as HTMLElement;
-    var EDGE = 28;
-    var top: HTMLElement | null = null;
-    var below: HTMLElement | null = null;
-    var startX = 0;
-    var startY = 0;
-    var startT = 0;
-    var dx = 0;
-    var width = 0;
-    var decided = false;
-    var active = false;
+    const stack = document.getElementById('m-nav-stack') as HTMLElement;
+    const EDGE = 28;
+    let top: HTMLElement | null = null;
+    let below: HTMLElement | null = null;
+    let startX = 0;
+    let startY = 0;
+    let startT = 0;
+    let dx = 0;
+    let width = 0;
+    let decided = false;
+    let active = false;
     stack.addEventListener(
       'touchstart',
       function (e) {
         top = null;
         off();
-        var screens = stack.querySelectorAll('.m-screen');
+        const screens = stack.querySelectorAll('.m-screen');
         if (screens.length < 2) return;
         if (!(document.getElementById('m-sheet-backdrop') as HTMLElement).classList.contains('u-hidden')) return;
-        var t = e.touches[0];
+        const t = e.touches[0];
         if (t.clientX > EDGE) return;
-        var candidate = screens[screens.length - 1];
+        const candidate = screens[screens.length - 1];
         // Back from this screen goes somewhere else; the plain pop handles it.
         if (_gradeReturnSid && candidate.id === 'm-screen-grade-swiper') return;
         top = candidate as HTMLElement;
@@ -535,16 +535,16 @@ import { openOrSay } from './not-open.ts';
       },
       { passive: true },
     );
-    var off = function () {
+    const off = function () {
       stack.removeEventListener('touchmove', move);
     };
     stack.addEventListener('touchcancel', off, { passive: true });
 
     function move(e: TouchEvent) {
       if (!top) return;
-      var t = e.touches[0];
+      const t = e.touches[0];
       dx = t.clientX - startX;
-      var dy = t.clientY - startY;
+      const dy = t.clientY - startY;
       if (!decided) {
         if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
         decided = true;
@@ -560,7 +560,7 @@ import { openOrSay } from './not-open.ts';
         (below as HTMLElement).classList.add('m-swipe-back');
       }
       e.preventDefault();
-      var x = Math.max(0, dx);
+      const x = Math.max(0, dx);
       (top as HTMLElement).style.transform = 'translateX(' + x + 'px)';
       (below as HTMLElement).style.transform = 'translateX(' + -0.3 * (width - x) + 'px)';
       (below as HTMLElement).style.setProperty('--m-dim', String(0.12 * (1 - x / width)));
@@ -573,12 +573,12 @@ import { openOrSay } from './not-open.ts';
           top = null;
           return;
         }
-        var t = top;
-        var b = below as HTMLElement;
+        const t = top;
+        const b = below as HTMLElement;
         top = null;
         _swipeActive = false;
-        var velocity = dx / Math.max(Date.now() - startT, 1);
-        var goBack = dx > width / 3 || velocity > 0.4;
+        const velocity = dx / Math.max(Date.now() - startT, 1);
+        const goBack = dx > width / 3 || velocity > 0.4;
         t.classList.remove('m-swipe-back');
         b.classList.remove('m-swipe-back');
         t.style.transform = '';
@@ -624,23 +624,23 @@ import { openOrSay } from './not-open.ts';
 
   // The grader on `ids`, in that order, at `sid`, from the Grade tab's list.
   function _gradeInOrder(aid: string, sid: string, ids: string[]) {
-    var html = MGrade.renderSwiper(_cid, aid, { ids: ids });
+    const html = MGrade.renderSwiper(_cid, aid, { ids: ids });
     _pushScreen(html, { kind: 'swiper', aid: aid, ids: ids.slice() });
     MGrade.setupSwiper(_cid, aid);
-    var idx = MGrade.studentCardIndex(_cid, aid, sid);
+    const idx = MGrade.studentCardIndex(_cid, aid, sid);
     if (idx > 0) MGrade.jumpToStudent(idx, true);
   }
 
   function _openGraderAt(gradeSid: string, wantAid: string, oneStudent: boolean) {
-    var pieces = readNewestFirst(_cid);
-    var newest = wantAid ? pieces.find(({ id }) => id === wantAid) : pieces[0];
+    const pieces = readNewestFirst(_cid);
+    const newest = wantAid ? pieces.find(({ id }) => id === wantAid) : pieces[0];
     // The Grade tab opens on its list: a grading screen left there would share this one's ids.
     _tabState.grade = null;
     _switchTab('grade');
     if (!newest) return;
     _gradeReturnSid = gradeSid;
-    var html = MGrade.renderSwiper(_cid, newest.id, oneStudent ? { student: gradeSid } : null);
-    var work = oneStudent && MGrade.studentWork ? MGrade.studentWork() : null;
+    const html = MGrade.renderSwiper(_cid, newest.id, oneStudent ? { student: gradeSid } : null);
+    const work = oneStudent && MGrade.studentWork ? MGrade.studentWork() : null;
     _pushScreen(
       html,
       work
@@ -648,7 +648,7 @@ import { openOrSay } from './not-open.ts';
         : { kind: 'swiper', aid: newest.id },
     );
     // On group work the student's group card.
-    var gradeIdx = MGrade.studentCardIndex(_cid, newest.id, gradeSid);
+    const gradeIdx = MGrade.studentCardIndex(_cid, newest.id, gradeSid);
     MGrade.setupSwiper(_cid, newest.id);
     if (gradeIdx > 0) MGrade.jumpToStudent(gradeIdx, true);
   }
@@ -656,9 +656,9 @@ import { openOrSay } from './not-open.ts';
   /* ── Event delegation ───────────────────────────────────────── */
   function _bindEvents() {
     document.addEventListener('click', function (e) {
-      var target = (e.target as HTMLElement).closest('[data-action]') as HTMLInputElement | null;
+      const target = (e.target as HTMLElement).closest('[data-action]') as HTMLInputElement | null;
       if (!target) return;
-      var action = target.getAttribute('data-action') as string;
+      const action = target.getAttribute('data-action') as string;
 
       // Tab bar
       if (action === 'm-tab') {
@@ -713,13 +713,13 @@ import { openOrSay } from './not-open.ts';
       }
       // The class name in the top bar: the teacher's classes, the open one ticked.
       if (action === 'm-class-switch') {
-        var classes = readPicker(_cid);
+        const classes = readPicker(_cid);
         MC.presentSheet(
           '<div class="m-class-sheet" role="group" aria-label="Choose a Class">' +
             '<h2 class="m-class-sheet-title">Choose a Class</h2>' +
             classes
               .map(function (c) {
-                var open = c.id === _cid;
+                const open = c.id === _cid;
                 return (
                   '<button type="button" class="m-class-row" data-action="m-class-pick" data-cid="' +
                   MC.esc(c.id) +
@@ -740,7 +740,7 @@ import { openOrSay } from './not-open.ts';
         return;
       }
       if (action === 'm-class-pick') {
-        var picked = target.getAttribute('data-cid');
+        const picked = target.getAttribute('data-cid');
         if (picked === _cid) MC.dismissSheet();
         else _switchClass(picked);
         return;
@@ -755,8 +755,8 @@ import { openOrSay } from './not-open.ts';
       // Create an Account and Sign In leave Demo Mode first: a teacher who
       // entered it while signed in is signed out (shared/data.js).
       if (action === 'm-demo-signup' || action === 'm-demo-signin') {
-        var demoHref = action === 'm-demo-signup' ? '/login.html#signup' : '/login.html';
-        var leaveSheet = target.closest('.m-demo-sheet');
+        const demoHref = action === 'm-demo-signup' ? '/login.html#signup' : '/login.html';
+        const leaveSheet = target.closest('.m-demo-sheet');
         leaveDemo(demoHref, false).then(function (lost) {
           if (!lost || !leaveSheet) return;
           // html-safe: _demoUnsentConfirmHtml escapes both.
@@ -772,13 +772,13 @@ import { openOrSay } from './not-open.ts';
       // Reset Demo Data asks first, inside the sheet, as the desktop's
       // confirm does; Reset runs it and reloads the sample class.
       if (action === 'm-demo-reset') {
-        var demoSheet = target.closest('.m-demo-sheet');
+        const demoSheet = target.closest('.m-demo-sheet');
         // html-safe: _demoResetConfirmHtml is fixed markup.
         if (demoSheet) demoSheet.innerHTML = _demoResetConfirmHtml();
         return;
       }
       if (action === 'm-demo-reset-cancel') {
-        var cancelSheet = target.closest('.m-demo-sheet');
+        const cancelSheet = target.closest('.m-demo-sheet');
         // html-safe: _demoSheetInnerHtml is fixed markup.
         if (cancelSheet) cancelSheet.innerHTML = _demoSheetInnerHtml();
         return;
@@ -825,20 +825,20 @@ import { openOrSay } from './not-open.ts';
       }
 
       if (action === 'm-set-sort') {
-        var sortMode = target.getAttribute('data-mode');
+        const sortMode = target.getAttribute('data-mode');
         if (sortMode) MStudents.setSortMode(sortMode);
         return;
       }
 
       if (action === 'm-student-detail') {
-        var sid = target.getAttribute('data-sid') as string;
-        var html = MStudents.renderDetail(_cid, sid);
+        const sid = target.getAttribute('data-sid') as string;
+        const html = MStudents.renderDetail(_cid, sid);
         _pushScreen(html, { kind: 'detail', sid: sid });
         return;
       }
 
       if (action === 'm-toggle-section') {
-        var card = target.closest('.m-section-card');
+        const card = target.closest('.m-section-card');
         if (card) {
           card.classList.toggle('m-expanded');
           card.setAttribute('aria-expanded', card.classList.contains('m-expanded') as unknown as string);
@@ -869,20 +869,20 @@ import { openOrSay } from './not-open.ts';
       }
 
       if (action === 'm-obs-quick-menu') {
-        var qmSid = target.getAttribute('data-sid');
+        const qmSid = target.getAttribute('data-sid');
         MObserve.presentQuickMenu(_cid, qmSid as string);
         return;
       }
 
       if (action === 'm-obs-quick-post') {
-        var qpSid = target.getAttribute('data-sid');
-        var tmplKey = target.getAttribute('data-template');
+        const qpSid = target.getAttribute('data-sid');
+        const tmplKey = target.getAttribute('data-template');
         MObserve.quickPost(_cid, qpSid as string, tmplKey as string);
         return;
       }
 
       if (action === 'm-obs-quick-compose') {
-        var qcSid = target.getAttribute('data-sid');
+        const qcSid = target.getAttribute('data-sid');
         MC.dismissSheet();
         setTimeout(function () {
           MObserve.resetSheetState();
@@ -892,17 +892,17 @@ import { openOrSay } from './not-open.ts';
       }
 
       if (action === 'm-obs-edit') {
-        var editObId = target.getAttribute('data-obid');
-        var editSid = target.getAttribute('data-sid');
+        const editObId = target.getAttribute('data-obid');
+        const editSid = target.getAttribute('data-sid');
         if (editObId && editSid) MObserve.presentEditObsSheet(_cid, editSid, editObId);
         return;
       }
 
       if (action === 'm-obs-delete') {
-        var obId = target.getAttribute('data-obid');
-        var obSid = target.getAttribute('data-sid');
+        const obId = target.getAttribute('data-obid');
+        const obSid = target.getAttribute('data-sid');
         // One with follow-ups asks first, in the sheet itself (holdDelete).
-        var asks = readClassObservations(_cid).find(({ id }) => id === obId)?.followUps.length;
+        const asks = readClassObservations(_cid).find(({ id }) => id === obId)?.followUps.length;
         if (target.closest('.m-sheet')) {
           if (!asks) MC.dismissSheet();
           MObserve.resetSheetState();
@@ -912,7 +912,7 @@ import { openOrSay } from './not-open.ts';
       }
 
       if (action === 'm-obs-filter') {
-        var filter = target.getAttribute('data-filter');
+        const filter = target.getAttribute('data-filter');
         MObserve.applyFilter(_cid, filter as string);
         return;
       }
@@ -923,14 +923,14 @@ import { openOrSay } from './not-open.ts';
       }
 
       if (action === 'm-obs-select-student') {
-        var stuId = target.getAttribute('data-sid');
+        const stuId = target.getAttribute('data-sid');
         MObserve.selectStudent(stuId as string);
         return;
       }
 
       if (action === 'm-obs-remove-student') {
         e.stopPropagation();
-        var rmId = target.getAttribute('data-sid');
+        const rmId = target.getAttribute('data-sid');
         MObserve.selectStudent(rmId as string); // toggle off
         return;
       }
@@ -1002,7 +1002,7 @@ import { openOrSay } from './not-open.ts';
       }
 
       if (action === 'm-grade-filter-toggle') {
-        var tBtn = target.closest('[data-kind]') as HTMLElement;
+        const tBtn = target.closest('[data-kind]') as HTMLElement;
         MGrade.onFilterTogglePill(
           tBtn.getAttribute('data-kind') as PhoneFilterKind,
           tBtn.getAttribute('data-val') as string,
@@ -1011,7 +1011,7 @@ import { openOrSay } from './not-open.ts';
       }
 
       if (action === 'm-grade-filter-seg') {
-        var sBtn = target.closest('[data-kind]') as HTMLElement;
+        const sBtn = target.closest('[data-kind]') as HTMLElement;
         MGrade.onFilterSegChange(
           sBtn.getAttribute('data-kind') as PhoneFilterKind,
           sBtn.getAttribute('data-val') as string,
@@ -1085,14 +1085,14 @@ import { openOrSay } from './not-open.ts';
       }
 
       if (action === 'm-grade-assess') {
-        var aid = (target.closest('[data-aid]') as HTMLElement).getAttribute('data-aid') as string;
+        const aid = (target.closest('[data-aid]') as HTMLElement).getAttribute('data-aid') as string;
         // A To Grade row, or the row menu's Grade the N Waiting: only the
         // work waiting (S7-F2). The menu's sheet goes first.
-        var waitingOnly = target.getAttribute('data-only') || null;
+        let waitingOnly = target.getAttribute('data-only') || null;
         if (!waitingOnly && target.classList.contains('m-tg-row') && MGrade.segment && MGrade.segment() === 'tograde')
           waitingOnly = 'tograde';
         if (target.closest('#m-sheet-container')) MC.dismissSheet();
-        var swiperHTML = MGrade.renderSwiper(_cid, aid, { only: waitingOnly });
+        const swiperHTML = MGrade.renderSwiper(_cid, aid, { only: waitingOnly });
         _pushScreen(
           swiperHTML,
           waitingOnly ? { kind: 'swiper', aid: aid, only: waitingOnly } : { kind: 'swiper', aid: aid },
@@ -1151,7 +1151,7 @@ import { openOrSay } from './not-open.ts';
           function () {
             MStudents.refreshCards();
             // The row is gone: the cards keep the focus.
-            var cards = document.getElementById('m-student-card-stack');
+            const cards = document.getElementById('m-student-card-stack');
             if (cards) cards.focus({ preventScroll: true });
           },
         );
@@ -1159,11 +1159,11 @@ import { openOrSay } from './not-open.ts';
       }
 
       if (action === 'm-grade-score') {
-        var scoreBtn = target.closest('[data-score]') as HTMLElement;
-        var score = parseInt(scoreBtn.getAttribute('data-score') as string);
-        var sSid = scoreBtn.getAttribute('data-sid');
-        var sAid = scoreBtn.getAttribute('data-aid');
-        var sTid = scoreBtn.getAttribute('data-tid');
+        const scoreBtn = target.closest('[data-score]') as HTMLElement;
+        const score = parseInt(scoreBtn.getAttribute('data-score') as string);
+        const sSid = scoreBtn.getAttribute('data-sid');
+        const sAid = scoreBtn.getAttribute('data-aid');
+        const sTid = scoreBtn.getAttribute('data-tid');
         MGrade.setScore(_cid, sSid as string, sAid as string, sTid as string, score);
         return;
       }
@@ -1232,7 +1232,7 @@ import { openOrSay } from './not-open.ts';
       }
 
       if (action === 'm-grade-mod') {
-        var modBox = target.closest('.m-score-mods') as HTMLElement;
+        const modBox = target.closest('.m-score-mods') as HTMLElement;
         if (modBox.getAttribute('data-critid')) {
           MGrade.setCriterionMod(
             _cid,
@@ -1254,7 +1254,7 @@ import { openOrSay } from './not-open.ts';
       }
 
       if (action === 'm-grade-completion') {
-        var cmpGroup = target.closest('.m-cmp-group') as HTMLElement;
+        const cmpGroup = target.closest('.m-cmp-group') as HTMLElement;
         MGrade.setCompletion(
           _cid,
           cmpGroup.getAttribute('data-sid') as string,
@@ -1265,8 +1265,8 @@ import { openOrSay } from './not-open.ts';
       }
 
       if (action === 'm-grade-points-inc' || action === 'm-grade-points-dec') {
-        var pBtn = target.closest('[data-sid]') as HTMLElement;
-        var delta = action === 'm-grade-points-inc' ? 1 : -1;
+        const pBtn = target.closest('[data-sid]') as HTMLElement;
+        const delta = action === 'm-grade-points-inc' ? 1 : -1;
         MGrade.adjustPointsScore(
           _cid,
           pBtn.getAttribute('data-sid') as string,
@@ -1278,7 +1278,7 @@ import { openOrSay } from './not-open.ts';
       }
 
       if (action === 'm-grade-status') {
-        var stBtn = target.closest('[data-val]') as HTMLElement;
+        const stBtn = target.closest('[data-val]') as HTMLElement;
         MGrade.setStatus(
           _cid,
           stBtn.getAttribute('data-sid') as string,
@@ -1289,7 +1289,7 @@ import { openOrSay } from './not-open.ts';
       }
 
       if (action === 'm-grade-separate' || action === 'm-grade-rejoin' || action === 'm-grade-rejoin-yes') {
-        var gFn = {
+        const gFn = {
           'm-grade-separate': MGrade.gradeSeparately,
           'm-grade-rejoin': MGrade.confirmBackToGroup,
           'm-grade-rejoin-yes': MGrade.backToGroup,
@@ -1299,7 +1299,7 @@ import { openOrSay } from './not-open.ts';
       }
 
       if (action === 'm-grade-jump') {
-        var idx = parseInt(target.getAttribute('data-idx') as string);
+        const idx = parseInt(target.getAttribute('data-idx') as string);
         MGrade.jumpToStudent(idx);
         return;
       }
@@ -1312,7 +1312,7 @@ import { openOrSay } from './not-open.ts';
       }
       if ((e.target as HTMLInputElement).matches('[data-action="m-obs-student-search"]')) {
         if (_searchTimer) clearTimeout(_searchTimer);
-        var val = (e.target as HTMLInputElement).value;
+        const val = (e.target as HTMLInputElement).value;
         _searchTimer = setTimeout(function () {
           MObserve.filterStudentPicker(val);
         }, 150);
@@ -1336,7 +1336,7 @@ import { openOrSay } from './not-open.ts';
         (e.target as HTMLInputElement) &&
         (e.target as HTMLInputElement).getAttribute
       ) {
-        var t = e.target as HTMLElement;
+        const t = e.target as HTMLElement;
         if (t.getAttribute('role') === 'button' && t.tagName !== 'BUTTON' && t.hasAttribute('data-action')) {
           e.preventDefault();
           t.click();

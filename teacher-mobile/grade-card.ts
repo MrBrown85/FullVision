@@ -18,16 +18,16 @@ const MC = window.MComponents;
        pair's or group's card, whose it is; Graded Separately. Nothing when there is nothing to say. */
 // html-safe: names go through MC.esc; classes and labels are fixed words
 function _chipsHtml(cid: string, aid: string, unit: PhoneGradeUnit) {
-  var view = unit.view;
-  var members = view ? view.members : [unit.st.id];
-  var seen = {} as Record<string, boolean>;
-  var html = '';
-  var add = function (cls: string, text: string) {
+  const view = unit.view;
+  const members = view ? view.members : [unit.st.id];
+  const seen = {} as Record<string, boolean>;
+  let html = '';
+  const add = function (cls: string, text: string) {
     html += '<span class="' + cls + '">' + MC.esc(text) + '</span>';
   };
   members.forEach(function (m) {
     (studentAt(cid, m)?.designations || []).forEach(function ({ code, needsIep, isModified }) {
-      var kind = needsIep ? 'iep' : isModified ? 'mod' : code === 'ELL' ? 'ell' : '';
+      const kind = needsIep ? 'iep' : isModified ? 'mod' : code === 'ELL' ? 'ell' : '';
       if (!kind || seen[kind]) return;
       seen[kind] = true;
       add('m-badge m-badge-' + kind, kind.toUpperCase());
@@ -35,16 +35,16 @@ function _chipsHtml(cid: string, aid: string, unit: PhoneGradeUnit) {
   });
   members.forEach(function (m) {
     // A pair's or group's chip says whose it is.
-    var st = view ? studentAt(cid, m) : null;
-    var who = st ? firstNameOf(st) + ': ' : '';
+    const st = view ? studentAt(cid, m) : null;
+    const who = st ? firstNameOf(st) + ': ' : '';
     if (view && !view.linked.includes(m)) return add('m-grade-chip', who + 'Graded Separately');
-    var status = _statusCode(cellOf(cid, m, aid));
+    const status = _statusCode(cellOf(cid, m, aid));
     if (status) html += MGradeLook.statusChip(m, aid, status, who + _STATUS_WORDS[status]);
   });
   if (unit.separateFrom) add('m-grade-chip', 'Graded Separately');
   return html ? '<div class="m-grade-chips">' + html + '</div>' : '';
 }
-var _STATUS_WORDS = { NS: 'Missing', EXC: 'Excused', LATE: 'Late' };
+const _STATUS_WORDS = { NS: 'Missing', EXC: 'Excused', LATE: 'Late' };
 
 /* What the card is marked on. Points and Complete/Incomplete are one value for
    the piece, so they get one control rather than one per competency. A rubric
@@ -53,7 +53,7 @@ var _STATUS_WORDS = { NS: 'Missing', EXC: 'Excused', LATE: 'Late' };
    its level), until one is tapped (the board "Add Work for a Student"). */
 // html-safe: _criterionGroupHtml, _notScoredHtml, _completionBtnsHtml, _tagGroupHtml and _pointsHtml are checked; ids are ours
 function _marksHtml(cell: Cell, piece: Assessment, unit: PhoneGradeUnit, notInCard: boolean) {
-  var cid = cell.classId;
+  const cid = cell.classId;
   if (piece.scoring === 'complete')
     return (
       '<div class="m-score-group m-cmp-group" data-sid="' +
@@ -65,7 +65,7 @@ function _marksHtml(cell: Cell, piece: Assessment, unit: PhoneGradeUnit, notInCa
       '</div>'
     );
   if (piece.scoring === 'points') return _pointsHtml(cell, piece, unit.label, _tagRows(cid, piece));
-  var rubric = _rubricViewOn(cid, piece) ? _ownRubric(cid, piece) : null;
+  const rubric = _rubricViewOn(cid, piece) ? _ownRubric(cid, piece) : null;
   if (!rubric)
     return _tagRows(cid, piece)
       .map(row => _tagGroupHtml(cell, row))
@@ -76,7 +76,7 @@ function _marksHtml(cell: Cell, piece: Assessment, unit: PhoneGradeUnit, notInCa
 // The Overall Comment: the one feedback box on the work, as on the desktop (it prints on the rubric handout).
 // html-safe: the label and the comment go through MC.esc; ids are ours
 function _overallHtml(cell: Cell, unit: PhoneGradeUnit) {
-  var id = 'm-overall-' + cell.studentId + '-' + cell.assessmentId;
+  const id = 'm-overall-' + cell.studentId + '-' + cell.assessmentId;
   return (
     '<div class="m-overall"><label class="m-overall-label" for="' +
     id +
@@ -95,16 +95,16 @@ function _overallHtml(cell: Cell, unit: PhoneGradeUnit) {
 }
 // html-safe: ids are ours; _marksHtml, _chipsHtml, _overallHtml and MGradePhotos' own markup are checked.
 export function _renderStudentCard(cid: string, piece: Assessment, unit: PhoneGradeUnit) {
-  var cell = cellOf(cid, unit.st.id, piece.id);
+  const cell = cellOf(cid, unit.st.id, piece.id);
   // A card with nothing in has Add Work, its own status track and Grade
   // From Paper (the board "Add Work for a Student").
-  var notInCard = MGradePhotos.notInCard(cid, piece, unit.st, unit);
-  var chips = _chipsHtml(cid, piece.id, unit);
+  const notInCard = MGradePhotos.notInCard(cid, piece, unit.st, unit);
+  const chips = _chipsHtml(cid, piece.id, unit);
   // A group's card whose piece has rows graded for each student: its parts (grade-group-rows.js).
-  var marks = MGroupRows.marks(cid, unit.st, piece, unit, _marksHtml(cell, piece, unit, notInCard));
+  const marks = MGroupRows.marks(cid, unit.st, piece, unit, _marksHtml(cell, piece, unit, notInCard));
   // The paper, then the marks, each a card; chips ride on the first.
-  var status = notInCard ? _statusTrackHtml(cell) : '';
-  var work = MGradePhotos.cardHtml(cid, piece, unit.st, unit, { status: status, chips: chips });
+  const status = notInCard ? _statusTrackHtml(cell) : '';
+  const work = MGradePhotos.cardHtml(cid, piece, unit.st, unit, { status: status, chips: chips });
   return (
     '<div class="m-swiper-card" data-sid="' +
     cell.studentId +

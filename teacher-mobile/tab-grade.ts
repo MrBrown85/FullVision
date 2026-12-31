@@ -127,7 +127,7 @@ export const MGrade = (function () {
     },
     // Each student card scrolls on its own; a redraw puts them back.
     getCardScrolls: function () {
-      var tops = {} as Record<string, number>;
+      const tops = {} as Record<string, number>;
       document.querySelectorAll('#m-swiper .m-swiper-card').forEach(function (c) {
         if (c.scrollTop) tops[c.getAttribute('data-sid') as string] = c.scrollTop;
       });
@@ -139,7 +139,7 @@ export const MGrade = (function () {
     },
     setCardScrolls: function (tops: Record<string, number> | null | undefined) {
       document.querySelectorAll('#m-swiper .m-swiper-card').forEach(function (c) {
-        var top = tops && tops[c.getAttribute('data-sid') as string];
+        const top = tops && tops[c.getAttribute('data-sid') as string];
         if (top) c.scrollTop = top;
       });
     },

@@ -27,34 +27,34 @@
      too, but it decodes packets, not files: each container needs its own reader (not in this slice).
    - The worker is a same-origin file (worker-src 'self'); no blob: worker. One worker per job, ended with it. */
 export const AudioSqueeze = (function () {
-  var WORKER = '/shared/audio-squeeze-worker.js';
-  var SECOND = 48000;
-  var PROBE_MS = 8000;
-  var STALL_MS = 15000; // a job that says nothing for this long has stalled: it is given up, and the original goes up
-  var PLAY_SMALL_MS = 30 * 60000; // the longest part a small device decodes to play (16 kHz WAV: 58 MB)
-  var PLAY_MAX_MS = 3 * 3600000;
-  var seq = 0;
-  var lane: Promise<unknown> = Promise.resolve();
+  const WORKER = '/shared/audio-squeeze-worker.js';
+  const SECOND = 48000;
+  const PROBE_MS = 8000;
+  const STALL_MS = 15000; // a job that says nothing for this long has stalled: it is given up, and the original goes up
+  const PLAY_SMALL_MS = 30 * 60000; // the longest part a small device decodes to play (16 kHz WAV: 58 MB)
+  const PLAY_MAX_MS = 3 * 3600000;
+  let seq = 0;
+  let lane: Promise<unknown> = Promise.resolve();
 
   /**
    * Runs `job` after every job before it has ended, however it ended.
    **/
   function sqQueue<T>(job: () => Promise<T>): Promise<T> {
-    var run = lane.then(job, job);
+    const run = lane.then(job, job);
     lane = run.catch(() => {});
     return run;
   }
 
   /** A phone or tablet (AudioSqueezeStream.isSmall): a compressed file is never decoded whole on one. */
   function sqSmall() {
-    var S = window.AudioSqueezeStream;
-    var gb = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
+    const S = window.AudioSqueezeStream;
+    const gb = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
     return S ? S.isSmall(gb) : !(Number(gb) > 4);
   }
 
   /** An iPad, including one that says it is a Mac (iPadOS 13 and later), for the words a student sees. */
   function sqIsIpad() {
-    var n = navigator;
+    const n = navigator;
     return /iPad/.test(n.userAgent || '') || (/Macintosh/.test(n.userAgent || '') && n.maxTouchPoints > 1);
   }
 
@@ -63,7 +63,7 @@ export const AudioSqueeze = (function () {
   }
 
   function sqSupported() {
-    var w = window;
+    const w = window;
     return (
       typeof Worker === 'function' &&
       typeof WebAssembly === 'object' &&
@@ -75,7 +75,7 @@ export const AudioSqueeze = (function () {
   }
 
   function sqIsOpus(mime: string | undefined) {
-    var t = String(mime || '').toLowerCase();
+    const t = String(mime || '').toLowerCase();
     return /opus/.test(t) || /^audio\/(webm|ogg)\b/.test(t);
   }
 
@@ -85,11 +85,11 @@ export const AudioSqueeze = (function () {
 
   /** The WAV or AIFF header of a file, or null: read from its first bytes, more if the header runs on.*/
   async function sqHeaderOf(file: Blob) {
-    var P = window.AudioSqueezePcm;
-    var want = 65536;
-    for (var tries = 0; tries < 4; tries++) {
-      var head = new Uint8Array(await file.slice(0, Math.min(file.size, want)).arrayBuffer());
-      var h = P.parse(head, file.size);
+    const P = window.AudioSqueezePcm;
+    let want = 65536;
+    for (let tries = 0; tries < 4; tries++) {
+      const head = new Uint8Array(await file.slice(0, Math.min(file.size, want)).arrayBuffer());
+      const h = P.parse(head, file.size);
       if (!h || !('more' in h)) return h;
       if (h.more <= want || h.more > 4 * 1024 * 1024) return null;
       want = h.more + 65536;
@@ -99,10 +99,10 @@ export const AudioSqueeze = (function () {
 
   /** The header, with any chunks after the sound taken off when the file did not say where its sound ends.*/
   async function sqHeader(file: Blob) {
-    var h = await sqHeaderOf(file);
+    const h = await sqHeaderOf(file);
     if (!h || !h.guessed) return h;
-    var from = Math.max(h.dataStart, file.size - 65536);
-    var tail = new Uint8Array(await file.slice(from).arrayBuffer());
+    const from = Math.max(h.dataStart, file.size - 65536);
+    const tail = new Uint8Array(await file.slice(from).arrayBuffer());
     return window.AudioSqueezePcm.trimTail(h, tail, from, file.size);
   }
 
@@ -120,29 +120,29 @@ export const AudioSqueeze = (function () {
   /** The options of one squeeze, and where its progress starts (0.1 once the file is decoded here). */
   type SqOpts = AudioSqueezeOpts & { base?: number };
   function sqInWorker(o: SqOpts, begin: (w: Worker, id: string) => void) {
-    var id = 'sq' + seq++;
-    var worker = new Worker(WORKER);
-    var pieces: Uint8Array[] = [];
-    var acks = [] as (() => void)[];
-    var job = { worker: worker, id: id, ack: () => new Promise(r => acks.push(r as () => void)) };
-    var done = new Promise<SqWorkerDone>(function (resolve, reject) {
-      var end = (v: SqWorkerDone | Error, bad: boolean) => (
+    const id = 'sq' + seq++;
+    const worker = new Worker(WORKER);
+    const pieces: Uint8Array[] = [];
+    const acks = [] as (() => void)[];
+    const job = { worker: worker, id: id, ack: () => new Promise(r => acks.push(r as () => void)) };
+    const done = new Promise<SqWorkerDone>(function (resolve, reject) {
+      const end = (v: SqWorkerDone | Error, bad: boolean) => (
         worker.terminate(),
         off(),
         bad ? reject(v) : resolve(v as SqWorkerDone)
       );
-      var abort = () => end(sqFail('cancelled'), true);
-      var timer = 0;
-      var alive = () => (
+      const abort = () => end(sqFail('cancelled'), true);
+      let timer = 0;
+      const alive = () => (
         clearTimeout(timer),
         (timer = setTimeout(() => end(sqFail('stalled'), true), o.stallMs || STALL_MS))
       );
-      var off = () => (clearTimeout(timer), o.signal && o.signal.removeEventListener('abort', abort));
+      const off = () => (clearTimeout(timer), o.signal && o.signal.removeEventListener('abort', abort));
       alive();
       if (o.signal) o.signal.addEventListener('abort', abort);
       worker.onerror = () => end(sqFail('failed', 'worker'), true);
       worker.onmessage = function (e) {
-        var m = e.data || {};
+        const m = e.data || {};
         alive();
         if (m.type === 'piece') (pieces.push(m.bytes), o.onPiece && o.onPiece(m.bytes));
         else if (m.type === 'progress') o.onProgress && o.onProgress(o.base! + (1 - o.base!) * (m.done / m.total));
@@ -160,10 +160,10 @@ export const AudioSqueeze = (function () {
    **/
   function sqLengthOf(file: Blob): Promise<number> {
     return new Promise(function (resolve) {
-      var url = URL.createObjectURL(file);
-      var el = document.createElement('audio');
-      var end = (ms: number) => (clearTimeout(t), el.removeAttribute('src'), URL.revokeObjectURL(url), resolve(ms));
-      var t = setTimeout(() => end(0), PROBE_MS);
+      const url = URL.createObjectURL(file);
+      const el = document.createElement('audio');
+      const end = (ms: number) => (clearTimeout(t), el.removeAttribute('src'), URL.revokeObjectURL(url), resolve(ms));
+      const t = setTimeout(() => end(0), PROBE_MS);
       el.preload = 'metadata';
       el.onloadedmetadata = () => end(isFinite(el.duration) && el.duration > 0 ? Math.round(el.duration * 1000) : 0);
       el.onerror = () => end(0);
@@ -175,18 +175,18 @@ export const AudioSqueeze = (function () {
    * The whole file decoded, at 48 kHz; given up after STALL_MS.
    **/
   function sqDecodeAll(bytes: ArrayBuffer): Promise<AudioBuffer> {
-    var w = window as Window & {
+    const w = window as Window & {
       OfflineAudioContext?: typeof OfflineAudioContext;
       webkitOfflineAudioContext?: typeof OfflineAudioContext;
     };
-    var Off = w.OfflineAudioContext || w.webkitOfflineAudioContext;
+    const Off = w.OfflineAudioContext || w.webkitOfflineAudioContext;
     if (!Off) return Promise.reject(sqFail('unsupported'));
-    var ctx = new Off(1, 1, SECOND);
+    const ctx = new Off(1, 1, SECOND);
     return new Promise(function (resolve, reject) {
-      var no = () => reject(sqFail('unreadable'));
+      const no = () => reject(sqFail('unreadable'));
       setTimeout(() => reject(sqFail('stalled')), STALL_MS);
       try {
-        var p = ctx.decodeAudioData(bytes, resolve, no);
+        const p = ctx.decodeAudioData(bytes, resolve, no);
         if (p && typeof p.then === 'function') p.then(resolve, no);
       } catch (e) {
         no();
@@ -198,11 +198,11 @@ export const AudioSqueeze = (function () {
    * One second of decoded sound, every channel averaged.
    **/
   function sqMonoSlice(buf: AudioBuffer, from: number, to: number) {
-    var out = new Float32Array(to - from);
-    var n = buf.numberOfChannels;
-    for (var c = 0; c < n; c++) {
-      var d = buf.getChannelData(c);
-      for (var i = from; i < to; i++) out[i - from] += d[i] / n;
+    const out = new Float32Array(to - from);
+    const n = buf.numberOfChannels;
+    for (let c = 0; c < n; c++) {
+      const d = buf.getChannelData(c);
+      for (let i = from; i < to; i++) out[i - from] += d[i] / n;
     }
     return out;
   }
@@ -214,13 +214,13 @@ export const AudioSqueeze = (function () {
     if (sqSmall()) throw sqFail('small');
     // A file its <audio> element cannot open (AAC in Chromium) may still decode: its length is then taken as if it
     // were 32 kbps, longer than any real file of its size, so the memory check errs on the safe side.
-    var ms = (await sqLengthOf(file)) || file.size / 4;
-    var limit = window.AudioSqueezeStream.budget((navigator as Navigator & { deviceMemory?: number }).deviceMemory);
+    const ms = (await sqLengthOf(file)) || file.size / 4;
+    const limit = window.AudioSqueezeStream.budget((navigator as Navigator & { deviceMemory?: number }).deviceMemory);
     if (!window.AudioSqueezeStream.fitsWhole(file.size, ms, limit)) throw sqFail('memory');
-    var buf = await sqDecodeAll(await file.arrayBuffer());
+    const buf = await sqDecodeAll(await file.arrayBuffer());
     if (o.signal && o.signal.aborted) throw sqFail('cancelled');
     o.base = 0.1;
-    var run = sqInWorker(o, (w, id) =>
+    const run = sqInWorker(o, (w, id) =>
       w.postMessage({
         type: 'begin',
         id: id,
@@ -229,11 +229,11 @@ export const AudioSqueeze = (function () {
         forceWasm: !!o.forceWasm,
       }),
     );
-    var stopped = false;
+    let stopped = false;
     run.done.catch(() => (stopped = true));
-    var step = buf.sampleRate;
-    for (var at = 0; at < buf.length && !stopped; at += step) {
-      var data = sqMonoSlice(buf, at, Math.min(buf.length, at + step));
+    const step = buf.sampleRate;
+    for (let at = 0; at < buf.length && !stopped; at += step) {
+      const data = sqMonoSlice(buf, at, Math.min(buf.length, at + step));
       run.job.worker.postMessage({ type: 'pcm', id: run.job.id, data: data }, [data.buffer]);
       await Promise.race([run.job.ack(), run.done.catch(() => {})]);
       if (o.onProgress) o.onProgress(o.base + (1 - o.base) * (Math.min(buf.length, at + step) / buf.length));
@@ -250,16 +250,16 @@ export const AudioSqueeze = (function () {
   }
 
   async function sqSqueeze(file: Blob, opts: AudioSqueezeOpts): Promise<AudioSqueezeResult> {
-    var o = Object.assign({}, opts || {});
+    const o = Object.assign({}, opts || {});
     if (!sqSupported()) throw sqFail('unsupported');
     if (o.signal && o.signal.aborted) throw sqFail('cancelled');
-    var header = await sqHeader(file);
+    const header = await sqHeader(file);
     if (header && (header.frames / header.rate) * 1000 > PLAY_MAX_MS) throw sqFail('long');
-    var m = await sqQueue(() => {
+    const m = await sqQueue(() => {
       if (o.signal && o.signal.aborted) throw sqFail('cancelled');
       return header ? sqViaSlices(file, o, header) : sqViaDecode(file, o);
     });
-    var blob = new Blob(m.pieces, { type: 'audio/webm' });
+    const blob = new Blob(m.pieces, { type: 'audio/webm' });
     if (!o.always && window.AudioSqueezeStream.keepSmaller(file.size, blob.size) === 'original') throw sqFail('bigger');
     return {
       blob: blob,
@@ -279,7 +279,7 @@ export const AudioSqueeze = (function () {
    **/
   function sqToWav(blob: Blob): Promise<Blob> {
     if (!sqCanUnpack(blob.type || 'audio/webm')) return Promise.reject(sqFail('unsupported'));
-    var maxMs = sqSmall() ? PLAY_SMALL_MS : PLAY_MAX_MS;
+    const maxMs = sqSmall() ? PLAY_SMALL_MS : PLAY_MAX_MS;
     return sqQueue(
       () =>
         sqInWorker({ base: 0 }, (w, id) => w.postMessage({ type: 'unpack', id: id, blob: blob, maxMs: maxMs })).done,

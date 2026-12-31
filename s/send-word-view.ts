@@ -23,18 +23,18 @@ interface WordRefusal {
 
 export const SendWordView = (function () {
   'use strict';
-  var EDIT_ICON = '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>';
-  var TICK = '<path d="M5 12l5 5L20 7"/>';
-  var WARN =
+  const EDIT_ICON = '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>';
+  const TICK = '<path d="M5 12l5 5L20 7"/>';
+  const WARN =
     '<path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>';
-  var COPY =
+  const COPY =
     '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>';
-  var X = '<path d="M18 6L6 18"/><path d="M6 6l12 12"/>';
-  var DOC =
+  const X = '<path d="M18 6L6 18"/><path d="M6 6l12 12"/>';
+  const DOC =
     '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/>';
-  var SWAP =
+  const SWAP =
     '<path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/>';
-  var LOCK = '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>';
+  const LOCK = '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>';
 
   const icon = window.SendWordFrom.icon;
   /** A PDF chosen inside the Word flow (Send a PDF, Choose PDF): it stands in for the Word file, so its
@@ -66,7 +66,7 @@ export const SendWordView = (function () {
   }
 
   /* Each kind of file that can't become writing (65): its icon, what it is, and where to open it to copy. */
-  var CANT = {
+  const CANT = {
     pages: [DOC, 'A Pages File', 'Open it in Pages.'],
     old_doc: [DOC, 'An Older Word File', 'Open it in Word.'],
     locked: [LOCK, 'This File Is Locked', 'A school setting or a password locked it. Open it, then'],
@@ -80,7 +80,7 @@ export const SendWordView = (function () {
     too_big: [DOC, 'Bigger Than 20 MB', 'Open it.'],
     no_reader: [DOC, 'File Not Opened', 'Check the internet connection and try again, or open it.'],
   };
-  var NOT_WORD = [DOC, 'Not a Word Document', 'Open it.'];
+  const NOT_WORD = [DOC, 'Not a Word Document', 'Open it.'];
 
   /** The steps after a card's opening line (65): none for a file too long or with no words; for a locked file
       the copy steps alone, in the same sentence ("Open it, then press and hold…"), as the artboard has them.
@@ -98,10 +98,10 @@ export const SendWordView = (function () {
   function cantHtml(send: StudentSendJob, accept: string, pick: Function) {
     const c = send.wordCant;
     if (!c) return '';
-    var says = CANT[c.reason as keyof typeof CANT] || NOT_WORD;
-    var copy = cantSteps(c.reason);
+    const says = CANT[c.reason as keyof typeof CANT] || NOT_WORD;
+    const copy = cantSteps(c.reason);
     // A Pages or .doc file kept for the teacher, sent as it is (s/send-kept.js; behind keepFile, else null).
-    var kept = window.SendKept ? window.SendKept.card(send, c.reason, window.SendWordFrom.copySteps()) : null;
+    const kept = window.SendKept ? window.SendKept.card(send, c.reason, window.SendWordFrom.copySteps()) : null;
     const another = pick('Choose Another File', 'sp-btn-tint sp-wd-again', accept, { multiple: true });
     // A PowerPoint, Excel, Keynote or Numbers file (2026121901): handed in as it is, never writing, so no Paste Here.
     if (kept && kept.alone) {
@@ -121,7 +121,7 @@ export const SendWordView = (function () {
         '</section>'
       );
     }
-    var second =
+    const second =
       c.reason === 'too_long' || c.reason === 'no_words'
         ? wordPdf(pick('Choose PDF', 'sp-btn-tint sp-wd-again', 'application/pdf,.pdf', {}))
         : another;
@@ -143,13 +143,13 @@ export const SendWordView = (function () {
     );
   }
 
-  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
   /** Replace Writing? (67).*/
   function askHtml(ask: NonNullable<StudentSendJob['wordAsk']>) {
-    var day = '';
+    let day = '';
     if (ask.savedAt) {
-      var d = new Date(ask.savedAt);
+      const d = new Date(ask.savedAt);
       // By hand: toLocaleDateString's short month is "Dec." in some browsers; the artboard has "Dec 3".
       if (!isNaN(d.getTime())) day = MONTHS[d.getMonth()] + ' ' + d.getDate();
     }
@@ -179,7 +179,7 @@ export const SendWordView = (function () {
 
   /** What changed, folded under the one line.*/
   function changed(word: StudentSendWord) {
-    var found = word.pages.length;
+    const found = word.pages.length;
     return [
       found ? count(found, 'picture goes', 'pictures go') + ' after your writing, as photos.' : '',
       word.notes ? count(word.notes, 'footnote is', 'footnotes are') + ' now at the end.' : '',
@@ -198,7 +198,7 @@ export const SendWordView = (function () {
    * What didn't come across, in one amber row with Send a PDF; '' when everything did.
    **/
   function missed(word: StudentSendWord, pick: Function) {
-    var lines = [
+    const lines = [
       word.equations ? count(word.equations, 'equation', 'equations') + ' not included.' : '',
       word.left ? count(word.left, 'picture was', 'pictures were') + ' left out.' : '',
       word.highlight ? 'Your highlighting was left out.' : '',
@@ -248,10 +248,10 @@ export const SendWordView = (function () {
    * Check Writing (64).
    **/
   function checkHtml(send: StudentSendJob, at: { late: boolean; head: Function }, pick: Function) {
-    var word = send.word;
-    var off = word!.saving ? ' disabled' : '';
+    const word = send.word;
+    const off = word!.saving ? ' disabled' : '';
     // Always "All": the words did come across; what didn't has its own line above (64).
-    var all = 'All ' + count(word!.words, 'word', 'words') + ' came across.';
+    const all = 'All ' + count(word!.words, 'word', 'words') + ' came across.';
     return (
       at.head('Check Writing', 'From ' + word!.name, status(word!)) +
       '<div class="sp-wd-said">' +
@@ -287,7 +287,7 @@ export const SendWordView = (function () {
       @param res PhotoShrink's refusal @param at the PDF and send page limits */
   function refusal(res: WordRefusal, at: { pdf: number; max: number }) {
     // PhotoShrink.REASONS' values, named here so the words do not wait on the file.
-    var R = {
+    const R = {
       OFFICE: 'office',
       NO_DECODER: 'no_decoder',
       UNREADABLE: 'unreadable',

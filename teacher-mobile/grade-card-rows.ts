@@ -18,7 +18,7 @@ const MC = window.MComponents;
        is set on work that is in. */
 // html-safe: fixed labels; ids are ours
 export function _statusTrackHtml(cell: Cell) {
-  var status = _statusCode(cell);
+  const status = _statusCode(cell);
   return (
     '<div class="m-status-row" role="group" aria-label="Status">' +
     [
@@ -48,7 +48,7 @@ export function _statusTrackHtml(cell: Cell) {
 }
 /** A status by the code the phone's buttons and chips carry. '' for none. */
 export function _statusCode(cell: Cell): '' | 'NS' | 'EXC' | 'LATE' {
-  var status = readMark(cell).status;
+  const status = readMark(cell).status;
   return status ? ({ missing: 'NS', excused: 'EXC', late: 'LATE' } as const)[status] : '';
 }
 // html-safe: the name goes through MC.esc; the colour is the door's
@@ -59,8 +59,8 @@ export const _tagNameHtml = (row: CompetencyRow) =>
        level is chosen, and `more` (a ⋯ on a group's split card) after them. */
 // html-safe: labels go through MC.esc; colours are the door's; ids and levels are ours or numbers
 export function _tagGroupHtml(cell: Cell, row: CompetencyRow, more?: string) {
-  var rowIds = ' data-sid="' + cell.studentId + '" data-aid="' + cell.assessmentId + '" data-tid="' + row.id + '"';
-  var now = _tagState(cell, row.id);
+  const rowIds = ' data-sid="' + cell.studentId + '" data-aid="' + cell.assessmentId + '" data-tid="' + row.id + '"';
+  const now = _tagState(cell, row.id);
   return (
     '<div class="m-score-group" data-level="' +
     (now.mixed ? 0 : now.level) +
@@ -87,12 +87,12 @@ export function _tagGroupHtml(cell: Cell, row: CompetencyRow, more?: string) {
 // The points control: − 17.5 / 24 +, and the percent under it. `who`: the student or the group.
 // html-safe: names go through MC.esc; ids and numbers are ours
 export function _pointsHtml(cell: Cell, piece: Assessment, who: string, rows: readonly CompetencyRow[]) {
-  var sid = cell.studentId;
-  var aid = cell.assessmentId;
-  var box = readScoreBox(cell.classId, sid, aid);
-  var max = box.outOf;
-  var ids = ' data-sid="' + sid + '" data-aid="' + aid + '" data-max="' + max + '"';
-  var lines = rows.map(row => '<div class="m-score-tag-label">' + _tagNameHtml(row) + '</div>').join('');
+  const sid = cell.studentId;
+  const aid = cell.assessmentId;
+  const box = readScoreBox(cell.classId, sid, aid);
+  const max = box.outOf;
+  const ids = ' data-sid="' + sid + '" data-aid="' + aid + '" data-max="' + max + '"';
+  const lines = rows.map(row => '<div class="m-score-tag-label">' + _tagNameHtml(row) + '</div>').join('');
   return (
     '<div class="m-score-group m-pts-group" data-sid="' +
     sid +
@@ -137,7 +137,7 @@ export function _pointsHtml(cell: Cell, piece: Assessment, who: string, rows: re
 /* ── Complete / Incomplete ──────────────────────────────── */
 // html-safe: fixed markup; m is 'complete' or 'incomplete'.
 export function _completionBtnsHtml(isComplete: boolean | null) {
-  var mark = isComplete === null ? '' : isComplete ? 'complete' : 'incomplete';
+  const mark = isComplete === null ? '' : isComplete ? 'complete' : 'incomplete';
   return (
     '<div class="m-cmp-btns">' +
     ['complete', 'incomplete']

@@ -73,24 +73,24 @@ export type PreviewQuiz = {
 export const PreviewStudent = (function () {
   'use strict';
 
-  var OVERLAY_ID = 'preview-student';
+  const OVERLAY_ID = 'preview-student';
   // What is open: { cid, sid, device: 'phone' | 'chromebook', trigger }, or null.
-  var _open: PreviewStudentOpen | null = null;
-  var _onKey: ((e: KeyboardEvent) => void) | null = null;
-  var _onLeave: (() => void) | null = null;
+  let _open: PreviewStudentOpen | null = null;
+  let _onKey: ((e: KeyboardEvent) => void) | null = null;
+  let _onLeave: (() => void) | null = null;
 
   // The class, as the data layer under this page has it.
   const from = () => previewSource();
 
   // What a student reads when their card does not open their page (s/student.js, card_closed).
-  var CLOSED_LINE = 'The student page is turned off for this class. Ask your teacher.';
+  const CLOSED_LINE = 'The student page is turned off for this class. Ask your teacher.';
 
   /* The view the device draws. Opened by See What They'd See (S13-F1),
      My Learning is worked out as if the class showed it, for this preview
      only: nothing is saved, and every other screen reads the class as it is. */
   function _fromCache(cid: string, sid: string) {
-    var built = from().built(cid, sid, { learning: !!(_open && _open.learning) });
-    var bulletins = built && built.ready && built.view ? _bulletinsOf(cid) : null;
+    const built = from().built(cid, sid, { learning: !!(_open && _open.learning) });
+    const bulletins = built && built.ready && built.view ? _bulletinsOf(cid) : null;
     if (bulletins) built.view.bulletins = bulletins;
     if (built && built.ready) _markQuizzes(cid, built.view, sid);
     return built;
@@ -101,7 +101,7 @@ export const PreviewStudent = (function () {
      is drawn as seen (no New line) and the reactions as nobody's. */
   function _bulletinsOf(cid: string) {
     if (typeof StudentBulletinsView === 'undefined') return null;
-    var list = from().bulletins(cid);
+    const list = from().bulletins(cid);
     if (!list) return null;
     return {
       list: list.map(b => Object.assign({}, b, { seen: true, fresh: false, reaction: null })),
@@ -114,9 +114,9 @@ export const PreviewStudent = (function () {
   /* A bulletin file's pages as the student sees them: getBulletinPage, the
      teacher's own reader (Demo Mode's pictures, or a signed link). Kept
      while the preview is open, let go when it closes. */
-  var _bltSource = {
+  const _bltSource = {
     known: function (fid: string, i: number) {
-      var p = _open && _open.bltPictures && _open.bltPictures[fid];
+      const p = _open && _open.bltPictures && _open.bltPictures[fid];
       return (p && p[i]) || '';
     },
     load: function (fid: string, i: number) {
@@ -168,7 +168,7 @@ export const PreviewStudent = (function () {
         return;
       }
       if (p.kind !== 'due' && p.kind !== 'missing') return;
-      var held = from().quiz(cid, p.id);
+      const held = from().quiz(cid, p.id);
       if (held && held.quiz && (held.questions || []).length) p.quiz = true;
       if (p.quiz && window.StudentQuizLater) window.StudentQuizLater.mark(p, from().quizDays(cid, p.id, sid)); // Writes Later
     });
@@ -176,9 +176,9 @@ export const PreviewStudent = (function () {
 
   // The quiz as the student's route would send it: the questions' prompts and choices, never a key.
   function _quizModel(cid: string, aid: string) {
-    var held = from().quiz(cid, aid);
+    const held = from().quiz(cid, aid);
     if (!held || !held.quiz) return null;
-    var tries = held.quiz.tries === 0 || held.quiz.tries === 2 ? held.quiz.tries : 1;
+    const tries = held.quiz.tries === 0 || held.quiz.tries === 2 ? held.quiz.tries : 1;
     return StudentQuizModel.fromReply({
       ok: true,
       quiz: { tries: tries, tries_left: tries ? tries - 1 : null, closed: false, closes_on: null },
@@ -210,33 +210,33 @@ export const PreviewStudent = (function () {
      or the grade not back. The piece being a returned grade is the view's own (`back`); the key's answers are read
      only as `shows` allows. */
   function _quizResult(cid: string, sid: string, aid: string, view: SvView) {
-    var held = from().quiz(cid, aid);
+    const held = from().quiz(cid, aid);
     // Rule 1 and 3 (2026120505): returned with a grade shown (the view's own 'back'), and a confirmed try in the copy
     // the student is given.
-    var given = held && held.quiz ? from().quizBack(cid, sid, aid) : null;
+    const given = held && held.quiz ? from().quizBack(cid, sid, aid) : null;
     const q = held && held.quiz;
     if (!q || !given) return null;
-    var counted = given.counted;
+    const counted = given.counted;
     const notes = given.notes;
     // Rule 2: no unsent try the student may still answer, and the quiz closed or no ordinary tries left.
     const turn = from().quizTurn(cid, sid, aid, view);
     if (!turn || turn.mayAnswer) return null;
-    var order = counted.question_order || {};
-    var all = ((held && held.questions) || []).slice();
-    var rank = (order.questions || []).slice();
+    const order = counted.question_order || {};
+    const all = ((held && held.questions) || []).slice();
+    const rank = (order.questions || []).slice();
     all.sort(function (a, b) {
-      var i = rank.indexOf(a.id);
-      var j = rank.indexOf(b.id);
+      const i = rank.indexOf(a.id);
+      const j = rank.indexOf(b.id);
       if (i < 0 && j < 0) return (a.position || 0) - (b.position || 0);
       return i < 0 ? 1 : j < 0 ? -1 : i - j;
     });
-    var by = {} as Record<string, unknown>;
+    const by = {} as Record<string, unknown>;
     (counted.answers || []).forEach(function (a: { question_id: string; answer: unknown }) {
       by[a.question_id] = a.answer;
     });
-    var marked = given.marked;
-    var shows = q.shows;
-    var out = {
+    const marked = given.marked;
+    const shows = q.shows;
+    const out = {
       ok: true,
       returned: true,
       shows: shows,
@@ -251,9 +251,9 @@ export const PreviewStudent = (function () {
     if (shows !== 'grade') {
       out.questions = all.map(function (qu, i) {
         // The choices as this try showed them, drawn as _quiz_questions draws them (shared/quiz-try-rules.js).
-        var choices = quizTryChoices(qu, order);
-        var m = marked && marked.questions ? marked.questions[qu.id] : null;
-        var item = {
+        const choices = quizTryChoices(qu, order);
+        const m = marked && marked.questions ? marked.questions[qu.id] : null;
+        const item = {
           id: qu.id,
           number: i + 1,
           kind: qu.kind,
@@ -282,10 +282,10 @@ export const PreviewStudent = (function () {
   }
 
   function _quizCtx(view: SvView, quiz: PreviewQuiz) {
-    var piece = (view.work || []).filter(function (p) {
+    const piece = (view.work || []).filter(function (p) {
       return p.id === quiz.aid;
     })[0];
-    var course = view.course || {};
+    const course = view.course || {};
     return {
       mode: quiz.mode,
       course: course.name || '',
@@ -307,7 +307,7 @@ export const PreviewStudent = (function () {
   // The device's screen: the page, the quiz open on it, or Hand In My Work's own screens (preview-send.js).
   function _screenHtml(built: SvFromCache) {
     if (!_open) return '';
-    var quiz = _open.quiz && (_open.quiz.m || _open.quiz.back);
+    const quiz = _open.quiz && (_open.quiz.m || _open.quiz.back);
     if (quiz) return StudentQuizView.html(_quizCtx(built.view, _open.quiz as PreviewQuiz));
     if (PreviewSend.showing()) return PreviewSend.screenHtml(built.view);
     return drawPage(built.view, _open.ui) + PreviewSend.dialogHtml(built.view);
@@ -316,16 +316,16 @@ export const PreviewStudent = (function () {
   // A press inside an open quiz. Nothing is sent.
   function _pressQuiz(act: string, el: Element | null, built: SvFromCache) {
     if (!_open) return;
-    var quiz = _open.quiz as PreviewQuiz;
-    var screen = _overlay() && (_overlay() as HTMLElement).querySelector('.ps-screen');
+    const quiz = _open.quiz as PreviewQuiz;
+    const screen = _overlay() && (_overlay() as HTMLElement).querySelector('.ps-screen');
     if (act === 'quiz-back') {
-      var aid = quiz.aid;
+      const aid = quiz.aid;
       _open.quiz = null;
       return _drawScreen('[data-act="quiz-open"][data-piece="' + String(aid).replace(/["\\]/g, '') + '"]');
     }
     if (act === 'quiz-passage' && el) return StudentQuizPassage.toggle(el);
     if (act === 'quiz-look' && screen) {
-      var row = screen.querySelector(
+      const row = screen.querySelector(
         '.sp-quiz-ra[data-pos="' + (Number(el && el.getAttribute('data-pos')) || 1) + '"]',
       ) as HTMLElement | null;
       if (row) {
@@ -335,7 +335,7 @@ export const PreviewStudent = (function () {
       return;
     }
     if (act === 'quiz-pick' && screen) {
-      var hit = StudentQuizView.pressed(quiz.m, quiz.answers, el as Element);
+      const hit = StudentQuizView.pressed(quiz.m, quiz.answers, el as Element);
       if (!hit) return;
       if (hit.value == null) delete quiz.answers[hit.q.id];
       else quiz.answers[hit.q.id] = hit.value;
@@ -348,8 +348,8 @@ export const PreviewStudent = (function () {
       return StudentQuizView.refresh(screen, _quizCtx(built!.view, quiz));
     }
     if (act === 'quiz-next' && screen) {
-      var n = StudentQuizModel.counts(quiz.m as NonNullable<PreviewQuiz['m']>, quiz.answers).next;
-      var card = screen.querySelector('[data-pos="' + n + '"]');
+      const n = StudentQuizModel.counts(quiz.m as NonNullable<PreviewQuiz['m']>, quiz.answers).next;
+      const card = screen.querySelector('[data-pos="' + n + '"]');
       if (card && card.scrollIntoView) card.scrollIntoView({ block: 'start' });
       return;
     }
@@ -361,14 +361,14 @@ export const PreviewStudent = (function () {
 
   function _typedQuiz(el: Element) {
     if (!_open) return;
-    var quiz = (_open && _open.quiz) as PreviewQuiz;
-    var built = quiz ? _fromCache(_open.cid, _open.sid) : null;
-    var screen = _overlay() && (_overlay() as HTMLElement).querySelector('.ps-screen');
-    var hit = quiz && built && built.ready && screen ? StudentQuizView.typed(quiz.m, el) : null;
+    const quiz = (_open && _open.quiz) as PreviewQuiz;
+    const built = quiz ? _fromCache(_open.cid, _open.sid) : null;
+    const screen = _overlay() && (_overlay() as HTMLElement).querySelector('.ps-screen');
+    const hit = quiz && built && built.ready && screen ? StudentQuizView.typed(quiz.m, el) : null;
     if (!hit || !screen) return;
     if (hit.value == null) delete quiz.answers[hit.q.id];
     else quiz.answers[hit.q.id] = hit.value;
-    var note = screen.querySelector('#q-' + String(hit.q.id).replace(/[^A-Za-z0-9-]/g, '') + '-hint');
+    const note = screen.querySelector('#q-' + String(hit.q.id).replace(/[^A-Za-z0-9-]/g, '') + '-hint');
     if (note) note.textContent = hit.hint;
     StudentQuizView.refresh(screen, _quizCtx(built!.view, quiz));
   }
@@ -383,23 +383,23 @@ export const PreviewStudent = (function () {
   // html-safe: every name goes through esc() (_item and here); drawPage is s/page-view.js, which escapes every title, date line and result; the device and the rest are fixed markup
   function _previewHtml() {
     if (!_open) return '';
-    var cid = _open.cid;
-    var sid = _open.sid;
-    var st = _student(cid, sid) || {};
-    var first = displayNameFirst(st) || 'The student';
-    var full = displayNameWithLast(st) || first;
-    var built = _fromCache(cid, sid);
+    const cid = _open.cid;
+    const sid = _open.sid;
+    const st = _student(cid, sid) || {};
+    const first = displayNameFirst(st) || 'The student';
+    const full = displayNameWithLast(st) || first;
+    const built = _fromCache(cid, sid);
     // A paused student's card opens nothing: the phone shows what the student reads (s/student.js, card_closed).
-    var screen = _pausedFor(cid, sid)
+    const screen = _pausedFor(cid, sid)
       ? '<div class="ps-closed" role="status"><p class="ps-closed-line">' + esc(CLOSED_LINE) + '</p></div>'
       : built.ready
         ? _screenHtml(built)
         : // html-safe: fixed markup
           '<div class="ps-waiting" role="status">Loading this class…</div>';
-    var device = _open.device;
-    var seg = ['phone', 'chromebook']
+    const device = _open.device;
+    const seg = ['phone', 'chromebook']
       .map(function (d) {
-        var on = d === device;
+        const on = d === device;
         return (
           '<button type="button" class="seg-btn" role="radio" aria-checked="' +
           on +
@@ -441,12 +441,12 @@ export const PreviewStudent = (function () {
   }
 
   function _draw() {
-    var el = _overlay();
+    const el = _overlay();
     if (!el || !_open) return;
-    var had = (
+    const had = (
       document.activeElement && el.contains(document.activeElement) ? document.activeElement : null
     ) as HTMLElement | null;
-    var focusKey = had
+    const focusKey = had
       ? had.hasAttribute('data-ps-close')
         ? '[data-ps-close]'
         : had.dataset && had.dataset.psDevice
@@ -458,7 +458,7 @@ export const PreviewStudent = (function () {
     el.innerHTML = _previewHtml();
     _settle(el.querySelector('.ps-screen'));
     if (focusKey) {
-      var again = el.querySelector(focusKey) as HTMLElement | null;
+      const again = el.querySelector(focusKey) as HTMLElement | null;
       if (again) again.focus();
     }
   }
@@ -486,23 +486,23 @@ export const PreviewStudent = (function () {
       ui: opts && opts.ui ? opts.ui : opts && opts.tab ? { tab: opts.tab } : {},
       learning: !!(opts && opts.learning),
     };
-    var el = document.createElement('div');
+    const el = document.createElement('div');
     el.id = OVERLAY_ID;
     el.className = 'ps-overlay';
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-modal', 'true');
     el.setAttribute('aria-labelledby', 'ps-title');
     el.addEventListener('click', function (e) {
-      var t = (e.target && (e.target as Element).closest ? e.target : null) as HTMLElement | null;
+      const t = (e.target && (e.target as Element).closest ? e.target : null) as HTMLElement | null;
       if (!t) return;
       if (t === el || t.closest('[data-ps-close]')) return close();
-      var d = t.closest('[data-ps-device]') as HTMLElement | null;
+      const d = t.closest('[data-ps-device]') as HTMLElement | null;
       if (d) return setDevice(d.dataset.psDevice);
-      var a = t.closest('.ps-screen [data-act]');
+      const a = t.closest('.ps-screen [data-act]');
       if (a) _press(a.getAttribute('data-act') as string, a);
     });
     el.addEventListener('input', function (e) {
-      var t = (
+      const t = (
         e.target && (e.target as Element).closest ? (e.target as Element).closest('.ps-screen [data-q]') : null
       ) as HTMLElement | null;
       if (t) _typedQuiz(t);
@@ -518,18 +518,18 @@ export const PreviewStudent = (function () {
         e.preventDefault();
         e.stopPropagation();
         // Escape over the student page's Settings or Sign Out? closes that, as on the student's device.
-        var ui = _open.ui || {};
+        const ui = _open.ui || {};
         if (ui.logout || ui.settings) return _press(ui.logout ? 'logout-cancel' : 'settings-close', null);
         // Escape over Save or Print closes the sheet, not the preview.
         if (ui.handoutMenu) return _press('handout-out-close', null);
         close();
       } else if (e.key === 'Tab') {
-        var box = _overlay();
-        var all = box ? Array.prototype.slice.call(box.querySelectorAll('button, input, textarea')) : [];
+        const box = _overlay();
+        const all = box ? Array.prototype.slice.call(box.querySelectorAll('button, input, textarea')) : [];
         if (!box || !all.length) return;
-        var first = all[0];
-        var last = all[all.length - 1];
-        var at = document.activeElement;
+        const first = all[0];
+        const last = all[all.length - 1];
+        const at = document.activeElement;
         if (!box.contains(at)) {
           e.preventDefault();
           first.focus();
@@ -551,18 +551,18 @@ export const PreviewStudent = (function () {
     document.body.appendChild(el);
     _draw();
     // What isn't here yet is asked for, and the device drawn again as it comes.
-    var opened = _open;
+    const opened = _open;
     from().read(cid, sid, function () {
       if (_open === opened && !(opened && opened.quiz)) _drawScreen();
     });
-    var start = el.querySelector('[data-ps-close]') as HTMLElement | null;
+    const start = el.querySelector('[data-ps-close]') as HTMLElement | null;
     if (start) start.focus();
     return true;
   }
 
   function close() {
-    var el = _overlay();
-    var was = _open;
+    const el = _overlay();
+    const was = _open;
     _open = null;
     PreviewSend.end();
     if (typeof HandoutViewer !== 'undefined') HandoutViewer.close();
@@ -582,7 +582,7 @@ export const PreviewStudent = (function () {
     _onKey = _onLeave = null;
     if (el) el.remove();
     if (!was) return;
-    var back = ((was.returnTo && document.getElementById(was.returnTo)) || was.trigger) as HTMLElement | null;
+    const back = ((was.returnTo && document.getElementById(was.returnTo)) || was.trigger) as HTMLElement | null;
     if (back && back.isConnected && typeof back.focus === 'function') back.focus();
   }
 
@@ -591,14 +591,14 @@ export const PreviewStudent = (function () {
      inside the device is drawn again. */
   function _press(act: string, el: Element | null) {
     if (!_open) return;
-    var built = _fromCache(_open.cid, _open.sid);
+    const built = _fromCache(_open.cid, _open.sid);
     if (!built.ready) return;
     if (act === 'work-retry') return _open.ui.work && _loadWork(_open.ui.work);
     if (act === 'handout-retry') return _open.ui.handout && _loadHandout(_open.ui.handout);
     if (act === 'handout-file') return _openFile(el);
     if (act === 'handout-out-open' || act === 'handout-out-close') {
-      var opening = act === 'handout-out-open';
-      var gotP = _open.ui.handoutPages;
+      const opening = act === 'handout-out-open';
+      const gotP = _open.ui.handoutPages;
       if (opening && gotP && gotP.out && gotP.out.state === 'failed') {
         _open.ui = Object.assign({}, _open.ui, { handoutPages: Object.assign({}, gotP, { out: null }) });
       }
@@ -613,12 +613,12 @@ export const PreviewStudent = (function () {
     if (_open.quiz && /^quiz-/.test(act)) return _pressQuiz(act, el, built);
     // A bulletin's link asks first, as on the student's phone (shared/website-ask.js); a reaction sends nothing here.
     if (act === 'bulletin-link') return _askLink(built.view, el);
-    var out = StudentPageView.press(_open.ui, built.view, act, el as HTMLElement | null) as PressOut | undefined;
+    const out = StudentPageView.press(_open.ui, built.view, act, el as HTMLElement | null) as PressOut | undefined;
     if (!out) return;
     _open.ui = out.ui;
-    var have = out.ui.workPages;
+    const have = out.ui.workPages;
     if (out.work && !(have && have.id === out.work && have.state === 'ready')) return _loadWork(out.work);
-    var got = out.ui.handoutPages;
+    const got = out.ui.handoutPages;
     if (out.handout && !(got && got.id === out.handout.resource && got.state === 'ready')) {
       return _loadHandout(out.handout.resource);
     }
@@ -629,36 +629,36 @@ export const PreviewStudent = (function () {
 
   function _openQuiz(aid: string | null) {
     if (!_open || !aid || typeof StudentQuizView === 'undefined') return;
-    var built = _fromCache(_open.cid, _open.sid);
-    var piece =
+    const built = _fromCache(_open.cid, _open.sid);
+    const piece =
       built && built.ready
         ? (built.view.work || []).filter(function (p: SvPiece) {
             return p.id === aid;
           })[0]
         : null;
     if (piece && piece.kind === 'back') {
-      var result = _quizResult(_open.cid, _open.sid, aid, built.view);
+      const result = _quizResult(_open.cid, _open.sid, aid, built.view);
       if (!result) return;
       _open.quiz = { aid: aid, m: null, back: result, answers: {}, mode: 'returned', message: '' };
       return _drawScreen('#sp-quiz-title');
     }
-    var m = _quizModel(_open.cid, aid);
+    const m = _quizModel(_open.cid, aid);
     if (!m || !m.questions.length) return;
     _open.quiz = { aid: aid, m: m, answers: {}, mode: 'take', message: '' };
     _drawScreen('#sp-quiz-title');
   }
 
   function _askLink(view: SvView, el: Element | null) {
-    var id = (el && el.getAttribute('data-bulletin')) || '';
-    var b = ((view && view.bulletins && view.bulletins.list) || []).filter(function (x: {
+    const id = (el && el.getAttribute('data-bulletin')) || '';
+    const b = ((view && view.bulletins && view.bulletins.list) || []).filter(function (x: {
       id: string;
       link_url?: string | null;
     }) {
       return x.id === id;
     })[0];
-    var l = b && typeof StudentBulletinsView !== 'undefined' ? StudentBulletinsView.linkOf(b.link_url) : null;
+    const l = b && typeof StudentBulletinsView !== 'undefined' ? StudentBulletinsView.linkOf(b.link_url) : null;
     if (!l || typeof WebsiteAsk === 'undefined') return;
-    var box = WebsiteAsk.open({
+    const box = WebsiteAsk.open({
       host: document.body,
       url: l.href,
       cls: 'sp-bulletin-ask',
@@ -680,12 +680,12 @@ export const PreviewStudent = (function () {
   function _openFile(el: Element | null) {
     const mine = _open;
     if (!mine || typeof HandoutViewer === 'undefined') return;
-    var rid = (el && el.getAttribute('data-resource')) || '';
-    var piece = (el && el.getAttribute('data-piece')) || '';
-    var row = from()
+    const rid = (el && el.getAttribute('data-resource')) || '';
+    const piece = (el && el.getAttribute('data-piece')) || '';
+    const row = from()
       .handouts(mine.cid, piece)
       .filter(r => r.id === rid)[0];
-    var device = _overlay() && (_overlay() as HTMLElement).querySelector('.ps-device');
+    const device = _overlay() && (_overlay() as HTMLElement).querySelector('.ps-device');
     if (!row || !device) return;
     HandoutViewer.open({
       host: device,
@@ -712,16 +712,16 @@ export const PreviewStudent = (function () {
      the student's phone. The preview holds every page when it shows any. */
   function _handoutOut(print: boolean) {
     const mine = _open;
-    var got = mine && mine.ui.handoutPages;
+    const got = mine && mine.ui.handoutPages;
     if (!mine || !got || got.state !== 'ready' || typeof HandoutOut === 'undefined') return;
-    var how = print ? 'print' : 'save';
-    var heading = document.getElementById('sp-handout-title');
-    var title = heading ? heading.textContent || '' : '';
-    var pages = (got.pages || []).filter(function (pg: { url?: string }) {
+    const how = print ? 'print' : 'save';
+    const heading = document.getElementById('sp-handout-title');
+    const title = heading ? heading.textContent || '' : '';
+    const pages = (got.pages || []).filter(function (pg: { url?: string }) {
       return pg && pg.url;
     });
     // `menu`: whether the Save or Print sheet is open after this change; `focus`: where the keyboard goes.
-    var mark = function (out: { state: string; how: string } | null, menu: boolean, focus: string) {
+    const mark = function (out: { state: string; how: string } | null, menu: boolean, focus: string) {
       if (_open !== mine || !mine.ui.handoutPages || mine.ui.handoutPages.id !== (got as SvHandoutPages).id) return;
       mine.ui = Object.assign({}, mine.ui, {
         handoutMenu: menu,
@@ -729,7 +729,7 @@ export const PreviewStudent = (function () {
       });
       _drawScreen(focus);
     };
-    var row = '.sp-handout-sheet [data-act="handout-' + how + '"]';
+    const row = '.sp-handout-sheet [data-act="handout-' + how + '"]';
     if (!pages.length || pages.length < (got.pages || []).length) return mark({ state: 'failed', how: how }, true, row);
     // Every page is here: the sheet closes and the print sheet or share sheet opens.
     mark(null, false, '.sp-handout-outbtn');
@@ -741,16 +741,16 @@ export const PreviewStudent = (function () {
   function _loadHandout(rid: string) {
     const mine = _open;
     if (!mine) return;
-    var cid = mine.cid;
+    const cid = mine.cid;
     _letGo(mine);
     mine.ui = Object.assign({}, mine.ui, { handoutPages: { id: rid, state: 'loading', pages: [] } });
     _drawScreen('#sp-handout-title');
-    var row = from()
+    const row = from()
       .handouts(cid, mine.ui.handoutPiece as string)
       .filter(r => r.id === rid)[0];
-    var count = (row && row.pageCount) || 0;
-    var opening = [];
-    for (var i = 0; i < count; i++) {
+    const count = (row && row.pageCount) || 0;
+    const opening = [];
+    for (let i = 0; i < count; i++) {
       opening.push(
         from()
           .handoutPage(cid, rid, i)
@@ -760,15 +760,15 @@ export const PreviewStudent = (function () {
       );
     }
     Promise.all(opening).then(function (opened) {
-      var still = _open === mine && mine.ui.handout === rid;
+      const still = _open === mine && mine.ui.handout === rid;
       if (!still) {
         opened.forEach(function (o) {
           if (o && typeof o.release === 'function') o.release();
         });
         return;
       }
-      var pages = [] as Array<{ url: string }>;
-      var releases = (mine.releases = [] as (() => void)[]);
+      const pages = [] as Array<{ url: string }>;
+      const releases = (mine.releases = [] as (() => void)[]);
       opened.forEach(function (o) {
         if (!o || !o.url) return;
         if (typeof o.release === 'function') releases.push(o.release);
@@ -806,27 +806,27 @@ export const PreviewStudent = (function () {
   function _loadWork(aid: string) {
     const mine = _open;
     if (!mine) return;
-    var cid = mine.cid;
-    var sid = mine.sid;
+    const cid = mine.cid;
+    const sid = mine.sid;
     _letGo(mine);
     mine.ui = Object.assign({}, mine.ui, { workPages: { id: aid, state: 'loading', pages: [] } });
     _drawScreen('#sp-work-title');
-    var files = from().pages(cid, sid, aid);
-    var opening = files.map(function (f) {
+    const files = from().pages(cid, sid, aid);
+    const opening = files.map(function (f) {
       return f.open().then(null, function () {
         return null;
       });
     });
     Promise.all(opening).then(function (opened) {
-      var still = _open === mine && mine.ui.work === aid;
+      const still = _open === mine && mine.ui.work === aid;
       if (!still) {
         opened.forEach(function (o) {
           if (o && typeof o.release === 'function') o.release();
         });
         return;
       }
-      var pages = [] as Array<{ url: string; marks: unknown }>;
-      var releases = (mine.releases = [] as (() => void)[]);
+      const pages = [] as Array<{ url: string; marks: unknown }>;
+      const releases = (mine.releases = [] as (() => void)[]);
       opened.forEach(function (o, i) {
         if (!o || !o.url) return;
         if (typeof o.release === 'function') releases.push(o.release);
@@ -840,15 +840,15 @@ export const PreviewStudent = (function () {
   }
 
   function _drawScreen(focus?: string | null) {
-    var box = _overlay();
-    var screen = box && box.querySelector('.ps-screen');
+    const box = _overlay();
+    const screen = box && box.querySelector('.ps-screen');
     if (!screen || !_open) return;
-    var built = _fromCache(_open.cid, _open.sid);
+    const built = _fromCache(_open.cid, _open.sid);
     if (!built.ready) return _draw();
     // html-safe: drawPage is s/page-view.js, which escapes every title, date line and result
     screen.innerHTML = _screenHtml(built);
     _settle(screen);
-    var to = (focus ? screen.querySelector(focus) : null) as HTMLElement | null;
+    const to = (focus ? screen.querySelector(focus) : null) as HTMLElement | null;
     if (to && typeof to.focus === 'function') to.focus();
   }
 
@@ -860,17 +860,17 @@ export const PreviewStudent = (function () {
       StudentPageCarousel.attach(screen, _carSource, { scrollRoot: screen });
     }
     if (typeof StudentBulletinsView !== 'undefined') {
-      var inside = { scrollRoot: screen as HTMLElement };
+      const inside = { scrollRoot: screen as HTMLElement };
       StudentBulletinsView.attach(screen as HTMLElement, _bltSource, inside);
       StudentBulletinsView.fitViewer(screen as HTMLElement, inside);
       StudentBulletinsView.fitTabs(screen);
       if (screen.querySelector('.sp-bulletin-tab')) StudentBulletinsView.fitPin(screen);
       // A bulletin's page open full size: drawn again once its picture is here.
-      var ui = _open.ui || {};
+      const ui = _open.ui || {};
       if (ui.bulletinFile && !screen.querySelector('.sp-bulletin-viewer-img')) {
-        var mine = _open;
-        var fid = ui.bulletinFile;
-        var pg = Number(ui.bulletinPage) || 0;
+        const mine = _open;
+        const fid = ui.bulletinFile;
+        const pg = Number(ui.bulletinPage) || 0;
         _bltSource.load(fid, pg).then(function (url) {
           if (url && _open === mine && mine.ui.bulletinFile === fid && Number(mine.ui.bulletinPage) === pg) {
             _drawScreen('#sp-bulletin-viewer-title');
@@ -883,18 +883,18 @@ export const PreviewStudent = (function () {
   /* The pages a card's carousel shows (s/page-carousel.js), as the student
      sees them: openAssessmentHandoutPage, as the open handout uses. Kept
      while the preview is open on this student, let go when it closes. */
-  var _carSource = {
+  const _carSource = {
     known: function (rid: string, i: number) {
-      var got = _open && _open.car && _open.car[rid + ':' + i];
+      const got = _open && _open.car && _open.car[rid + ':' + i];
       return got && typeof got === 'string' ? got : '';
     },
     load: function (piece: string, rid: string, i: number) {
       const mine = _open;
       if (!mine) return Promise.resolve('');
-      var key = rid + ':' + i;
-      var car = (mine.car = mine.car || {});
+      const key = rid + ':' + i;
+      const car = (mine.car = mine.car || {});
       if (car[key]) return Promise.resolve(car[key]);
-      var asking = from()
+      const asking = from()
         .handoutPage(mine.cid, rid, Number(i) || 0)
         .then(
           function (o) {

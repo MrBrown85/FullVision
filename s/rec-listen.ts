@@ -9,14 +9,14 @@ import { esc } from '../shared/html.ts';
 import type { RecTake } from './rec-flow.ts';
 export const RecListen = (function () {
   'use strict';
-  var U = window.RecUi;
+  const U = window.RecUi;
   const fmt = window.RecUi.fmt;
 
   /**
    * The play button, the bars and the time of a take, on the artboard's voice note.
    **/
   function bubble(take: RecTake, key: string, name: string) {
-    var one = window.RecPlay.rate() === 1;
+    const one = window.RecPlay.rate() === 1;
     return (
       '<div class="sp-rec-voice"><button type="button" class="sp-rec-play sp-rec-play-white" data-act="rec-play" data-play="' +
       key +
@@ -51,8 +51,8 @@ export const RecListen = (function () {
 
   /** Listen Back.*/
   function listen(R: RecScreen) {
-    var take = R.take || { pending: true, ms: 0 };
-    var n = window.RecRecord.numberOf(R);
+    const take = R.take || { pending: true, ms: 0 };
+    const n = window.RecRecord.numberOf(R);
     return (
       U.nav({ title: 'Part ' + n, sub: R.title, center: true }) +
       '<div class="sp-rec-body sp-rec-listen"><h2 class="sp-rec-h1">Listen Back</h2>' +
@@ -69,8 +69,8 @@ export const RecListen = (function () {
 
   /** Recording Stopped: what was saved, and three things to do.*/
   function stopped(R: RecScreen) {
-    var s = R.saved!;
-    var n = window.RecRecord.numberOf(R);
+    const s = R.saved!;
+    const n = window.RecRecord.numberOf(R);
     return (
       U.nav({ title: 'Part ' + n, sub: R.title, center: true }) +
       '<div class="sp-rec-body sp-rec-center"><span class="sp-rec-badge sp-rec-badge-amber">' +
@@ -113,9 +113,9 @@ export const RecListen = (function () {
 
   /** Microphone Blocked, and its two quieter cousins.*/
   function mic(R: RecScreen) {
-    var why = R.micErr || 'blocked';
-    var title = why === 'none' ? 'Microphone Not Found' : why === 'busy' ? 'Microphone In Use' : 'Microphone Blocked';
-    var cards =
+    const why = R.micErr || 'blocked';
+    const title = why === 'none' ? 'Microphone Not Found' : why === 'busy' ? 'Microphone In Use' : 'Microphone Blocked';
+    const cards =
       why === 'blocked'
         ? stepsCard('On a Computer', [
             'Click the lock beside the web address.',

@@ -37,7 +37,7 @@ export type Sentence = { id?: string | null; text?: string; toks?: Token[] | nul
 export const CommentRealiser = (function () {
   'use strict';
 
-  var MAX_WORDS = 20;
+  const MAX_WORDS = 20;
 
   // subj, obj, poss and refl (as ReportBlocks.getPronouns gives them)
   // who a sentence is about
@@ -45,7 +45,7 @@ export const CommentRealiser = (function () {
 
   /* ── Numbers ───────────────────────────────────────────────────────── */
 
-  var ONES = [
+  const ONES = [
     'zero',
     'one',
     'two',
@@ -67,7 +67,7 @@ export const CommentRealiser = (function () {
     'eighteen',
     'nineteen',
   ];
-  var TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+  const TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
 
   /* A whole number in words, up to 999 ("fifteen", "twenty-one", "one
      hundred twelve"); numerals past that. */
@@ -115,11 +115,11 @@ export const CommentRealiser = (function () {
   /* ── a or an ───────────────────────────────────────────────────────── */
 
   // Letters said one by one that start with a vowel sound: "an F", "an MRI".
-  var VOWEL_LETTERS = /^[AEFHILMNORSX]/;
+  const VOWEL_LETTERS = /^[AEFHILMNORSX]/;
   // Words that start with a vowel letter and a consonant sound, or the
   // other way round.
-  var A_WORDS = /^(?:uni(?!n)|use|usu|uti|ure|uri|uro|ubi|uku|eu|ew|one\b|once\b)/i;
-  var AN_WORDS = /^(?:hour|honest|honou?r|heir)/i;
+  const A_WORDS = /^(?:uni(?!n)|use|usu|uti|ure|uri|uro|ubi|uku|eu|ew|one\b|once\b)/i;
+  const AN_WORDS = /^(?:hour|honest|honou?r|heir)/i;
 
   /* "a" or "an" for the word that follows, by how it sounds: a letter
      grade or initialism is said letter by letter ("an A", "a B", "an
@@ -127,13 +127,13 @@ export const CommentRealiser = (function () {
      first sound ("an Extending", "a unit", "an hour"). An opening quote is
      skipped: "an “Energy Lab”". */
   function article(w: unknown) {
-    var t = String(w || '')
+    const t = String(w || '')
       .trim()
       .replace(/^[“‘"'(]+/, '');
-    var first = (t.match(/^[^\s,.;:!?”’)]+/) || [''])[0];
+    const first = (t.match(/^[^\s,.;:!?”’)]+/) || [''])[0];
     if (!first) return 'a';
     if (/^\d/.test(first)) {
-      var digits = (first.match(/^\d+/) as RegExpMatchArray)[0];
+      const digits = (first.match(/^\d+/) as RegExpMatchArray)[0];
       return /^8/.test(digits) || /^1[18](\d{3})*$/.test(digits) ? 'an' : 'a';
     }
     if (/^[A-Z]{1,4}[+-]?$/.test(first)) return VOWEL_LETTERS.test(first) ? 'an' : 'a';
@@ -151,10 +151,10 @@ export const CommentRealiser = (function () {
   /* A title as a comment quotes it: the lesson number ("4.3 ", "Lesson 2:")
      dropped. A title that is only a number keeps it. */
   function workTitle(title: unknown) {
-    var t = String(title || '')
+    const t = String(title || '')
       .replace(/\s+/g, ' ')
       .trim();
-    var bare = t.replace(
+    const bare = t.replace(
       /^(?:lesson\s+\d+(?:\.\d+)*[a-z]?\s*[.:)\-–—]?|\d+(?:\.\d+)+[a-z]?\s*[.:)\-–—]?|\d+[a-z]?\s*[.:)\-–—])\s+/i,
       '',
     );
@@ -164,7 +164,7 @@ export const CommentRealiser = (function () {
      Its own closing period is dropped (finish() puts the sentence's period
      inside the quote when the title ends the sentence). '' with none. */
   function quoteTitle(title: unknown) {
-    var t = workTitle(title).replace(/\.+$/, '');
+    const t = workTitle(title).replace(/\.+$/, '');
     return t ? '“' + t + '”' : '';
   }
 
@@ -186,9 +186,16 @@ export const CommentRealiser = (function () {
 
   /* ── Templates ─────────────────────────────────────────────────────── */
 
-  var ROLES: Record<string, string> = { He: 'subj', he: 'subj', him: 'obj', His: 'poss', his: 'poss', himself: 'refl' };
+  const ROLES: Record<string, string> = {
+    He: 'subj',
+    he: 'subj',
+    him: 'obj',
+    His: 'poss',
+    his: 'poss',
+    himself: 'refl',
+  };
   // The slots that hold one assignment title, quoted by the realiser.
-  var TITLE_SLOTS: Record<string, number> = { assignment: 1, assignment2: 1, seeWork: 1, aboutWork: 1 };
+  const TITLE_SLOTS: Record<string, number> = { assignment: 1, assignment2: 1, seeWork: 1, aboutWork: 1 };
 
   /* A template as tokens: literal strings; { ref: 'subj' | 'obj' | 'poss'
      | 'refl' } for the student; { name: true } for the name always; {
@@ -196,20 +203,20 @@ export const CommentRealiser = (function () {
      gives the value: a string, or an array of tokens to put in its place
      (a sentence built whole, like the best piece). */
   function tokens(text: unknown, get?: ((slot: string) => unknown) | null): Token[] {
-    var out: Token[] = [];
-    var re = /\{(\w+)\}|\[([^|\]]*)\|([^\]]*)\]/g;
-    var src = String(text == null ? '' : text);
-    var from = 0;
-    var m;
+    const out: Token[] = [];
+    const re = /\{(\w+)\}|\[([^|\]]*)\|([^\]]*)\]/g;
+    const src = String(text == null ? '' : text);
+    let from = 0;
+    let m;
     while ((m = re.exec(src))) {
       if (m.index > from) out.push(src.slice(from, m.index));
       from = m.index + m[0].length;
-      var k = m[1];
+      const k = m[1];
       if (k === undefined) out.push({ verb: [m[2], m[3]] });
       else if (Object.prototype.hasOwnProperty.call(ROLES, k)) out.push({ ref: ROLES[k] });
       else if (k === 'name') out.push({ name: true });
       else {
-        var v = get ? get(k) : '';
+        let v = get ? get(k) : '';
         if (SkillWords.isSkill(k) && SkillWords.hasCode(v)) v = tokens(v);
         if (Array.isArray(v)) out.push.apply(out, v);
         else out.push({ value: v == null ? '' : String(v), title: !!TITLE_SLOTS[k] });
@@ -219,7 +226,7 @@ export const CommentRealiser = (function () {
     return out;
   }
 
-  var THEY: Pronouns = { subj: 'they', obj: 'them', poss: 'their', refl: 'themselves' };
+  const THEY: Pronouns = { subj: 'they', obj: 'them', poss: 'their', refl: 'themselves' };
 
   /* Who a sentence is about: { name, p: pronouns { subj, obj, poss, refl
      } }. With no pronouns (none given, or none on file) the student is
@@ -238,11 +245,11 @@ export const CommentRealiser = (function () {
   function render(toks: Token[] | null, who: Who | null, state: NameState) {
     who = _who(who);
     state = state || { named: true };
-    var p = who.p as Pronouns;
-    var out = '';
-    var mentioned = false; // the student is mentioned earlier in this sentence
-    var one = p.subj !== 'they'; // the last subject mention takes a singular verb
-    var atStart = function () {
+    const p = who.p as Pronouns;
+    let out = '';
+    let mentioned = false; // the student is mentioned earlier in this sentence
+    let one = p.subj !== 'they'; // the last subject mention takes a singular verb
+    const atStart = function () {
       return !/[A-Za-z0-9]/.test(out);
     };
     (toks || []).forEach(function (tok: Token) {
@@ -255,12 +262,12 @@ export const CommentRealiser = (function () {
         return;
       }
       if (tok.name || tok.ref) {
-        var role = tok.name ? 'subj' : (tok.ref as string);
+        const role = tok.name ? 'subj' : (tok.ref as string);
         // The name: the first mention in the comment and an explicit
         // {name}; every other mention is a pronoun. The bank writes no
         // reflexive, so no "Ava sees Ava".
-        var useName = !!tok.name || (role !== 'refl' && !state.named);
-        var w;
+        const useName = !!tok.name || (role !== 'refl' && !state.named);
+        let w;
         if (useName && who.name) {
           w = role === 'poss' ? possessive(who.name) : who.name;
           state.named = true;
@@ -273,13 +280,13 @@ export const CommentRealiser = (function () {
         mentioned = true;
         return;
       }
-      var v = tok.value == null ? '' : String(tok.value);
+      let v = tok.value == null ? '' : String(tok.value);
       if (tok.title) v = quoteTitle(v);
       else if (/^\d+$/.test(v)) v = atStart() ? numberStart(v) : numberIn(v);
       // "a" or "an" before the value, by its sound.
-      var art = out.match(/(^|[\s(])([Aa]n?) $/);
+      const art = out.match(/(^|[\s(])([Aa]n?) $/);
       if (art && v) {
-        var a = article(v);
+        const a = article(v);
         out = out.slice(0, out.length - art[2].length - 1) + (art[2].charAt(0) === 'A' ? cap(a) : a) + ' ';
       }
       out += v;
@@ -291,7 +298,7 @@ export const CommentRealiser = (function () {
      (after an opening quote), and a sentence-ending period inside a closing
      quote, or dropped when the quotation already ends with . ? ! or …. */
   function finish(text: unknown) {
-    var t = String(text || '')
+    let t = String(text || '')
       .replace(/\s+/g, ' ')
       .trim();
     t = t.replace(/^([“‘"(]*)([a-z])/, function (m: string, q: string, c: string) {
@@ -304,7 +311,7 @@ export const CommentRealiser = (function () {
   /* Whether teacher text names the student: the name as a whole word. */
   function _names(text: unknown, name: string) {
     if (!name) return false;
-    var esc = String(name).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const esc = String(name).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     return new RegExp('(^|[^A-Za-zÀ-ɏ])' + esc + '($|[^A-Za-zÀ-ɏ])').test(String(text || ''));
   }
 
@@ -317,11 +324,11 @@ export const CommentRealiser = (function () {
      sentences it leaves out follow in their own order. Returns { text,
      sentences }, each sentence a copy with its new text and word count. */
   function realise<S extends Sentence>(sentences: S[] | null, order?: (number | string)[] | null) {
-    var xs = (sentences || []).slice();
+    let xs = (sentences || []).slice();
     if (order && order.length) {
-      var picked: number[] = [];
+      const picked: number[] = [];
       order.forEach(function (k: number | string) {
-        var at =
+        const at =
           typeof k === 'number'
             ? k
             : xs.findIndex(function (x, i) {
@@ -336,13 +343,13 @@ export const CommentRealiser = (function () {
         return xs[i];
       });
     }
-    var who: Who | null = null;
+    let who: Who | null = null;
     xs.forEach(function (x) {
       if (!who && x && x.who) who = x.who;
     });
-    var state = { named: false };
-    var out = xs.map(function (x) {
-      var copy = Object.assign({}, x);
+    const state = { named: false };
+    const out = xs.map(function (x) {
+      const copy = Object.assign({}, x);
       if (x && x.toks) copy.text = render(x.toks, x.who || who, state);
       else if (who && _names(copy.text, who.name!)) state.named = true;
       copy.words = wordCount(copy.text);
@@ -367,9 +374,9 @@ export const CommentRealiser = (function () {
      (“Why? A Study of Rain”). A ? or ! that closes a quotation followed by
      a lower-case word stays in the sentence. etc. ends a sentence only
      before a capital. No lookbehind (Safari before 16.4). */
-  var TITLE_WORD = /^(?:mr|ms|mrs|dr|st)$/i;
-  var INSIDE_WORD = /^(?:e\.g|i\.e)$/i;
-  var INITIAL = /^[A-Z]$/;
+  const TITLE_WORD = /^(?:mr|ms|mrs|dr|st)$/i;
+  const INSIDE_WORD = /^(?:e\.g|i\.e)$/i;
+  const INITIAL = /^[A-Z]$/;
   function _lastWord(s: unknown) {
     return (String(s).match(/(\S+)$/) || ['', ''])[1].replace(/^[(“"‘']+/, '');
   }
@@ -383,28 +390,28 @@ export const CommentRealiser = (function () {
   function _endsHere(sentence: string, mark: string, rest: string) {
     if (_inQuote(sentence + mark, rest)) return false;
     if (mark !== '.') return true;
-    var word = _lastWord(sentence);
+    const word = _lastWord(sentence);
     if (TITLE_WORD.test(word) || INSIDE_WORD.test(word)) return false;
     if (!INITIAL.test(word)) return true;
     // A single capital: an initial when the sentence starts with it, when
     // another initial or a title is next to it; a grade ("a B.") is not.
-    var words = String(sentence).trim().split(' ');
-    var prev = words.length > 1 ? words[words.length - 2].replace(/^[(“"‘']+/, '') : '';
+    const words = String(sentence).trim().split(' ');
+    const prev = words.length > 1 ? words[words.length - 2].replace(/^[(“"‘']+/, '') : '';
     if (/^an?$/i.test(prev)) return true;
     if (words.length === 1) return false;
     if (/^[A-Z]\.$/.test(prev) || TITLE_WORD.test(prev.replace(/\.$/, ''))) return false;
     return !/^[A-Z]\.(?:\s|$)/.test(rest);
   }
   function sentences(text: unknown) {
-    var t = String(text || '')
+    const t = String(text || '')
       .replace(/\s+/g, ' ')
       .trim();
-    var out: string[] = [];
-    var re = /([.!?…]+["”]?)\s+(?=["“]?[A-Z0-9])/g;
-    var from = 0;
-    var m;
+    const out: string[] = [];
+    const re = /([.!?…]+["”]?)\s+(?=["“]?[A-Z0-9])/g;
+    let from = 0;
+    let m;
     while ((m = re.exec(t))) {
-      var end = m.index + m[0].length;
+      const end = m.index + m[0].length;
       if (!_endsHere(t.slice(from, m.index), m[1], t.slice(end))) continue;
       out.push(t.slice(from, end).trim());
       from = end;

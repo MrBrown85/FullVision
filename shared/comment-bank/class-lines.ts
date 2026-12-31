@@ -138,8 +138,8 @@ export function classSettings(cid: string) {
 /* The class's checklist: the lines on offer for its kind of class, then
    the teacher's own, each { id, text, fits, own, on }. */
 export function supportChecklist(cid: string, family: string) {
-  var cs = classSettings(cid);
-  var on = function (id: unknown) {
+  const cs = classSettings(cid);
+  const on = function (id: unknown) {
     return cs.supportChosen.indexOf(String(id)) >= 0;
   };
   return supportLinesFor(family)
@@ -156,8 +156,8 @@ export function supportChecklist(cid: string, family: string) {
 /* The class's Language Goals checklist: the built-in lines, then the
    teacher's own, each { id, text, own, on }. */
 export function languageGoalsChecklist(cid: string) {
-  var cs = classSettings(cid);
-  var on = function (id: unknown) {
+  const cs = classSettings(cid);
+  const on = function (id: unknown) {
     return cs.languageGoalsChosen.indexOf(String(id)) >= 0;
   };
   return LANGUAGE_GOAL_LINES.map(function (l) {
@@ -181,11 +181,11 @@ export function _lateLine(cid: string) {
    used exactly as typed. */
 /** @type {(cid: string, sid: string, termId: string, family: string) => CbClassLines} */
 export function classLines(cid: string, sid: string, termId: string, family: string): CbClassLines {
-  var cs = classSettings(cid);
-  var picks = (termId && cs.supportFor[termId]) || {};
-  var pick = picks[sid] != null ? String(picks[sid]) : null;
-  var goalPicks = (termId && cs.languageGoalsFor[termId]) || {};
-  var goalPick = goalPicks[sid] != null ? String(goalPicks[sid]) : null;
+  const cs = classSettings(cid);
+  const picks = (termId && cs.supportFor[termId]) || {};
+  const pick = picks[sid] != null ? String(picks[sid]) : null;
+  const goalPicks = (termId && cs.languageGoalsFor[termId]) || {};
+  const goalPick = goalPicks[sid] != null ? String(goalPicks[sid]) : null;
   return {
     support: supportChecklist(cid, family).filter(function (l) {
       return l.on;
@@ -205,9 +205,9 @@ export function classLines(cid: string, sid: string, termId: string, family: str
    one; the row asks the teacher to). Only on the language-goals path.
    { line, mine: true }. */
 export function languageGoalChoice(f: CbFacts) {
-  var cl = (f && f.classLines) || {};
+  const cl = (f && f.classLines) || {};
   if (reportPath(f) !== 'language_goals' || !cl.goalPick) return null;
-  var line = (cl.languageGoals || []).find(function (l) {
+  const line = (cl.languageGoals || []).find(function (l) {
     return l.id === cl.goalPick;
   });
   return line ? { line: line, mine: true } : null;
