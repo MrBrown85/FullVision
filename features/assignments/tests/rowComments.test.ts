@@ -1,30 +1,24 @@
 import { beforeAll, expect, it } from 'vitest';
 import { readBlocks } from '../../../data-api/blocks.ts';
-import { fieldsOf, listOf } from '../../../data-api/check.ts';
 import type { AssessmentId, ClassId } from '../../../data-api/ids.ts';
 import { toAssessmentId, toRowId, toStudentId } from '../../../data-api/ids.ts';
 import { setStatus } from '../../../data-api/marks.ts';
 import { rowCommentLeft } from '../model/act.ts';
 import { rowsOf } from '../model/lines.ts';
+import { heldOn } from '../../../tests/helpers/made-class.ts';
 import { madePieceOfWork, openMade } from './made.ts';
 
 let classId: ClassId;
 beforeAll(async () => {
-  const each = { rubricId: 'r1', collaboration: 'pair', pairs: [['s1', 's2']], eachStudent: ['c1'] };
-  classId = await openMade(undefined, { work: [madePieceOfWork('each', 'Each', each)] });
+  const each = { rubric: 'r1', way: 'pair', groups: [['s1', 's2']], eachStudent: ['c1'] };
+  classId = await openMade({ work: [madePieceOfWork('each', 'Each', each)] });
 });
 const talk = toAssessmentId('talk');
 const row = toRowId('c1');
 const cell = (student: string) => ({ classId, assessmentId: talk, studentId: toStudentId(student) });
-/** The group's comment and the student's own, as a reload would find them. */
-const kept = (student: string, work = 'talk') => {
-  // oxlint-disable-next-line no-restricted-globals -- what is stored, and not what the door says
-  const stored = fieldsOf(JSON.parse(localStorage.getItem('gb-scores-made') ?? '{}'));
-  const found = listOf(stored[student])
-    .map(fieldsOf)
-    .find(each => each['assessmentId'] === work && each['tagId'] === row);
-  return [found?.['critNote'] ?? '', found?.['critOwn'] ?? ''];
-};
+/** The group's comment and the student's own, as they are kept. */
+const kept = (student: string, work = 'talk') =>
+  ['line/c1', 'own/c1'].map(part => heldOn(classId, student, work, part) ?? '');
 const rowIn = (work: AssessmentId) => {
   const [block] = readBlocks(classId, work);
   const rows = block ? rowsOf(classId, work, block, false) : [];

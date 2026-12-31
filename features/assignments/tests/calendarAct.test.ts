@@ -9,14 +9,14 @@ import { moveDates, storedDates } from '../../../data-api/workDates.ts';
 import { NOTHING_ASKED } from '../model/asked.ts';
 import { readMonth } from '../model/calendar.ts';
 import { askMove, pieceHidden, pieceMoved } from '../model/calendarAct.ts';
-import { madePieceOfWork, openMade, TERMS } from './made.ts';
+import { TERMS } from '../../../tests/helpers/made-class.ts';
+import { madePieceOfWork, openMade } from './made.ts';
 
 let classId: ClassId;
 beforeAll(async () => {
-  classId = await openMade(undefined, {
-    work: [madePieceOfWork('undated', 'Undated', { date: '', dueDate: '2026-12-20' })],
-    config: { reportingTerms: TERMS, student_page_enabled: false },
-    takesWork: true,
+  classId = await openMade({
+    work: [madePieceOfWork('undated', 'Undated', { assigned: '', due: '2026-12-20' })],
+    fields: { terms: TERMS, studentPage: false },
   });
 });
 const dueOf = () => readAssignments(classId).find(({ id }) => id === 'points')?.due;

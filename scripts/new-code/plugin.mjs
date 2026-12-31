@@ -20,6 +20,8 @@ const MAY_IMPORT = {
 };
 
 function layerProblem(from, to) {
+  // A made-up class to try a page's rules on (tests/helpers/made-class.ts).
+  if (from.part === 'tests' && to.top === 'tests') return null;
   if (from.top === 'features' && to.top === 'features') {
     if (from.feature !== to.feature)
       return 'A feature never imports another feature. Move what both need to ui/ or data-api/.';

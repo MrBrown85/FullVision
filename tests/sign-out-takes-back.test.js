@@ -1,24 +1,60 @@
-// Signing out of the new app with a grade on its way back, which could still be undone: it is taken back first, so it is
+// Who can see what: signing out with a grade on its way back, which could still be undone. It is taken back first, so it is
 // sent with everything else (data-api/account.ts; docs/plans/settings-parity.md, B7).
+import './setup.js';
 import { expect, it, vi } from 'vitest';
+import { signOut } from '../data-api/account.ts';
+import { openFullVision } from '../data-api/open.ts';
+import { returnGrades, takeBackSoon } from '../data-api/returns.ts';
+import { setPoints } from '../data-api/marks.ts';
+import { sendNow } from '../data-api/sending.ts';
+import { standFor } from '../data-api/session.ts';
+import { demoServer } from '../layer/demo/server.ts';
+import { memoryStore } from '../layer/memory-store.ts';
+import { createFakeIndexedDB } from './helpers/fake-indexeddb.js';
 
-const order = vi.hoisted(() => []);
-vi.mock('../data-api/returns.ts', () => ({ takeBackNow: () => order.push('taken back') }));
-vi.mock('../data-api/open.ts', () => ({}));
-vi.mock('../data-api/changes.ts', () => ({}));
-vi.mock('../data-api/layer.ts', () => ({}));
-vi.mock('../shared/class-copies.ts', () => ({}));
-vi.mock('../shared/data-demo.ts', () => ({ inDemoMode: () => false }));
-vi.mock('../shared/data-landing.ts', () => ({}));
-vi.mock('../shared/data-sync-status.ts', () => ({}));
-vi.mock('../shared/offline-queue.ts', () => ({}));
-vi.mock('../shared/sign-in.ts', () => ({}));
-vi.mock('../shared/session-calls.ts', () => ({
-  session: { signOut: async ({ force }) => void order.push(force ? 'left anyway' : 'left') },
+const TEACHER = 'teacher';
+vi.mock('../layer/browser-store.ts', () => ({
+  browserStore: async () => memoryStore('dev'),
+  forgetAccount: async () => undefined,
+  forgetClasses: async () => undefined,
 }));
 
+const things = [
+  { thing: 'class', id: 'art', fields: { name: 'Art', studentPage: true, returns: 'on_return' } },
+  { thing: 'person', id: 'p1', fields: { firstName: 'Ana', lastName: 'Made' } },
+  { thing: 'student', id: 's1', fields: { person: 'p1', position: 0 } },
+  { thing: 'assessment', id: 'a1', fields: { title: 'Essay', scoring: 'points', outOf: 10, assigned: '2026-10-01' } },
+];
+
 it('takes the grade back before it leaves', async () => {
-  const { signOut } = await import('../data-api/account.ts');
+  vi.stubGlobal('indexedDB', createFakeIndexedDB().indexedDB);
+  const answers = demoServer({
+    now: () => Date.now(),
+    classIds: () => ['art'],
+    classOf: id => (id === 'art' ? { things } : id === TEACHER ? { things: [] } : undefined),
+    isOwn: id => id === TEACHER,
+  });
+  const read = async () => {
+    const all = await answers.exchange({ device: 'other', classId: 'art', since: 0, changes: [] });
+    return all.returns.find(({ student, work }) => student === 's1' && work === 'a1');
+  };
+  standFor({
+    teacher: TEACHER,
+    async ask(name, { p_device: device, p_class: classId, p_since: since, p_changes: changes }) {
+      if (name === 'exchange') return answers.exchange({ device, classId, since, changes });
+      return name === 'my_classes' ? answers.classes() : null;
+    },
+  });
+  let hadWhenItLeft = 'never left';
+  vi.stubGlobal('signOut', async () => void (hadWhenItLeft = (await read())?.given ?? null));
+  await openFullVision();
+  setPoints({ classId: 'art', assessmentId: 'a1', studentId: 's1' }, 7);
+  returnGrades('art', 'a1', ['s1']);
+  await sendNow();
+  expect((await read())?.given).toBeTruthy();
+
+  takeBackSoon('art', 'a1', 's1');
+  expect((await read())?.given).toBeTruthy(); // it can still be undone
   expect(await signOut(false)).toBeNull();
-  expect(order).toEqual(['taken back', 'left']);
+  expect(hadWhenItLeft).toBeNull();
 });

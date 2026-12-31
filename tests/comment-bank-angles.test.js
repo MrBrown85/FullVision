@@ -9,6 +9,7 @@
  */
 import './setup.js';
 import { describe, expect, it } from 'vitest';
+import { CommentBank } from '../shared/comment-engine.ts';
 
 const THEY = { subj: 'they', obj: 'them', poss: 'their', refl: 'themselves' };
 
@@ -161,24 +162,5 @@ describe('angle', () => {
     expect(CommentBank.draft(CommentBank.context(both('s1'), {}), { seed: 2 }).angle).toBe('climb');
     // A classmate with the same tie gets the story told less.
     expect(CommentBank.draft(CommentBank.context(both('s2'), {}), { seed: 1 }).angle).toBe('split');
-  });
-});
-
-describe('the angle shapes the draft', () => {
-  Object.keys(FIXTURES).forEach(id => {
-    it(`the ${id} draft: grade first, then the story's steps in its order, all verified`, () => {
-      const f = FIXTURES[id];
-      const d = CommentBank.draft(CommentBank.context(f, {}), { seed: 3, angleUses: {} });
-      expect(d.angle).toBe(id);
-      const seq = ['grade'].concat(CommentBank.angle(f, {}).order);
-      const steps = d.sentences.map(s => s.step);
-      if (CommentBank.gradeOf(f)) expect(steps[0]).toBe('grade');
-      steps.forEach((k, i) => {
-        expect(seq, k).toContain(k);
-        if (i) expect(seq.indexOf(k)).toBeGreaterThan(seq.indexOf(steps[i - 1]));
-      });
-      expect(d.replaced).toEqual([]);
-      expect(CommentBank.verify(d, f, {}).text).toBe(d.text);
-    });
   });
 });

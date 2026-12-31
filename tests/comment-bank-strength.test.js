@@ -10,6 +10,8 @@
  */
 import './setup.js';
 import { describe, expect, it } from 'vitest';
+import { CommentBank } from '../shared/comment-engine.ts';
+import { COMMENT_BANK } from '../shared/comment-bank.js';
 
 const home = (id, extra) => Object.assign({ id, part: 'how', group: 'For the Family', text: id + ' at home.' }, extra);
 const bankOf = sentences => ({ parts: COMMENT_BANK.parts, sentences });

@@ -4,6 +4,7 @@
  */
 import './setup.js';
 import { describe, expect, it } from 'vitest';
+import { CommentBank, CommentRealiser } from '../shared/comment-engine.ts';
 
 const R = CommentRealiser;
 const HE = { subj: 'he', obj: 'him', poss: 'his', refl: 'himself' };

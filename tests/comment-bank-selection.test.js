@@ -10,6 +10,7 @@
  */
 import './setup.js';
 import { describe, expect, it } from 'vitest';
+import { CommentBank } from '../shared/comment-engine.ts';
 
 const THEY = { subj: 'they', obj: 'them', poss: 'their', refl: 'themselves' };
 const PARTS = [

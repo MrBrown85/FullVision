@@ -9,6 +9,7 @@
  */
 import './setup.js';
 import { describe, expect, it } from 'vitest';
+import { COMMENT_BANK } from '../shared/comment-bank.js';
 
 const LABEL_SLOTS = ['focus', 'focusLow', 'growthAreas', 'nextStep', 'rise', 'fall', 'selfStrong', 'selfLow'];
 

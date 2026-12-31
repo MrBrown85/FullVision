@@ -116,7 +116,7 @@ describe('the reload', () => {
     await vi.advanceTimersByTimeAsync(6000);
     openPage();
     document.visibilityState = 'hidden';
-    answers = [() => refusal()];
+    await refuse();
     await vi.advanceTimersByTimeAsync(60000);
     expect(page.AppLevel.needs).toBe(N);
     expect(location.reload).toHaveBeenCalledTimes(1);

@@ -1,51 +1,44 @@
 import { beforeAll, expect, it } from 'vitest';
 import { readAssignments } from '../../../data-api/classAssignments.ts';
-import { fieldsOf, listOf } from '../../../data-api/check.ts';
 import type { ClassId } from '../../../data-api/ids.ts';
 import { toAssessmentId, toClassId } from '../../../data-api/ids.ts';
+import { layer } from '../../../data-api/parts.ts';
 import { quizCopiedWords } from '../../../data-api/quizCopied.ts';
 import { readMark } from '../../../data-api/marks.ts';
 import { readStudents } from '../../../data-api/students.ts';
 import { lookInClass } from '../../../data-api/rubricElsewhere.ts';
 import { askedOf, bringIn, readBringIn, tickAllBrought, tickBrought } from '../model/bringIn.ts';
-import { madePieceOfWork, mapOf, openMade } from './made.ts';
+import { madePieceOfWork, openMade } from './made.ts';
 
 const beside = toClassId('beside');
 const GRASS = '11111111-1111-4111-8111-111111111111';
 const question = {
-  id: 'q1',
+  work: 'b2',
   kind: 'choice',
   prompt: 'Which is a producer?',
   choices: [
     { id: GRASS, text: 'Grass' },
     { id: '22222222-2222-4222-8222-222222222222', text: 'Hawk' },
   ],
-  multiple: false,
   points: 2,
-  tag_id: 'Plan',
+  competency: 'Plan',
+  answer: { answer: [GRASS] },
 };
 let classId: ClassId;
 beforeAll(async () => {
-  classId = await openMade(
-    {
-      assessments: [
-        madePieceOfWork('b1', 'Map', { scoreMode: 'points', maxPoints: 20, isDraft: true }),
-        madePieceOfWork('b2', 'Quiz', { scoreMode: 'points', maxPoints: 10 }),
-        madePieceOfWork('b3', 'Reading', { scoreMode: 'dibels' }),
+  classId = await openMade({
+    beside: {
+      fields: { name: 'Beside 8', gradingStyle: 'both', studentPage: true, returns: 'on_return' },
+      competencies: ['Plan'],
+      work: [
+        madePieceOfWork('b1', 'Map', { scoring: 'points', outOf: 20, isDraft: true }),
+        madePieceOfWork('b2', 'Quiz', { scoring: 'points', outOf: 10, competencies: ['Plan'], quiz: { tries: 1 } }),
+        madePieceOfWork('b3', 'Reading', { scoring: 'reading' }),
         madePieceOfWork('b4', 'Essay'),
       ],
-      categories: [],
+      more: [['question', 'q1', question]],
     },
-    {
-      takesWork: true,
-      stored: {
-        'learningmap-beside': mapOf(['Plan']),
-        'courseconfig-beside': { student_page_enabled: true, return_grades: 'on_return' },
-        'quizzes-beside': { quizzes: { b2: { quiz: { updated_at: 't' }, passages: [], questions: [question] } } },
-        'quiz-keys-beside': { q1: { answer: [GRASS], tolerance: null, why: null } },
-      },
-    },
-  );
+  });
   await lookInClass(beside);
 });
 
@@ -89,13 +82,11 @@ it('brings a quiz with its questions, one with no competency here counting towar
       .catch(reject);
   });
   const words = `${added} ${lost}`;
-  const copy = readAssignments(classId).find(({ title, points }) => title === 'Quiz' && points === '10');
-  // oxlint-disable-next-line no-restricted-globals -- what is stored, and not what the door says
-  const stored = fieldsOf(JSON.parse(localStorage.getItem('gb-quizzes-made') ?? '{}'));
-  const quizzes = Object.values(fieldsOf(stored['quizzes'])).map(fieldsOf);
+  const copy = readAssignments(classId).find(({ id, title }) => title === 'Quiz' && id !== 'points');
   expect(copy).toBeDefined();
-  expect(
-    quizzes.map(({ questions }) => listOf(questions).map(each => [fieldsOf(each)['prompt'], fieldsOf(each)['tag_id']])),
-  ).toEqual([[['Which is a producer?', null]]]);
+  const questions = layer().things.list(classId, 'question');
+  expect(questions.map(({ work, prompt, competency }) => [work, prompt, competency])).toEqual([
+    [copy?.id, 'Which is a producer?', null],
+  ]);
   expect(words).toMatch(/^Added 1 assessment from Beside 8\. 1 quiz question is set to Counts Toward No Competency/);
 });

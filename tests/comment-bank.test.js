@@ -6,6 +6,8 @@
  */
 import './setup.js';
 import { describe, expect, it } from 'vitest';
+import { CommentBank } from '../shared/comment-engine.ts';
+import { COMMENT_BANK } from '../shared/comment-bank.js';
 
 const P = {
   she: { subj: 'she', obj: 'her', poss: 'her', refl: 'herself' },
