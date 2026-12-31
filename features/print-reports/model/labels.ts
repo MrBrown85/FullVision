@@ -106,8 +106,6 @@ export const LABELS = {
   toWriteComments: 'Go to Write Comments',
   /** On a part that prints IE, on the screen only. */
   ieInFull: 'IE: Insufficient Evidence',
-  /** Under a name in the class list, as Write Comments has it. */
-  needsApproval: 'Needs Approval',
   drafts: 'Drafts',
   printWithoutThem: 'Print Without Them',
   savedAsPrinted: 'Saved as Printed',

@@ -28,7 +28,7 @@ import { Segments } from '../ui/Segments.tsx';
 import { SearchBox } from '../ui/SearchBox.tsx';
 import { StudentPicture } from '../ui/StudentPicture.tsx';
 import { picked as pickedWith } from '../features/observations/model/filters.ts';
-import { LABELS as PRINTING } from '../features/print-reports/model/labels.ts';
+import type { Badge } from '../features/print-reports/model/fit.ts';
 import type { RosterNote } from '../features/reporting/model/comments.ts';
 import { LABELS as COMMENTS } from '../features/reporting/model/labels.ts';
 import { tabLinked } from '../features/student/model/tabs.ts';
@@ -164,10 +164,10 @@ function Names(props: {
           isShown={student.id === shown}
           beside={printing?.shown ?? null}
           isSelected={student.id === props.shown.selected}
-          note={comments?.notes.get(student.id)?.words ?? (isWaiting(printing, student.id) ? NEEDS_APPROVAL : '')}
+          note={comments?.notes.get(student.id)?.words ?? ''}
         >
           {!comments && !observed && (
-            <Badges classId={classId} of={student.id} report={props.report} printing={printing} />
+            <Badges classId={classId} of={student.id} report={props.report} sheets={printing?.badges.get(student.id)} />
           )}
           {observed && <Days {...observed.of(student.id)} />}
           {comments && <ReadyMark note={comments.notes.get(student.id)} />}
@@ -176,11 +176,6 @@ function Names(props: {
     </ul>
   );
 }
-
-const NEEDS_APPROVAL = PRINTING.needsApproval;
-/** On Print Reports, whether this student's comment prints and is not approved. */
-const isWaiting = (printing: ReturnType<typeof usePrintList>, id: StudentId): boolean =>
-  printing?.waiting.has(id) ?? false;
 
 type CommentRoster = NonNullable<ReturnType<typeof useCommentRoster>>;
 
@@ -316,11 +311,10 @@ function Badges(props: {
   readonly classId: ClassId;
   readonly of: StudentId;
   readonly report: number | null;
-  readonly printing: ReturnType<typeof usePrintList>;
+  /** Print Reports' own, in place of the grade. */
+  readonly sheets: Badge | undefined;
 }) {
-  const { classId, of, report, printing } = props;
-  // Print Reports' own, in place of the grade.
-  const sheets = printing?.badges.get(of);
+  const { classId, of, report, sheets } = props;
   const badges = useDoor(() =>
     report === null ? readRosterBadges(classId, of) : readReportBadges(classId, of, report),
   );
@@ -330,8 +324,6 @@ function Badges(props: {
         {sheets.words}
       </span>
     );
-  // Needs Approval under the name takes its place too, as on Write Comments.
-  if (isWaiting(printing, of)) return null;
   return badges.map(badge => <LevelBadge key={badge.text} {...badge} />);
 }
 
