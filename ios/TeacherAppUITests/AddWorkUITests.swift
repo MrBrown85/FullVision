@@ -27,7 +27,7 @@ final class AddWorkUITests: XCTestCase {
   func testASharedScanIsSplitAndAdded() throws {
     let app = XCUIApplication()
     // On Grade, which puts the groups students made on the piece as it is read. A student in one is not on this sheet,
-    // so neither name here is (shared/data-teams-demo.ts).
+    // so neither name here is.
     app.launchArguments = ["-signedOut", "-td-mobile-tab", "grade"]
     app.launchEnvironment["FV_STORE"] = UUID().uuidString
     app.launchEnvironment["FV_SHELF"] = try shelf().path()

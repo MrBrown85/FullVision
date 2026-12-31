@@ -1,4 +1,4 @@
-/* shared/handout-out.css — a handout on paper (shared/handout-out.js).
+/* shared/handout-out.css — a handout on paper.
    The container is made for the print sheet and only shows there. */
 .fv-print-sheet {
   display: none;

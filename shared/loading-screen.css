@@ -1,4 +1,4 @@
-/* The loading screen (shared/loading-screen.js): the desktop and the phone
+/* The loading screen: the desktop and the phone
    until the first page is drawn, and the student page while it opens a
    link. The fallbacks are for the student page, which doesn't load
    shared/styles.css. */

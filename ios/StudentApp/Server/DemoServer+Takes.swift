@@ -1,7 +1,7 @@
 import Foundation
 import StudentAPI
 
-/// One of Demo Mode's takes: what the server keeps of it (migrations/2026120108_recording_takes.sql).
+/// One of Demo Mode's takes: what the server keeps of it (2026120108_recording_takes.sql, git tag before-lean).
 struct DemoTake: Sendable {
   let id: String, piece: String, enrollment: String, mime: String, started: Date
   var last: Date

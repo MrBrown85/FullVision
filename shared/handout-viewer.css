@@ -1,4 +1,4 @@
-/* shared/handout-viewer.css — a handout file open over the page (shared/handout-viewer.js).
+/* shared/handout-viewer.css — a handout file open over the page.
    Over the whole screen on the student page; over the device's screen in Preview as Student. */
 .hv-layer {
   --hv-bg: #ffffff;

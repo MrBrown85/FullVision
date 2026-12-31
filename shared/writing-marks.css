@@ -1,5 +1,5 @@
 /* Highlight, superscript and subscript wherever writing is shown, and Write It Here's colour row and Symbols
-   panel (W1 of docs/plans/audio-submissions-plan.md; artboard 74). shared/writing-marks-rule.js draws the
+   panel (artboard 74). shared/writing-marks-rule.ts draws the
    marks only with the build flag writingMarks on, and sets html.wm-marks-on, so with it off nothing here
    applies to anything on screen. */
 

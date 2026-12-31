@@ -88,8 +88,7 @@ body.fv-switching-course::after {
   pointer-events: none;
 }
 
-/* A saved copy waiting for the server's answer: the page is inert (set in
-   shared/data.js), and fv-checking-slow adds this note after 400 ms. */
+/* A saved copy waiting for the server's answer: the page is inert, and fv-checking-slow adds this note after 400 ms. */
 body.fv-checking-slow:not(.fv-switching-course)::after {
   content: 'Checking for updates…';
   position: fixed;
@@ -487,7 +486,7 @@ html.fv-windows {
   }
 }
 
-/* ── A slider's lit pill glides (shared/seg-glide.js) ─────────
+/* ── A slider's lit pill glides ─────────
    Every slider, here and on the phone: while the copy of the pill slides,
    the real pills are hidden, then back. The copy takes the lit button's own
    colour, corners and shadow. */
@@ -509,7 +508,7 @@ html.fv-windows {
   display: none;
 }
 
-/* A picture that could not load (shared/html.js marks it): its broken
+/* A picture that could not load (shared/html.ts marks it): its broken
    mark and alt text give way to a grey box, in the picture's own size,
    with a small picture icon in the middle. */
 img.fv-img-broken {
@@ -524,11 +523,10 @@ img.fv-img-broken {
   font-size: 0;
 }
 
-/* A picture still on its way (shared/work-thumbs.js sets its source once
-   the file arrives): a plain page in a page's shape, filling its tile, so
+/* A picture still on its way (its source is set once the file arrives): a plain page in a page's shape, filling its tile, so
    work that is in never looks like the grey "No work sent" box beside it.
    Never the browser's broken-picture mark and alt text (Colin, Nov 16), and
-   no blurred preview (docs/decisions/2026-12-10-waiting-work-picture-plain-page.md). */
+   no blurred preview. */
 img[data-work-pic]:not([src]) {
   content: url('data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7');
   aspect-ratio: 3 / 4;

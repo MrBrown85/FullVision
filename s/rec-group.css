@@ -1,5 +1,4 @@
-/* Your Recording for a group of more than two, and Who's Speaking in This Part? (artboards 55 and 56;
-   s/rec-group.js, s/rec-group-who.js). Values from artboard 15; targets are 44 px (a control drawn smaller
+/* Your Recording for a group of more than two, and Who's Speaking in This Part? (artboards 55 and 56). Values from artboard 15; targets are 44 px (a control drawn smaller
    has its press area grown with ::after). Nothing here is animated. */
 .sp-rec-face {
   width: 30px;

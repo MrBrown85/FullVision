@@ -1,4 +1,4 @@
-/* The student phone page (s/student.js; canvas screens 1–5). Built for a
+/* The student phone page (canvas screens 1–5). Built for a
    phone first: 16px inputs so iOS doesn't zoom, 44px tap targets, one
    column, the Send button always in reach at the bottom. */
 
@@ -86,14 +86,14 @@ button {
   display: flex;
   flex-direction: column;
 }
-/* Text Size, chosen in Settings (s/page-view.js; app.js sets the class):
+/* Text Size, chosen in Settings (app.ts sets the class):
    every screen of a card's page drawn bigger, the layout reflowing to the
    narrower width as the browser's own zoom does. */
 html.sp-size-large .sp-app,
 html.sp-size-larger .sp-app,
 html.sp-size-large .hv-layer.hv-whole,
 html.sp-size-larger .hv-layer.hv-whole {
-  /* The handout viewer (shared/handout-viewer.js) opens on <body>, outside #app: it takes the size too. */
+  /* The handout viewer opens on <body>, outside #app: it takes the size too. */
   zoom: var(--sp-zoom);
 }
 .sp-noscript {
@@ -689,8 +689,8 @@ html.sp-size-larger .sp-foot-row:not(.sp-foot-one) {
   min-height: var(--sp-steady-h, 100vh);
 }
 
-/* A student card (app.js): Scan or Type Your Card, Is This You?, and the
-   page for one class with its Assignments list (assignments.js). A phone
+/* A student card (app.ts): Scan or Type Your Card, Is This You?, and the
+   page for one class with its Assignments list (assignments.ts). A phone
    first; from 900px wide, a Chromebook. */
 .sp-wide {
   display: none;
@@ -760,11 +760,11 @@ html.sp-size-larger .sp-foot-row:not(.sp-foot-one) {
 }
 
 /* A card's page in a tab nobody is looking at is covered, and uncovered
-   only once its session has been checked (app.js, cover and uncover). */
+   only once its session has been checked (app.ts, cover and uncover). */
 .sp-away #app {
   visibility: hidden;
 }
-/* The page for one class (s/page-view.js, styled by s/page-view.css) fills
+/* The page for one class (s/page-view.ts, styled by s/page-view.css) fills
    the window, the full width of a Chromebook as on its board. */
 .sp-app:has(> .sp-view) {
   max-width: none;
@@ -773,7 +773,7 @@ html.sp-size-larger .sp-foot-row:not(.sp-foot-one) {
   flex: 1;
 }
 
-/* Phone-only and Chromebook-only blocks (S3-F3). */
+/* Phone-only and Chromebook-only blocks. */
 .sp-wide-block {
   display: none;
 }
@@ -1140,14 +1140,14 @@ html.sp-size-larger .sp-foot-row:not(.sp-foot-one) {
   }
 }
 
-/* A phone report opened from a card's page (S4-F4): the way back above it. */
+/* A phone report opened from a card's page: the way back above it. */
 .sp-report-back {
   max-width: 640px;
   margin: 0 auto;
   padding: 12px 16px 0;
 }
 
-/* Your Classes: how many pieces wait in each class (S4-W1), as the board's
+/* Your Classes: how many pieces wait in each class, as the board's
    amber pill at the right of the row. */
 .sp-class-todo {
   flex: none;
@@ -1159,8 +1159,8 @@ html.sp-size-larger .sp-foot-row:not(.sp-foot-one) {
   font-weight: 700;
 }
 
-/* Reflect on Feedback (S10-F1; s/reflect.js) and Did You Do It? on Check
-   and Send (S10-F2). The screen reuses Your Feedback's look (page-view.css,
+/* Reflect on Feedback and Did You Do It? on Check
+   and Send. The screen reuses Your Feedback's look (page-view.css,
    under .sp-view). */
 .sp-reflect {
   max-width: 620px;
@@ -1481,7 +1481,7 @@ html.sp-size-larger .sp-foot-row:not(.sp-foot-one) {
   }
 }
 
-/* A picture that could not load (shared/html.js marks it): its broken
+/* A picture that could not load (shared/html.ts marks it): its broken
    mark and alt text give way to a grey box, in the picture's own size,
    with a small picture icon in the middle. */
 img.fv-img-broken {
@@ -1496,7 +1496,7 @@ img.fv-img-broken {
   font-size: 0;
 }
 
-/* A teacher-built reflection (s/question-kinds.js; the mockup's board 5).
+/* A teacher-built reflection (the mockup's board 5).
    Every button is at least 44px tall. */
 .sp-req {
   color: var(--red-text);
@@ -1713,8 +1713,8 @@ img.fv-img-broken {
       ):focus
     )
     :is(.sp-tabs, .sp-foot, .sp-reflect-foot, .sp-quiz-foot, .sp-rec-foot, .sp-rec-foot-plain),
-  /* Held through the tap that takes the focus away, so they are not pinned back under the finger
-     (s/keyboard-settle.js). */
+  /* Held through the tap that takes the focus away, so they are not pinned back under the finger.
+     */
   html.sp-bars-held
     :is(.sp-tabs, .sp-foot, .sp-reflect-foot, .sp-quiz-foot, .sp-rec-foot, .sp-rec-foot-plain) {
     position: static;

@@ -1,8 +1,8 @@
-/* The student's page for one class (s/page-view.js; S4-F1): the frame, the
+/* The student's page for one class: the frame, the
    four tabs, To Do, Sent and Back, and All Assignments.
 
    Loaded by the student page (s/index.html) and by the teacher's Preview as
-   Student (teacher/app.html), which draws the same HTML inside a phone or a
+   Student, which draws the same HTML inside a phone or a
    Chromebook. So every rule is under .sp-view and sets every property it
    needs (the teacher's own stylesheet has rules for .sp-row and others),
    and the Chromebook layout follows the width of the page itself (a
@@ -477,7 +477,7 @@ html.sp-size-larger .sp-view .sp-head-class {
   margin-top: auto;
 }
 
-/* Your Feedback and The Whole Rubric (S4-F3). On a phone the screen is the
+/* Your Feedback and The Whole Rubric. On a phone the screen is the
    feedback alone, with the way back at the top; on a Chromebook the list
    stays on the left and the feedback takes the card's place. */
 .sp-view .sp-feedback {
@@ -832,7 +832,7 @@ html.sp-size-larger .sp-view .sp-head-class {
   }
 }
 
-/* Reflections (S4-F4): on a phone the open ones as cards and the rest as
+/* Reflections: on a phone the open ones as cards and the rest as
    lists; on a Chromebook the list on the left and the one picked on the
    right. */
 .sp-view .sp-forms-desk {
@@ -998,7 +998,7 @@ html.sp-size-larger .sp-view .sp-head-class {
   border-radius: 26px;
 }
 /* The lit tab's icon is filled, as iOS draws it: each icon's first shape
-   is its body (s/page-view.js TABS), the rest its lines, drawn white. */
+   is its body (s/page-view.ts TABS), the rest its lines, drawn white. */
 .sp-view .sp-tab-on .sp-tab-icon > :first-child {
   fill: currentColor;
 }
@@ -1050,7 +1050,7 @@ html.sp-size-larger .sp-view .sp-head-class {
 .sp-view .sp-tabs-bottom .sp-tab:active {
   transform: scale(1.08);
 }
-/* Turning the tab, the lit pill glides to it (s/motion.js, shared/seg-glide.js): while its copy slides, with
+/* Turning the tab, the lit pill glides to it: while its copy slides, with
    the same rim, the real pill is hidden. */
 .sp-view .sp-tabs-bottom.seg-gliding > .sp-tab-on {
   background: transparent;
@@ -1221,7 +1221,7 @@ html.sp-size-larger .sp-view .sp-head-class {
   }
 }
 
-/* My Learning (S13-F2; 2026-11-14): the grade, then the student's work.
+/* My Learning (2026-11-14): the grade, then the student's work.
    Each level has one colour (--sp-ml-1 to 4); the ladder uses it. */
 .sp-view .sp-ml {
   --sp-ml-1: #dc2626;
@@ -1487,7 +1487,7 @@ html.sp-size-larger .sp-view .sp-head-class {
   text-align: center;
 }
 
-/* What the server also tells (S4-W1): the unit and the teacher's
+/* What the server also tells: the unit and the teacher's
    Description. Each shows only when the page is sent it. */
 .sp-view .sp-piece-unit {
   margin: 0;
@@ -1522,7 +1522,7 @@ html.sp-size-larger .sp-view .sp-head-class {
   margin: 0;
 }
 
-/* Sending (S5-F2, S5-F3): Hand In My Work, a closed piece, a card handed in. */
+/* Sending: Hand In My Work, a closed piece, a card handed in. */
 .sp-view .sp-dot-sent {
   background: var(--active);
 }
@@ -1560,7 +1560,7 @@ html.sp-size-larger .sp-view .sp-head-class {
   flex: 1 1 auto;
 }
 
-/* See Your Work, with Show Marks (S9-F3; the board "Student: Returned Photo
+/* See Your Work, with Show Marks (the board "Student: Returned Photo
    With Marks"). The teacher's marks are drawn over the photo, never into
    it: lines in one drawing the size of the page, ticks, crosses and
    numbered notes placed on it by percent. */
@@ -1782,7 +1782,7 @@ html.sp-size-larger .sp-view .sp-head-class {
 .sp-view .sp-work {
   max-width: 620px;
 }
-/* Save or Print on an open handout (s/page-view.js handoutOutButton): one
+/* Save or Print on an open handout: one
    button at the right of the top bar, which never wraps. The title keeps
    room for whole words (10em): where the button would squeeze it below that
    (a narrow phone, large text), the button moves under the title instead.
@@ -1930,7 +1930,7 @@ html.sp-size-larger .sp-view .sp-head-class {
   color: var(--text);
 }
 
-/* Group work (S12-F1): the group's line on a card. */
+/* Group work: the group's line on a card. */
 .sp-view .sp-group {
   display: flex;
   flex-direction: column;
@@ -1947,7 +1947,7 @@ html.sp-size-larger .sp-view .sp-head-class {
   color: var(--text);
 }
 
-/* Revisions (S11-F2): Needs Revision on a card and on Your Feedback, and
+/* Revisions: Needs Revision on a card and on Your Feedback, and
    Before and After once the revision's grade is back. */
 .sp-view .sp-dot-revise {
   background: #c2410c;
@@ -2568,7 +2568,7 @@ html.sp-size-larger .sp-view .sp-head-class {
   color: #fff;
 }
 
-/* Settings (the gear, s/page-view.js): a sheet from the bottom on a phone,
+/* Settings (the gear, s/page-view.ts): a sheet from the bottom on a phone,
    a small menu under the gear on a Chromebook. Every rule it needs is
    here, so the teacher's Preview as Student (which has no student.css)
    draws it as the student's device does. */
@@ -2753,7 +2753,7 @@ html.sp-size-larger .sp-view .sp-head-class {
   font-size: 13px;
   color: var(--text);
 }
-/* App Icon Count (s/settings.js iconCountHtml; the installed app only): a
+/* App Icon Count (the installed app only): a
    row with its name on the left and a switch on the right. A state, so its
    words are the page's text colour, not a button's blue. */
 .sp-view .sp-set-switch {
@@ -2977,8 +2977,7 @@ html.sp-size-larger .sp-view .sp-head-class {
   background-color: #eceef2;
 }
 
-/* A handout's pages on a card still to do, to swipe through (s/page-carousel.js;
-   Colin, 2026-11-17: "it should look like Instagram"). One page wide at the
+/* A handout's pages on a card still to do, to swipe through (Colin, 2026-11-17: "it should look like Instagram"). One page wide at the
    page's own shape (letter until the first page arrives), never taller than
    70% of the screen, the whole page showing. Sideways is the browser's own
    scroll-snap; up and down still scrolls the list. A page not here yet is the
@@ -3120,10 +3119,10 @@ html.sp-size-larger .sp-view .sp-head-class {
   }
 }
 
-/* ── Hand In, and work handed in (docs/decisions/2026-12-04-handed-in-stays.md) ──
+/* ── Hand In, and work handed in ──
 
    A card to do or to revise ends in a bar: the Description beside the card's action
-   (page-view.js cardBarHtml). On a phone the bar's parts are the card's own rows again,
+   (page-view.ts cardBarHtml). On a phone the bar's parts are the card's own rows again,
    the Description back under the handout where it always was: everything up to the
    Description keeps its place, everything after it follows in the order it is written. */
 .sp-view .sp-piece-body,
@@ -3143,7 +3142,7 @@ html.sp-size-larger .sp-view .sp-head-class {
   border-radius: 12px;
   font-size: 16px;
 }
-/* The fold: the card's height goes from what it was to its Handed In card (s/assignments.js). */
+/* The fold: the card's height goes from what it was to its Handed In card. */
 .sp-view .sp-piece.sp-folding {
   overflow: hidden;
   transition: height 260ms var(--motion-ease, cubic-bezier(0.2, 0.7, 0.2, 1));

@@ -356,7 +356,7 @@ div.sp-rec-center {
 .sp-send:has(.sp-rec-choose) .sp-send-start > .sp-wr-start {
   order: 3;
 }
-/* Send Your Work: the line that says the recording list did not load (s/rec.js). Its place is kept, empty, so
+/* Send Your Work: the line that says the recording list did not load. Its place is kept, empty, so
    the buttons under Record Here's block do not move when it comes and goes; three lines hold it at 320 px, in
    the wide stand-in font too. */
 .sp-rec-list-note {

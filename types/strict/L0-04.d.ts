@@ -1,4 +1,4 @@
-// Shapes shared by the writing files labelled in batch L0-04 (shared/writing-*.js, word-writing.js).
+// Shapes shared by the writing files labelled in batch L0-04 (shared/writing-*.js, word-writing.ts).
 
 /** One run of the writing: its words and marks. */
 export interface WritingRun {
@@ -171,13 +171,13 @@ export interface RubricStep {
   mod: number;
 }
 
-/** What rubric-scale.js reads from a rubric: its kind and its scale. The reads never touch the criteria. */
+/** What rubric-scale.ts reads from a rubric: its kind and its scale. The reads never touch the criteria. */
 export interface ScaleHolder {
   kind?: string;
   scale?: RubricColumn[] | null;
 }
 
-/** What rubric-scale.js reads and sets on a rubric. */
+/** What rubric-scale.ts reads and sets on a rubric. */
 export interface ScaleRubric extends ScaleHolder {
   criteria?: FvCriterion[];
 }

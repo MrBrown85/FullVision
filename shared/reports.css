@@ -837,7 +837,7 @@
 }
 
 /* ══════════════════════════════════════════════════════════════
-   SHEETS — the Report Card form (report-sheets.js)
+   SHEETS — the Report Card form (report-sheets.ts)
    A sheet is a Letter or Legal page drawn at its real size, on screen
    and on paper, with its own 0.5in padding. Everything inside it uses
    the print sizes, so what the teacher sees is what the copier gets.
@@ -957,7 +957,7 @@
   overflow: hidden;
   margin-top: 6px;
 }
-/* Its lines (report-sheets.js RULED_LINES): borders, so they print; a
+/* Its lines (report-sheets.ts RULED_LINES): borders, so they print; a
    layer, so they take no room. */
 .report-ruled-lines {
   position: absolute;
@@ -1426,7 +1426,7 @@
   max-width: 220px;
 }
 
-/* Print Reports in One Print Box (teacher/report-print-box.js): Before You
+/* Print Reports in One Print Box: Before You
    Print at the top of the settings, and the page shown in the preview. */
 .issue-warn {
   padding: 10px var(--space-3);
@@ -1622,7 +1622,7 @@
   overflow: hidden;
 }
 /* A cell: one block at Row or Side by Side width, as tall as its row
-   (report-sheets.js sets both). A cell is a size container, so a block
+   (report-sheets.ts sets both). A cell is a size container, so a block
    lays itself out for the width it is given; the measuring stage uses the
    same cells, so what is measured is what prints. */
 .report-sheet .sheet-body {
@@ -2460,7 +2460,7 @@
   }
 }
 
-/* The toolbar (teacher/report-toolbar.js): the right-hand group, the Ready
+/* The toolbar: the right-hand group, the Ready
    count with its track, and the two buttons that share one width. */
 .rtb-end {
   margin-left: auto;
@@ -3649,7 +3649,7 @@ body.qn-roster #gb-sidebar .student-row-note {
   margin-top: 0.4em;
 }
 
-/* ── Grade Report (grade-report.js) ──────────────────────────────
+/* ── Grade Report (grade-report.ts) ──────────────────────────────
    A plain table of this term's work, black on white, like the old
    gradebook printouts. Rows have a fixed height so the layout can count
    how many fit on a side; a row whose title or category is too long for
@@ -3745,7 +3745,7 @@ body.qn-roster #gb-sidebar .student-row-note {
   font-size: 8pt;
   font-style: italic;
 }
-/* The Assessments part in groups or side by side (grade-report.js
+/* The Assessments part in groups or side by side (grade-report.ts
    _assemble): each row with the heading over it is one item, so a page
    break never strands a heading. Side by side, two tables 16px apart. */
 .gr-cols {
@@ -3782,14 +3782,14 @@ body.qn-roster #gb-sidebar .student-row-note {
   color: #636366;
 }
 /* The font the sheet prints in (styles.css, @media print --font-base),
-   for measuring its columns on screen (grade-report.js _fitPx). */
+   for measuring its columns on screen (grade-report.ts _fitPx). */
 .gr-print-font {
   font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
 }
 
 /* ── Feedback cards (Feedback Pages) ───────────────────────────────────
-   One bordered card per assessment, built by ReportFeedback.cardHtml
-   (teacher/report-feedback-cards.js). Black and white only: it is
+   One bordered card per assessment, built by ReportFeedback.cardHtml.
+   Black and white only: it is
    photocopied. Every rule is under .fb-card so nothing leaks into the
    other report blocks. The look is the Full Record mockup (layout B). */
 .fb-card {
@@ -3958,7 +3958,7 @@ body.qn-roster #gb-sidebar .student-row-note {
   border-collapse: collapse;
   table-layout: fixed;
   /* 9px; the Feedback Pages step it down for a rubric whose longest words
-     do not fit their cells (grade-report.js _rubricTextSize). */
+     do not fit their cells (grade-report.ts _rubricTextSize). */
   font-size: var(--fb-rb-size, 9px);
   line-height: 1.25;
 }
@@ -4094,7 +4094,7 @@ body.qn-roster #gb-sidebar .student-row-note {
   }
 }
 
-/* ── Feedback Pages (grade-report.js) ──────────────────────────────────
+/* ── Feedback Pages (grade-report.ts) ──────────────────────────────────
    After the report: a head (the student's name, the
    class, block and term, the page number) and two equal columns of cards,
    16px apart, 12px between cards. The cards are measured at the column's
@@ -5215,14 +5215,14 @@ body.qn-roster #gb-sidebar .student-row-note {
   }
 }
 
-/* ── One Report (report-one.js): its parts on the sheet ────────── */
+/* ── One Report (report-one.ts): its parts on the sheet ────────── */
 /* The legend's descriptors are a sentence each: they wrap under the word. */
 /* (Keyed on the part, not the sheet, so the measuring stage wraps them too.) */
 .report-sheet .sheet-cell[data-part='legend'] .report-legend-desc {
   white-space: normal;
 }
 /* The Assessments table, the Categories summary and the grade line
-   (grade-report.js), each a part here. */
+   (grade-report.ts), each a part here. */
 .one-part {
   width: 100%;
 }
@@ -5236,7 +5236,7 @@ body.qn-roster #gb-sidebar .student-row-note {
    between rows, so the parts read as one document and a part cut between
    pages reads the same on both. A part led by its own table takes the
    rule from the table's header row; any other part's name is ruled.
-   Only on sheets drawn from Nov 13 on (.one-flat, report-one.js and the
+   Only on sheets drawn from Nov 13 on (.one-flat, report-one.ts and the
    measuring stage): a copy printed before reprints as it went home. */
 .one-flat .report-block-box,
 .one-flat .report-legend {

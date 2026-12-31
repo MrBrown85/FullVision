@@ -1,7 +1,7 @@
 import Foundation
 
 /// Answers the student has not sent, kept on the device so a closed app does not lose them. Locked while the device is,
-/// in no backup, and gone once sent, once the reflection is no longer open, and at every sign-out (ruling 138).
+/// in no backup, and gone once sent, once the reflection is no longer open, and at every sign-out.
 /// `Drafts(folder: Drafts.quizzes)` holds a quiz's answers not yet saved, the same way, until they are.
 struct Drafts: Sendable {
   static let quizzes = URL.applicationSupportDirectory.appending(path: "Quizzes")

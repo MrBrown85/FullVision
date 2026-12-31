@@ -1,4 +1,4 @@
-/* Record Here, the script, Listen Back and Recording Stopped (s/rec-record.js, s/rec-script.js, s/rec-listen.js). */
+/* Record Here, the script, Listen Back and Recording Stopped. */
 /* Record Here (artboards 8, 28 and 11) */
 .sp-rec-live {
   display: flex;
@@ -465,7 +465,7 @@
   height: 40px;
 }
 
-/* The teacher's Maximum Length beside the timer (s/rec-limit.js): a warning only, the recording goes on. */
+/* The teacher's Maximum Length beside the timer: a warning only, the recording goes on. */
 .sp-rec-clock {
   display: flex;
   flex-direction: column;
@@ -497,7 +497,7 @@
   border-bottom: 1px solid var(--surface-2);
 }
 
-/* Get Ready (s/rec-ready.js): the microphone, rings that follow the voice, and Start Recording. */
+/* Get Ready: the microphone, rings that follow the voice, and Start Recording. */
 .sp-rdy-stage {
   gap: 36px;
 }

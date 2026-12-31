@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Builds vendor/opus/opus.wasm from Xiph's libopus source (slice A12 of docs/plans/audio-submissions-plan.md;
-# vendor/opus/README.md). Everything is pinned, so the same inputs give the same file:
+# Builds vendor/opus/opus.wasm from Xiph's libopus source (vendor/opus/README.md).
+# Everything is pinned, so the same inputs give the same file:
 #   - libopus 1.5.2, the release tarball from downloads.xiph.org, checked against Xiph's own SHA256SUMS.txt;
 #   - Emscripten 4.0.15 (emsdk at the same tag), given as EMSDK or fetched into the work folder;
 #   - fixed flags: -O3, a standalone module with no filesystem and no environment, exporting only the calls

@@ -225,7 +225,7 @@ button.m-tabbar-class {
   height: 24px;
 }
 /* ── Observation Cards ─────────────────────────────────────── */
-/* The desktop card's vocabulary (teacher/observations.css): a solid type
+/* The desktop card's vocabulary: a solid type
    block in a fixed width so names line up, a meta line, and a faint chevron;
    the whole card opens the edit sheet. The day is the heading above it. */
 #m-obs-cards {
@@ -901,7 +901,7 @@ button.m-tabbar-class {
 div.m-set-row {
   cursor: default;
 }
-/* App Icon Count (shared/app-badge-teacher.js): the installed app only. Its
+/* App Icon Count: the installed app only. Its
    name on the left, the switch on the right, and no grey sentence saying
    what it does (design.md, "No grey helper text"; Colin, Dec 6 2026); the
    line under it says why it is off, when it is. */

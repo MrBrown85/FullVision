@@ -3,8 +3,7 @@
  * scripts s/index.html runs (its classic tags, then its entry's files), in its order, and nothing else. It has no
  * data layer, as on a student's phone.
  *
- * A module the page imports later (an import() in its files, docs/plans/
- * es-modules-plan.md slice 9) is fetched as a browser would: its path from
+ * A module the page imports later (an import() in its files) is fetched as a browser would: its path from
  * s/ goes on `fetched` (its address with any ?retry=N on `fetchedAs`), and
  * it runs in the context a moment later; a second import of the same address
  * gets the same run, and one that failed is fetched again, as today's

@@ -95,7 +95,7 @@ struct ClassPage {
   }
 
   /// Work due today or earlier, or with no due date, Missing, and to revise: revisions first, then the oldest due date.
-  /// Work handed in stays in its place until it comes back (docs/decisions/2026-12-04-handed-in-stays.md).
+  /// Work handed in stays in its place until it comes back.
   var toDo: [Piece] { onAssignments.filter { !isLater($0) } }
   /// Work due after today, soonest first.
   var comingUp: [Piece] { onAssignments.filter(isLater) }

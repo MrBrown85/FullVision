@@ -1,4 +1,4 @@
-/* Write Your Work (s/writing.js, s/send-writing.js; W4). The editor fills the screen: a nav bar (‹, the piece,
+/* Write Your Work (W4). The editor fills the screen: a nav bar (‹, the piece,
    a quiet Saved), one toolbar, the page as a white sheet. Behind the build flag studentWriting. */
 
 .sp-wr {
@@ -287,7 +287,7 @@
   }
 }
 
-/* Returned writing with the teacher's comments, on See Your Work (s/writing-returned.js; W7). The comments' words
+/* Returned writing with the teacher's comments, on See Your Work (W7). The comments' words
    are tinted and numbered as in the grader (shared/writing-marks.ts). */
 .sp-wr-returned {
   position: relative;

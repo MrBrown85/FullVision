@@ -1,6 +1,6 @@
 /* A quiz on the student's page and in Preview as Student's device
    (docs/plans/quizzes-plan.md, slice Q3b; the board's "Taking It on a
-   Phone"). s/quiz-view.js draws it; every name starts sp-quiz-. The page
+   Phone"). s/quiz-view.ts draws it; every name starts sp-quiz-. The page
    keeps its own colours as variables with these fallbacks, so the same sheet
    reads the same in the teacher's preview, where s/student.css is not loaded.
 
@@ -131,7 +131,7 @@
   text-align: right;
 }
 /* An icon on every worded button (Colin's rule): Next Unanswered's arrow down, as an Ordering item's Move Down draws
-   it (s/quiz-order.js), and Send Answers' paper plane, as Send Fixes draws it (s/quiz-fix.js). Drawn here, in the
+   it, and Send Answers' paper plane, as Send Fixes draws it. Drawn here, in the
    words' colour, as s/rec.css draws Send Your Work's, so the page and Preview as a Student draw the same button. */
 #sp-quiz-next::before,
 .sp-quiz-primary:is([data-act='quiz-send-ask'], [data-act='quiz-send'])::before {
@@ -191,7 +191,7 @@
 .sp-quiz-todo .sp-quiz-st {
   color: var(--amber-text, #8a4b00);
 }
-/* A question the teacher changed since it was answered (s/quiz-changed.js): Changed where Answered stands, and one
+/* A question the teacher changed since it was answered: Changed where Answered stands, and one
    line under the question's words. */
 .sp-quiz-chg {
   display: inline-flex;
@@ -782,7 +782,7 @@
   color: var(--text, #1d1d1f);
 }
 
-/* A passage and the questions under it (Quiz Answers Board, slice T7; s/quiz-passage.js): the passage drawn once, at
+/* A passage and the questions under it (Quiz Answers Board, slice T7): the passage drawn once, at
    the top of its group, its text kept as typed (paragraphs and line breaks), Hide Passage on one line where it fits and
    taking a line of its own under the title when the screen is narrow. In Your Answers the passage is a tinted block
    among the rows, not a card in a card. */
@@ -834,7 +834,7 @@
 .sp-quiz-ras .sp-quiz-ps-text {
   font-size: 14px;
 }
-/* Writes Later (quiz slice H2, s/quiz-later.js): a quiz given back while a classmate still has to write it shows the
+/* Writes Later (quiz slice H2, s/quiz-later.ts): a quiz given back while a classmate still has to write it shows the
    student's own answers, with this line above them and no mark beside each (the board's PhoneHeld). */
 .sp-quiz-held {
   display: flex;
@@ -861,7 +861,7 @@
   display: none;
 }
 
-/* Text Assessed by Level (slice T8; s/quiz-level.js): Levels under the box, opening the four descriptors, each level's
+/* Text Assessed by Level (slice T8): Levels under the box, opening the four descriptors, each level's
    name coloured; on a returned answer the mark is a dot in the level's colour and the level and its descriptor sit
    under the answer. */
 .sp-quiz-lvs {
@@ -1073,7 +1073,7 @@
   margin: 0;
   color: var(--text, #1d1d1f);
 }
-/* Corrections (quiz slice H3, s/quiz-fix.js; the board's PhoneFix): what to fix, Fix It and What Went Wrong under
+/* Corrections (quiz slice H3, s/quiz-fix.ts; the board's PhoneFix): what to fix, Fix It and What Went Wrong under
    each answer that can be fixed, the count and Send Fixes at the foot, and Fixes sent once they are. */
 .sp-quiz-fix-lead {
   margin: 4px 0 6px;

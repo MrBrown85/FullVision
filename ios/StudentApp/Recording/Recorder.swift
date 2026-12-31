@@ -25,7 +25,7 @@ final class Recorder {
   /// The student said no to the microphone: Settings is where it is turned on.
   private(set) var denied = false
   private(set) var failed = false
-  /// Get Ready (docs/decisions/2026-12-04-record-get-ready.md): the microphone is open and its level shows, but
+  /// Get Ready: the microphone is open and its level shows, but
   /// nothing is kept until Start Recording has counted 3, 2, 1.
   private(set) var ready = false
   /// Sound was heard while getting ready.

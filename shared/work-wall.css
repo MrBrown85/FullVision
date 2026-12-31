@@ -369,7 +369,7 @@
 }
 
 /* ── Mark Up's marks over a page wherever it is shown ─────────────────
-   shared/markup-draw.js paint(): the layer right after the page's img, in a
+   shared/markup-draw.ts paint(): the layer right after the page's img, in a
    positioned parent the img's own size (Colin, Dec 6 2026: marks show "from
    all other views, too"). On the phone's grading card, its Full Screen and
    its peek. */

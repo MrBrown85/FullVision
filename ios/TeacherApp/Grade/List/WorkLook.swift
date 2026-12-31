@@ -50,7 +50,7 @@ struct WorkStanding: View {
     var weight = Font.Weight.semibold
   }
 
-  /// Statuses are coloured words, not chips (docs/decisions/2026-12-06-phone-apps-one-family.md).
+  /// Statuses are coloured words, not chips.
   private var said: [Said] {
     let all = [
       Said(words: toGrade ? "" : piece.waiting, color: .action),

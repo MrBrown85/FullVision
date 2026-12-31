@@ -91,19 +91,15 @@ export const StudentData = (function () {
   function rubricFrom(row: SdSrvRubric): SdRubric {
     return {
       id: textOf(row.id),
-      criteria: (row.criteria || [])
-        .filter(function (c) {
-          return c && c.id;
-        })
-        .map(function (c) {
-          return {
-            id: textOf(c.id),
-            name: textOf(c.name),
-            weight: num(c.weight),
-            levelValues: levelValues(c),
-            tagIds: idList(c.tag_ids),
-          };
-        }),
+      criteria: (row.criteria || []).filter(hasId).map(function (c) {
+        return {
+          id: textOf(c.id),
+          name: textOf(c.name),
+          weight: num(c.weight),
+          levelValues: levelValues(c),
+          tagIds: idList(c.tag_ids),
+        };
+      }),
     };
   }
 
@@ -172,6 +168,9 @@ export const StudentData = (function () {
     const n = num(v);
     return n == null ? i : n;
   }
+  function hasId(x: { id?: unknown } | null | undefined): boolean {
+    return !!(x && x.id);
+  }
   function byOrder(x: { sortOrder: number }, y: { sortOrder: number }) {
     return x.sortOrder - y.sortOrder;
   }
@@ -206,9 +205,7 @@ export const StudentData = (function () {
     if (c.folders_count_as_one === false) config.foldersCountAsOne = false;
     if (c.courses_count_equally === true) config.coursesCountEqually = true;
     const groups = (Array.isArray(l.competency_groups) ? l.competency_groups : [])
-      .filter(function (g) {
-        return g && g.id;
-      })
+      .filter(hasId)
       .map(function (g, i) {
         return {
           id: textOf(g.id),
@@ -233,9 +230,7 @@ export const StudentData = (function () {
         if (!sec || !sec.id) return;
         const name = textOf(sec.name) || 'Standard';
         const tags = (Array.isArray(sec.tags) ? sec.tags : [])
-          .filter(function (t) {
-            return t && t.id;
-          })
+          .filter(hasId)
           .map(function (t, ti) {
             return {
               id: textOf(t.id),
@@ -265,19 +260,15 @@ export const StudentData = (function () {
       });
     });
     subjects.sort(byOrder);
-    const categories = (Array.isArray(l.categories) ? l.categories : [])
-      .filter(function (k) {
-        return k && k.id;
-      })
-      .map(function (k, i) {
-        return {
-          id: textOf(k.id),
-          name: textOf(k.name),
-          weight: num(k.weight),
-          displayOrder: order(k.display_order, i),
-          calcMode: k.calc_mode === 'percent' ? 'percent' : 'points',
-        };
-      });
+    const categories = (Array.isArray(l.categories) ? l.categories : []).filter(hasId).map(function (k, i) {
+      return {
+        id: textOf(k.id),
+        name: textOf(k.name),
+        weight: num(k.weight),
+        displayOrder: order(k.display_order, i),
+        calcMode: k.calc_mode === 'percent' ? 'percent' : 'points',
+      };
+    });
     // This student's own hand-set levels, by section (no reason is sent).
     const overrides: Record<string, { level: number | null; date: string }> = {};
     const so = obj(l.section_overrides) || {};
@@ -357,11 +348,7 @@ export const StudentData = (function () {
     res = res || {};
     const course = res.course || {};
     const student = res.student || {};
-    const rubrics = (res.rubrics || [])
-      .filter(function (r) {
-        return r && r.id;
-      })
-      .map(rubricFrom);
+    const rubrics = (res.rubrics || []).filter(hasId).map(rubricFrom);
     const learning =
       res.show_my_learning === true && obj(res.learning) ? learningFrom(res.learning as SdSrvLearning) : null;
     // A rubric that scores competencies as a whole names them, as the teacher's rubrics do (tagIds).
