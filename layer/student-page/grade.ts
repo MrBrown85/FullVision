@@ -69,16 +69,16 @@ export function gradeShown(work: Listed, rubric: Rubric | null, given: readonly 
   );
   const ticked = given.flatMap(({ part, checkbox }) => (part === 'tick' && checkbox ? [checkbox] : []));
   const boxes = (rubric?.rows ?? []).flatMap(row => row.boxes).filter(({ origin }) => ticked.includes(origin));
+  const checks = boxes.map(({ id }) => text(id)).sort();
   const comment = putIn(given, 'comment') ?? null;
   const [byTag, byRow] = [entriesOf(tags), entriesOf(rows)];
   // One level for the whole work counts only while it is about no competency (keysOf, ../grades/graded-class.ts), and no row
   // or competency from before has a level.
-  const isOnRows =
-    !isByCompetency || work.competencies.length > 0 || given.some(each => each.part === 'level' && isOnRow(each));
+  const isAboutSome = isByCompetency && work.competencies.length > 0;
+  const isOnRows = !isByCompetency || isAboutSome || given.some(each => each.part === 'level' && isOnRow(each));
   const value = valueOf(work, given, isOnRows);
-  const checks = boxes.map(({ id }) => text(id)).sort();
   // Left out because the work is about a competency now: sent as no grade yet, so what came back beside it still shows.
-  const isLeftOut = isByCompetency && work.competencies.length > 0 && wholeLevel(given) !== null;
+  const isLeftOut = isAboutSome && wholeLevel(given) !== null;
   const isBare = value === null && comment === null && !checks.length && !isLeftOut;
   if (isBare && !Object.keys(byTag).length && !Object.keys(byRow).length) return null;
   const outOf = work.scoring === 'points' && value !== null ? amount(whole(putIn(given, 'score'))?.outOf) : null;
