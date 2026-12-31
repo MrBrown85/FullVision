@@ -136,7 +136,7 @@ Every print dialog is drawn in One Print Box.
 5. The best piece is the highest mark as the report prints it: in a Letter or Both class the percent, so an 85% is ahead of an 82% though both are Proficient (Colin, December 31). Of pieces that print the same top mark it is one on the strongest competency, so it backs up the strength, then the higher mark, then the newest.
 6. The best piece names the skill it shows, with one sentence a skill (Colin). It is a skill the piece scored Proficient or above on, never one the comment names elsewhere. A Note for the Report takes its place and is used as written. That sentence counts all of a student's work **(for Colin)**.
 7. A competency that climbed a level or more can be said (Colin): "Maya rose from Developing to Proficient in her ability to …". Only where level words show, and never for the next step's skill.
-8. In an IE comment the plan is the next step. The deadline and the meeting are each required on their own. An IE comment with no plan is flagged "No Next Step" until it is approved **(for Colin)**.
+8. In an IE comment the plan is the next step. The deadline and the meeting are each required on their own. An IE comment with no plan is flagged "No Next Step" until it is approved **(for Colin)**. With nothing marked in the class and nothing missing there is no problem to name, so Generate drafts nothing and says so, as for any student with no marks (Dec 31; before, the comment was only the meeting line, about a plan nobody had stated).
 
 ### Approving
 

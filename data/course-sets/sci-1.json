@@ -3311,7 +3311,7 @@
       },
       "strength": [
        "{He} [asks|ask] questions about science topics that interest {him}.",
-       "{He} [keeps|keep] exploring a science question long after the lesson ends."
+       "{He} [follows|follow] a science question further than the task asks."
       ],
       "next": {
        "developing": "{He} could try keeping a list of questions about a topic {he} [enjoys|enjoy].",
@@ -3329,7 +3329,7 @@
        "extending": "develop a personal inquiry that grows more focused over time"
       },
       "strength": [
-       "{He} [pursues|pursue] a scientific question over weeks, adding new questions as {he} [learns|learn].",
+       "{He} [adds|add] new questions to a scientific inquiry as {he} [learns|learn] more.",
        "{He} [connects|connect] {his} personal interests to scientific topics and problems."
       ],
       "next": {
@@ -3383,7 +3383,7 @@
       },
       "strength": [
        "{He} [explains|explain] why a science problem {he} [follows|follow] matters locally or globally.",
-       "{He} [returns|return] to a scientific question over time and [deepens|deepen] {his} understanding."
+       "{He} [returns|return] to a scientific question and [deepens|deepen] {his} understanding of it."
       ],
       "next": {
        "developing": "It would help {him} to explain why {his} chosen problem matters to people near and far.",

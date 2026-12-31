@@ -277,6 +277,8 @@ export const WORK_CLAIMS: Record<string, (pv: CbProv, f: CbFacts, ctx: CbCtx) =>
     if (!(m.all > 0 && m.mine < m.all)) return false;
     if (_has(pv, 'markedMine') && pv.values.markedMine !== numberIn(m.mine)) return false;
     if (_has(pv, 'markedClass') && pv.values.markedClass !== numberIn(m.all)) return false;
+    if (_has(pv, 'markedMany') && !(m.all > 1)) return false;
+    if (_has(pv, 'markedOne') && m.all !== 1) return false;
     return true;
   },
   // A Required part of an IE comment: the comment is on the IE path, and

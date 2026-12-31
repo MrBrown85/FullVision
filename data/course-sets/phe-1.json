@@ -212,7 +212,7 @@
       },
       "strength": [
        "{He} [knows|know] which types of activity suit {him} and [joins|join] in with energy.",
-       "{He} [takes|take] part regularly in the activities {he} [prefers|prefer]."
+       "{He} [takes|take] part in the activities {he} [prefers|prefer]."
       ],
       "next": {
        "developing": "A next step for {him} is to describe what {he} [gains|gain] from {his} preferred activities.",
@@ -1076,7 +1076,7 @@
        "extending": "plan a week of activity that covers each part of fitness"
       },
       "strength": [
-       "{He} [takes|take] part in physical activity every day with steady effort.",
+       "{He} [takes|take] part in physical activity with steady effort.",
        "{He} [chooses|choose] activities that build strength, endurance or flexibility."
       ],
       "next": {
@@ -1096,7 +1096,7 @@
       },
       "strength": [
        "{He} [targets|target] health components of fitness, such as cardiovascular endurance.",
-       "{He} [stays|stay] active over time to maintain the fitness {he} [has|have] gained."
+       "{He} [stays|stay] active to maintain the fitness {he} [has|have] gained."
       ],
       "next": {
        "developing": "A good next step is to name which component of fitness each activity improves.",
@@ -1128,7 +1128,7 @@
        "extending": "adjust {his} daily training so all components of fitness keep improving"
       },
       "strength": [
-       "{He} [trains|train] daily with effort that matches the goal of each session.",
+       "{He} [trains|train] with effort that matches the goal of each session.",
        "{He} [selects|select] exercises that target muscular strength, endurance or flexibility."
       ],
       "next": {
@@ -1307,7 +1307,7 @@
       },
       "strength": [
        "{He} [designs|design] a fitness program with exercises that match {his} goals.",
-       "{He} [follows|follow] {his} program with steady effort from week to week."
+       "{He} [follows|follow] {his} program with steady effort."
       ],
       "next": {
        "developing": "{He} can try planning each week of {his} program before it starts.",
@@ -1708,7 +1708,7 @@
       },
       "strength": [
        "{He} [chooses|choose] a strategy that suits {his} healthy-living goal, such as a reminder.",
-       "{He} [uses|use] {his} chosen strategy regularly over several weeks."
+       "{He} [puts|put] {his} chosen strategy to use."
       ],
       "next": {
        "developing": "A useful next step is to practise using a strategy on most days, not just some.",
@@ -1727,7 +1727,7 @@
       },
       "strength": [
        "{He} [identifies|identify] strategies that fit {his} goal and {his} daily routine.",
-       "{He} [applies|apply] strategies over time and [tracks|track] whether they are helping."
+       "{He} [applies|apply] strategies and [tracks|track] whether they are helping."
       ],
       "next": {
        "developing": "A good next step is to pick one measure to show whether a strategy is helping.",
