@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useRef } from 'react';
-import { letGoOfPictures } from '../../../data-api/bulletinFiles.ts';
+import { letGoOfPictures } from '../../../data-api/bulletinPictures.ts';
 import { refreshBulletins } from '../../../data-api/bulletins.ts';
 import { openPreview } from '../../../data-api/preview.ts';
 import { readStudents } from '../../../data-api/students.ts';

@@ -8,8 +8,6 @@ import { BULLETIN_NAME_MAX, BULLETIN_PAGES_MAX } from '../shared/data-bulletins.
 import { PhotoReaders } from '../shared/photo-readers.ts';
 import { PhotoShrink } from '../shared/photo-shrink.ts';
 
-export { letGoOfPictures } from './bulletinPictures.ts';
-
 export const MOST_BULLETIN_PAGES = BULLETIN_PAGES_MAX;
 
 type BulletinFileKind = 'pdf' | 'photo';

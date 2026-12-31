@@ -1,5 +1,5 @@
 // Who is signed in, and signing out: what this device keeps goes with them.
-import { forgetAccount } from '../layer/browser-store.ts';
+import { forgetAccount, forgetClasses as forgetEveryClass } from '../layer/browser-store.ts';
 import { fieldsOf, textOf } from './check.ts';
 import { deleteForGood } from './deletedObservation.ts';
 import { forgetCount } from './iconCount.ts';
@@ -18,7 +18,6 @@ import { isSupabaseDegraded } from '../shared/data-sync-status.ts';
 import { formatDeletionDeadline } from '../shared/sign-in.ts';
 
 // Not today's, which takes the photos still waiting for today's tables too.
-export { forgetClasses } from '../layer/browser-store.ts';
 
 interface Account {
   readonly name: string;
@@ -115,6 +114,9 @@ async function ask(name: string, asks: object): Promise<unknown> {
   if (!answer || answer.error) throw answer?.error ?? new Error('There is no server to ask.');
   return answer.data;
 }
+
+/** Nobody is signed in: the classes kept on this device go. What had yet to be sent stays for that teacher's next sign-in. */
+export const forgetClasses = (): Promise<void> => forgetEveryClass();
 
 /** Signs out of this device and goes to the sign-in page, or stops and says what would be lost: ask, then `force` it. */
 export async function signOut(force: boolean): Promise<string | null> {

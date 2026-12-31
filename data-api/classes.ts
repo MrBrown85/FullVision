@@ -75,8 +75,15 @@ export const readTeacherState = (open: ClassId): { readonly state: ClassState; r
   hasCopy: isHere(open),
 });
 
+/** A class as a picker lists it. */
+export interface ClassChoice {
+  readonly id: ClassId;
+  /** With its block first. */
+  readonly name: string;
+}
+
 /** What the class picker lists, in block order: the classes in use, and `open` even when it is archived. */
-export const readPicker = kept((open: ClassId) =>
+export const readPicker = kept((open: ClassId): readonly ClassChoice[] =>
   sortCoursesByBlock(listed().filter(({ id, isArchived }) => !isArchived || id === open)).map(row => ({
     id: row.id,
     name: coursePickerName(row),

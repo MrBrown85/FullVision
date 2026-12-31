@@ -6,11 +6,6 @@ import { ash, certain, file, maple, match } from './made.ts';
 
 vi.mock('../../../data-api/addWork.ts', () => ({ MOST_PAGES: 30 }));
 
-vi.mock('../../../data-api/ids.ts', async importOriginal => ({
-  ...(await importOriginal<object>()),
-  studentIdNow: (id: string) => (id === 'first' ? 'server' : id),
-}));
-
 const FULL = 'A piece of work can have 30 pages at most.';
 const at = ({ files }: Pile) => files.map(({ id, studentId }) => `${id} ${studentId ?? 'waits'}`);
 const words = ({ notes }: Pile) => notes.map(note => `${note.studentId}: ${note.words}`);

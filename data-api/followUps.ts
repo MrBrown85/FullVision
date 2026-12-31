@@ -36,8 +36,9 @@ export function saveFollowUp(
   classId: ClassId,
   observationId: ObservationId,
   id: FollowUpId | null,
-  { kind, text }: FollowUpWords,
+  words: FollowUpWords,
 ): boolean {
+  const { kind, text } = words;
   const { observations, things } = layer();
   if (!may(classId, 'edit') || !things.read(classId, 'observation', observationId)) return false;
   const done = { kind, words: text.trim() };

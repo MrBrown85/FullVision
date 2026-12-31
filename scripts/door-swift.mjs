@@ -345,7 +345,7 @@ export class Swift {
     if (node.params.slice(0, taken.length).some(isLeftOut))
       this.stop(`Put what ${name} can do without after what it needs: Swift hands over its arguments by place`);
     const takes = taken.map(p => ({
-      name: p.name,
+      name: p.name.replace(/^_/, ''), // one the web hands over and the door has no use for
       type: this.type(p.typeAnnotation.typeAnnotation, `${name}(${p.name})`, from),
     }));
     takes.forEach(t => this.markTaken(t.type));

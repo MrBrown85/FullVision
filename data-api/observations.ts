@@ -157,15 +157,16 @@ export function changeObservation(
   classId: ClassId,
   _studentId: StudentId,
   id: ObservationId,
-  { text, type, context, tagIds }: NewStarter,
+  words: NewStarter,
 ): Changed {
-  const words = text.trim();
+  const { type, context, tagIds } = words;
+  const text = words.text.trim();
   if (!may(classId, 'edit')) return 'not allowed';
-  if (!words) return 'no words';
+  if (!text) return 'no words';
   const now = layer().things.read(classId, 'observation', id);
   if (!now) return 'not found';
   const its = now.context === 'reflection' ? now.context : context;
-  layer().observations.set(classId, id, { words, type, context: its, tags: [...tagIds] });
+  layer().observations.set(classId, id, { words: text, type, context: its, tags: [...tagIds] });
   return 'changed';
 }
 

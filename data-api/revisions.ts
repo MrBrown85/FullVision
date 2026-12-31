@@ -177,7 +177,8 @@ export const mayRevise = kept((classId: ClassId, studentId: StudentId, assessmen
 const FAILED = 'This couldn’t be returned for revision. Try again.';
 
 /** Returns the work, with its marks, and asks for another try. '' once it has, or what to say. */
-export function askForRevision(cell: Cell, { whatToFix, reviseBy, rowId }: RevisionAsk): Promise<string> {
+export function askForRevision(cell: Cell, asks: RevisionAsk): Promise<string> {
+  const { whatToFix, reviseBy, rowId } = asks;
   const { classId, studentId, assessmentId } = cell;
   if (!mayRevise(classId, studentId, assessmentId)) return Promise.resolve(FAILED);
   // It returns the work, so it settles a waiting Take Back as any Return does (returns.ts).

@@ -1,4 +1,5 @@
-export { bulletinPicture, holdBulletinFile, letGoOfFiles, letGoOfPictures } from '../../../data-api/bulletinFiles.ts';
+export { bulletinPicture, holdBulletinFile, letGoOfFiles } from '../../../data-api/bulletinFiles.ts';
+export { letGoOfPictures } from '../../../data-api/bulletinPictures.ts';
 export {
   dropReturned,
   pinBulletin,
