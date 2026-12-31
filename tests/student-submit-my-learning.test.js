@@ -381,3 +381,37 @@ describe('student-submit: the grade level and whole-rubric competencies (2026111
     expect(await phone(off)).toBe(JSON.stringify(TODAY));
   });
 });
+
+/* Who can see what: two things a returned grade counts by, and the heading of the competencies in no course. Each goes only
+   with My Learning, as its type, and never beside a grade that isn't back, whatever the database sends. */
+describe('student-submit: what a returned grade counts by', () => {
+  const RETURNED = '2026-11-11T06:05:52.562805+00:00';
+  const sent = async (more, reply = FROM_DB_ON) => {
+    const from = clone(reply);
+    Object.assign(from.assessments[0], { first_graded_on: '2026-10-01', missing_out_of: 12 }, more);
+    const [piece] = JSON.parse(await phone(from)).assessments;
+    return [piece.first_graded_on, piece.missing_out_of];
+  };
+
+  it('is the day undated work was first graded, or under Missing their own total', async () => {
+    expect(await sent({ returned_at: RETURNED, status: null })).toEqual(['2026-10-01', undefined]);
+    expect(await sent({ returned_at: RETURNED, status: 'NS' })).toEqual([undefined, 12]);
+    const odd = { first_graded_on: 7, missing_out_of: '12' };
+    expect(await sent({ returned_at: RETURNED, status: null, ...odd })).toEqual([null, undefined]);
+    expect(await sent({ returned_at: RETURNED, status: 'NS', ...odd })).toEqual([undefined, null]);
+  });
+
+  it('is never sent of work not returned, nor without My Learning', async () => {
+    expect(await sent({ returned_at: null, status: null })).toEqual([undefined, undefined]);
+    expect(await sent({ returned_at: null, status: 'NS' })).toEqual([undefined, undefined]);
+    expect(await sent({ returned_at: RETURNED, status: null }, FROM_DB_OFF)).toEqual([undefined, undefined]);
+    expect(await sent({ returned_at: RETURNED, status: 'NS' }, FROM_DB_OFF)).toEqual([undefined, undefined]);
+  });
+
+  it('a heading says it is of no course only where the database does', async () => {
+    const from = clone(FROM_DB_ON);
+    from.learning.subjects.push({ ...clone(from.learning.subjects[0]), no_course: true });
+    const { subjects } = JSON.parse(await phone(from)).learning;
+    expect(subjects.map(({ no_course }) => no_course)).toEqual([undefined, true]);
+  });
+});
