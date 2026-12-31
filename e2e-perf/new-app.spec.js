@@ -65,6 +65,26 @@ const watchFrames = () => {
   );
 };
 
+/** Once frames have come one after another for a second. As the Gradebook opens, Demo Mode's server puts the work in again, in
+    the page, and hands over the whole class: seconds, on a slowed CPU, that no signed-in teacher waits. A press that met them
+    took one time, and a press that didn't another. */
+const settled = page =>
+  page.evaluate(
+    () =>
+      new Promise(done => {
+        let last = performance.now();
+        let since = last;
+        const look = () => {
+          const now = performance.now();
+          if (now - last > 100) since = now;
+          last = now;
+          if (now - since > 1000) done();
+          else requestAnimationFrame(look);
+        };
+        requestAnimationFrame(look);
+      }),
+  );
+
 /** From the press reaching the page to the first frame where `shows`, given `what`, is true. */
 async function timed(page, press, shows, what = null) {
   const took = await page.evaluateHandle(
@@ -112,6 +132,7 @@ async function round(page, took) {
   await page.goto(`${APP}/gradebook`);
   took['Gradebook, opened'] = await page.evaluate(() => window.gridShown);
 
+  await settled(page);
   const column = await titleOf(page).getAttribute('data-title');
   const cell = page.locator(`[data-row][data-column="${column}"]`).first();
   took['Grader, from a cell'] = await timed(page, () => cell.click(), SHOWS.student);
