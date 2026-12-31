@@ -50,6 +50,8 @@ export function levelText({ style, scale }: Reads, value: number, percent = perc
 export const wordLevel = (value: number): Level => levelRead(value) || 1;
 /** "Proficient", in any class. '' for no level. */
 export const wordOf = (value: number): string => (value > 0 ? nameOf(wordLevel(value)) : '');
+/** "PRF", in any class. IE, Insufficient Evidence, for no level. */
+export const codeRead = (value: number): string => codeOf(value > 0 ? wordLevel(value) : 0);
 /** '' in a Letter class, which doesn't use the words. */
 export const classWord = ({ style }: Reads, value: number): string =>
   style === 'letter' || !(value > 0) ? '' : nameOf(levelRead(value));

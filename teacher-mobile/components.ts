@@ -5,6 +5,8 @@ import { readClassDetails } from '../data-api/classDetails.ts';
 import { readPicker } from '../data-api/classes.ts';
 import { toClassId } from '../data-api/ids.ts';
 import { isDemo } from '../data-api/open.ts';
+import { levelRead } from '../layer/grades/scale.ts';
+import { codeRead } from '../layer/grades/words.ts';
 
 export const MComponents = (function () {
   'use strict';
@@ -409,7 +411,7 @@ export const MComponents = (function () {
 
   /* ── Proficiency color (CSS var resolved) ──────────────────── */
   function profBg(level: number): string {
-    return PROF_COLORS[roundLevel(level) as ProfLevel] || PROF_COLORS[0];
+    return PROF_COLORS[levelRead(level)];
   }
 
   /* ── Offline detection ─────────────────────────────────────── */
@@ -438,7 +440,7 @@ export const MComponents = (function () {
   // html-safe: levels are numbers, words constants, attrs ours
   // "PRF", and "PRF +" on the chosen level: what the grader's track reads.
   function _levelCode(lv: number, mod: number): string {
-    return levelCode(lv) + (mod ? ' ' + scoreModSuffix(mod) : '');
+    return codeRead(lv) + (mod ? ' ' + scoreModSuffix(mod) : '');
   }
 
   function levelButtonsHTML(opts: McLevelOpts): string {

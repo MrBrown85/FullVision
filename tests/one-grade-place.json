@@ -146,7 +146,5 @@
   "shared/quiz-piece.ts": { "calc": ["quizDroppedPoints"] },
   "shared/report-scores.ts": { "calc": ["_scoreSet", "withReturnedOnly"] },
   "shared/seed-data.js": { "calc": ["quizByLevel"] },
-  "teacher-mobile/components.ts": { "calc": ["levelCode", "roundLevel"] },
-  "teacher-mobile/entry.js": { "calc": ["(nothing by name)"] },
-  "teacher-mobile/grade-card-reader.ts": { "calc": ["levelCode"] }
+  "teacher-mobile/entry.js": { "calc": ["(nothing by name)"] }
 }

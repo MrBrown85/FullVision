@@ -18,7 +18,7 @@ import {
   percentOf,
   scaleFrom,
 } from '../layer/grades/scale.ts';
-import { percentText, shareText, tenthsOf, wordOf } from '../layer/grades/words.ts';
+import { codeRead, percentText, shareText, tenthsOf, wordOf } from '../layer/grades/words.ts';
 
 const NAMES = ['', 'Emerging', 'Developing', 'Proficient', 'Extending'];
 /** Every hundredth, each average of four steps, and a hair either side, as a computer's sums come out. */
@@ -37,6 +37,7 @@ it('reads a level as today, at every line between two words', () => {
     const read = calc.roundLevel(level);
     expect([level, levelRead(level), isProficient(level)]).toEqual([level, Math.max(0, Math.min(4, read)), read >= 3]);
     expect([level, wordOf(level)]).toEqual([level, level > 0 ? NAMES[Math.max(1, Math.min(4, read))] : '']);
+    expect([level, codeRead(level)]).toEqual([level, calc.levelCode(level)]);
     expect([level, tenthsOf(level)]).toEqual([level, Math.round(calc.printedLevel(level) * 10)]);
   }
   expect([2.44, 2.45, 3.44, 3.47].map(wordOf)).toEqual(['Developing', 'Proficient', 'Proficient', 'Extending']);
