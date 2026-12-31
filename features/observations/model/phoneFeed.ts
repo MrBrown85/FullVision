@@ -1,5 +1,4 @@
-// The Observe tab's list on the iPhone: the newest first, by day, with every word of a private note, as the teacher holds
-// the phone.
+// The Observe tab's list on the iPhone: the newest first, by day. A private note's words wait for Show.
 import type { ClassObservation } from '../../../data-api/classObservations.ts';
 import { coverOf, readClassObservations, readToday } from '../../../data-api/classObservations.ts';
 import { readTerms } from '../../../data-api/classes.ts';
@@ -17,12 +16,14 @@ interface PhoneFeedAsked {
   readonly type: ObservationType | null;
   /** Each word is looked for on its own, in any order. */
   readonly search: string;
+  /** The private notes showing, by key. */
+  readonly uncovered: readonly string[];
   readonly limit: number;
 }
 
 interface PhoneFeedNote {
   readonly card: NoteCard;
-  /** What can be changed of it. */
+  /** What can be changed of it, its words with it. While `card.isCovered` no screen says them. */
   readonly words: NewStarter;
   readonly isFromReflection: boolean;
   /** "Quoted in Report 1. Changes here show in that report." '' for none. */
@@ -50,8 +51,10 @@ export function readPhoneFeed(classId: ClassId, asked: PhoneFeedAsked): PhoneFee
   const [students, today] = [readStudents(classId, 'lastName'), readToday(classId)];
   const inClass = new Set(students.map(({ id }) => id));
   const all = readClassObservations(classId).filter(({ studentId }) => inClass.has(studentId));
-  const toCard = cardMaker(
-    { notes: all, students, terms: readTerms(classId), map: readMap(classId), today },
+  const about = { notes: all, students, terms: readTerms(classId), map: readMap(classId), today };
+  const toCard = cardMaker(about, asked.uncovered);
+  const inFull = cardMaker(
+    about,
     all.map(note => coverOf(note, new Set()).key),
   );
   const sought = plain(asked.search).split(/\s+/).filter(Boolean);
@@ -59,7 +62,8 @@ export function readPhoneFeed(classId: ClassId, asked: PhoneFeedAsked): PhoneFee
     (!asked.studentId || note.studentId === asked.studentId) && (!asked.type || note.type === asked.type);
   const isFound = (note: ClassObservation): boolean => {
     if (!sought.length) return true;
-    const said = saidOn(toCard(note));
+    // A search may find hidden words. They stay hidden.
+    const said = saidOn(inFull(note));
     return sought.every(word => said.includes(word));
   };
   const found = all.filter(note => isAsked(note) && isFound(note));

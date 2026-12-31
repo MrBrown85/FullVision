@@ -273,6 +273,12 @@ function seen(at) {
   return { ...rest, scores: Object.fromEntries(shown), ticks: Object.fromEntries(ticks) };
 }
 
+/** Return, and Yes where it asks: these grade one criterion of a rubric that has more. */
+function giveBack(rules, place) {
+  const { question, ...done } = rules.returnChose(place, 'return');
+  return question ? rules.returnAgreed(place, 'return') : done;
+}
+
 describe('Undo and Redo', () => {
   it(
     'take back each of these saves whole, a group’s for every member, and do each again',
@@ -1203,9 +1209,9 @@ describe('Return and Take Back', () => {
   it('ends an Undo of what was just returned, and leaves another student’s (Q13, Q7)', async () => {
     const { cid, door, rules, row, place, foot, level } = await openLab();
     const change = door.lastChange(cid); // on st2
-    rules.returnChose(place('st1'), 'return');
+    giveBack(rules, place('st1'));
     expect(door.canUndo(change)).toBe(true);
-    rules.returnChose(place('st2'), 'return');
+    giveBack(rules, place('st2'));
     expect(door.canUndo(change)).toBe(false);
     expect([door.undoLast(cid), door.undoLast(cid)]).toEqual([null, null]);
     expect([level('st1'), level('st2')]).toEqual([3, 3]);
@@ -1224,7 +1230,7 @@ describe('Return and Take Back', () => {
     const change = door.lastChange(cid);
     ctx.Grader.setStatus(cid, partner.studentId, 'r-team', 'EXC');
     expect(door.canUndo(change)).toBe(true); // the partner's status alone doesn't stop it
-    rules.returnChose(mine, 'return');
+    giveBack(rules, mine);
     expect(door.canUndo(change)).toBe(false);
     expect([door.undoChange(change), score()]).toEqual([null, 3]);
   });
@@ -1257,7 +1263,7 @@ describe('Return and Take Back', () => {
 
   it('keeps an Undo made after a Return, once the server’s own row for the Return is in (Q13)', async () => {
     const { ctx, cid, door, rules, row, place, level } = await openLab();
-    rules.returnChose(place('st1'), 'return');
+    giveBack(rules, place('st1'));
     rules.levelPicked(place('st1'), row, 2);
     const rows = plain(ctx.getGradeReturns(cid));
     rows['r-lab'].st1.returned_at = '2027-01-01T00:00:00.000Z';
@@ -1269,7 +1275,7 @@ describe('Return and Take Back', () => {
 
   it('keeps an Undo over a grade taken back since (Q13)', async () => {
     const { cid, door, rules, row, place } = await openLab();
-    rules.returnChose(place('st1'), 'return');
+    giveBack(rules, place('st1'));
     rules.levelPicked(place('st1'), row, 2);
     door.takeBackGrades(cid, 'r-lab', ['st1']);
     expect(door.canUndo(door.lastChange(cid))).toBe(true);
@@ -1286,9 +1292,9 @@ describe('Return and Take Back', () => {
 
   it('does nothing for Return where no draft waits: one on its way back stays on its way (Q1, Q22)', async () => {
     const { door, rules, place, foot } = await openLab();
-    rules.returnChose(place('st1'), 'return');
+    giveBack(rules, place('st1'));
     const { change } = rules.returnChose(place('st1'), 'takeBack').told;
-    rules.returnChose(place('st1'), 'return');
+    giveBack(rules, place('st1'));
     expect(door.canUndo(change)).toBe(true);
     door.undoChange(change);
     expect(foot('st1').words).toMatch(/^Returned [A-Z]/);
@@ -1296,7 +1302,7 @@ describe('Return and Take Back', () => {
 
   it('takes the grade back when the tab closes inside the six seconds (Q22)', async () => {
     const { ctx, cid, rules, place } = await openLab();
-    rules.returnChose(place('st1'), 'return');
+    giveBack(rules, place('st1'));
     rules.returnChose(place('st1'), 'takeBack');
     const taken = () => Boolean(ctx.getGradeReturn(cid, 'st1', 'r-lab').taken_back_at);
     expect(taken()).toBe(false);
@@ -1319,7 +1325,7 @@ describe('Return and Take Back', () => {
       door.undoLast(cid);
       expect(comment()).toBe('');
       says('Add dates.');
-      rules.returnChose(place('st1'), 'return');
+      giveBack(rules, place('st1'));
       says('Add dates. And names.');
       door.undoLast(cid);
       expect(comment()).toBe('Add dates.');
@@ -1340,7 +1346,7 @@ describe('Return and Take Back', () => {
     rules.levelPicked(place('st2', 'r-team'), row, 1); // their own, a Draft
     const drafts = () => ctx.GradeState.draftsIn(cid, 'r-team', PAIR);
     expect(drafts()).toEqual(['st1', 'st2']);
-    rules.returnChose(page, 'return');
+    giveBack(rules, page);
     expect(drafts()).toEqual(['st2']);
     expect(rules.readGrader(page)).toMatchObject({ cell: { studentId: 'st1' }, returning: { mark: '' } });
     rules.returnChose(page, 'takeBack');
@@ -1348,7 +1354,7 @@ describe('Return and Take Back', () => {
     expect(drafts()).toEqual(['st1', 'st2']);
     change({ groups: [] });
     expect(rules.readGrader(page)).toBe(null);
-    rules.returnChose(page, 'return'); // the page is closing: nobody's
+    giveBack(rules, page); // the page is closing: nobody's
     expect(drafts()).toEqual(['st1', 'st2']);
   });
 
@@ -1356,7 +1362,7 @@ describe('Return and Take Back', () => {
     const { cid, door, rules, place, foot } = await openLab();
     const given = () => door.readReturned(cid, 'r-lab', ['st1']).students.length;
     const taken = () => foot('st1').mark === 'Draft';
-    rules.returnChose(place('st1'), 'return');
+    giveBack(rules, place('st1'));
     const { told } = rules.returnChose(place('st1'), 'takeBack');
     const offers = foot('st1').menu.some(({ action }) => action === 'takeBack');
     expect([taken(), offers, door.canUndo(told.change)]).toEqual([false, false, true]);
@@ -1368,10 +1374,10 @@ describe('Return and Take Back', () => {
     expect([taken(), given()]).toEqual([false, 1]);
 
     const again = rules.returnChose(place('st1'), 'takeBack').told.change;
-    rules.returnChose(place('st2'), 'return'); // goes now
+    giveBack(rules, place('st2')); // goes now
     expect([taken(), door.canUndo(again)]).toEqual([true, false]);
     expect(door.lastChange(cid)).not.toBe(again); // ⌘Z goes to the change before it
-    rules.returnChose(place('st1'), 'return');
+    giveBack(rules, place('st1'));
     expect(taken()).toBe(false);
   });
 

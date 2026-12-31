@@ -379,6 +379,7 @@ describe('teacher-only: no report, Comment Bank, export or student page reader s
       'shared/offline-queue.ts', // a follow-up queues behind its observation; a change to a deleted one is done
       'shared/seed-data.js',
       'shared/student-records-sync.ts', // a class made offline sends them to the teacher's own account
+      'teacher-mobile/concerns-sheet.ts', // the phone profile's open concerns (teacher-only)
       'teacher-mobile/observe-follow-ups.ts', // the phone's own strip and sheet (teacher-only)
       'teacher-mobile/shell.ts', // the delete question
       'teacher-mobile/student-detail.ts', // the phone profile's Open Concerns chip and its follow-ups (teacher-only)

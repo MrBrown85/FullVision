@@ -7,12 +7,13 @@ import { rubricOf } from './grade.ts';
 
 type Reply = Readonly<Record<string, Json>>;
 
-/** A course's competencies as the page has them: each a section holding itself. */
+/** A course's competencies as the page has them: each a section holding itself. Null: those in none, or in one since deleted. */
 function sectionsIn({ parts, classId }: PageOf, course: CourseId | null): readonly Json[] {
+  const courses = new Set(parts.things.list(classId, 'course').map(({ id }) => id));
   const folders = parts.things.list(classId, 'folder').map(({ id }) => id);
   return parts.things
     .list(classId, 'competency')
-    .filter(each => each.course === course)
+    .filter(each => (each.course && courses.has(each.course) ? each.course : null) === course)
     .map(({ id, heading, name, position, folder, code, words, iCan, bankId }) => ({
       id,
       name: heading ?? name,
@@ -86,7 +87,9 @@ export function learningOf(page: PageOf): Reply {
         display_order: place,
         sections: sectionsIn(page, id),
       })),
-      ...(loose.length ? [{ id: classId, name: course.name, display_order: 999, sections: loose }] : []),
+      ...(loose.length
+        ? [{ id: classId, name: course.name, display_order: 999, no_course: true, sections: loose }]
+        : []),
     ],
   };
 }

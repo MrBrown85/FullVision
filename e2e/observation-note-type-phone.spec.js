@@ -60,9 +60,11 @@ for (const scheme of ['light', 'dark']) {
       await expect(blocks.first()).toHaveText('Note');
       expect(new Set(await blocks.allTextContents())).toEqual(new Set(['Note']));
       await expectSolidNote(blocks.first(), scheme);
-      await expect(
-        page.locator('#m-obs-cards .m-obs-card', { hasText: 'Forgot the permission form again' }),
-      ).toBeVisible();
+      const { id } = (await storedObs(page, sid)).find(o => o.text === 'Forgot the permission form again');
+      const card = page.locator(`#m-obs-cards .m-obs-card[data-obid="${id}"]`);
+      await expect(card).toContainText('Hidden on screen.');
+      await card.getByRole('button', { name: /^Show Note About/ }).click();
+      await expect(card).toContainText('Forgot the permission form again');
       await shot(page, `phone-feed-${scheme}`);
     });
 

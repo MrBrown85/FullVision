@@ -32,6 +32,8 @@ struct ObserveView: View {
   @State private var type: Door.ObservationType?
   @State private var shown = page
   @State private var looked = ""
+  /// The private notes showing, by key: all hidden again when the tab is left.
+  @State private var uncovered: Set<String> = []
   @State private var isLooking = false
   @State private var sheet: Sheet?
   @State private var undo = ObservationUndo()
@@ -68,7 +70,11 @@ struct ObserveView: View {
     .onChange(of: student) { shown = Self.page }
     .onChange(of: type) { shown = Self.page }
     .onChange(of: looked) { shown = Self.page }
-    .onChange(of: teacher.classID) { show() }
+    .onChange(of: teacher.classID) {
+      show()
+      uncovered = []
+    }
+    .onDisappear { uncovered = [] }
     .onChange(of: observeFor, initial: true) {
       guard !observeFor.isEmpty else { return }
       composing.write(for: Door.StudentId(rawValue: observeFor))
@@ -105,7 +111,8 @@ struct ObserveView: View {
   }
 
   private var asked: Rules.PhoneFeedAsked {
-    Rules.PhoneFeedAsked(studentId: student, type: type, search: looked, limit: Double(shown))
+    Rules.PhoneFeedAsked(
+      studentId: student, type: type, search: looked, uncovered: uncovered.sorted(), limit: Double(shown))
   }
 
   /// One student's alone, or one type's, or with neither everyone's.
@@ -173,12 +180,15 @@ struct ObserveView: View {
     ForEach(days, id: \.day) { day in
       Section {
         ForEach(day.notes, id: \.card.key) { note in
-          Button {
-            if composing.writing { composing.writing = false } else { composing.edit(note) }
-          } label: {
-            ObservationRow(note: note)
+          VStack(alignment: .leading, spacing: 0) {
+            Button {
+              if composing.writing { composing.writing = false } else { composing.edit(note) }
+            } label: {
+              ObservationRow(note: note)
+            }
+            .buttonStyle(.plain)
+            ShowWords(card: note.card) { uncovered.formSymmetricDifference([$0]) }
           }
-          .buttonStyle(.plain)
           // Red, as Mail's is: the app's blue tint would otherwise colour it.
           .swipeActions {
             Button("Delete", systemImage: "trash.fill", role: .destructive) { asking = note.card }.tint(.red)

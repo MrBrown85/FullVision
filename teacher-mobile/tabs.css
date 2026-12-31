@@ -361,6 +361,23 @@ button.m-tabbar-class {
   white-space: pre-wrap;
   word-wrap: break-word;
 }
+/* A private note's words wait for Show (private-words.ts). */
+.m-pw-hidden {
+  color: var(--text-3);
+}
+.m-pw-toggle {
+  min-height: 44px;
+  margin: -12px 0;
+  padding: 0 8px;
+  border: none;
+  background: none;
+  color: var(--link);
+  font: inherit;
+  font-weight: 600;
+}
+.m-obs-edit .m-edit-text[hidden] {
+  display: none;
+}
 .m-obs-meta {
   display: flex;
   flex-wrap: wrap;

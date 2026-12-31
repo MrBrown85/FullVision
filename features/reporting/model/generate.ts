@@ -2,6 +2,7 @@
 import type { Draft, Facts, Spoken } from '../../../data-api/commentEngine.ts';
 import { commentBank } from '../../../data-api/commentEngine.ts';
 import { asOfReport } from '../../../data-api/commentFacts.ts';
+import { isBestSaid } from './bestSaid.ts';
 import type { Desk } from './desk.ts';
 import { classmatesOf, lastSentences, usesOf } from './desk.ts';
 import { keepingChoice, mayRedraw } from './habits.ts';
@@ -106,9 +107,11 @@ function drafted(desk: Desk, asks: CbOpts & { readonly context: Desk['context'] 
   );
   if (!draft.text) return null;
   const uses = usesOf(desk);
-  const fresh = { ...desk, rows: keepingTheirs(rows, rowsOf(draft, desk)) };
+  const isSaid = isBestSaid(desk);
+  const written = rowsOf(draft, desk).filter(row => !isSaid || isTheirs(row) || !isBestPiece(row));
+  const fresh = { ...desk, rows: keepingTheirs(rows, written) };
   const chosen = { ...fresh, rows: keepingChoice(fresh, uses) };
-  return { rows: withNamedPiece(chosen, uses), seed: draft.seed ?? asks.seed ?? 1 };
+  return { rows: isSaid ? chosen.rows : withNamedPiece(chosen, uses), seed: draft.seed ?? asks.seed ?? 1 };
 }
 
 /** The piece the teacher named stays named, though the engine takes only a top mark. */

@@ -1,15 +1,18 @@
 import { useEffect, useEffectEvent, useMemo, useState } from 'react';
 import type { ClassId, StudentId } from '../data-api/ids.ts';
+import { useDoor } from '../data-api/useDoor.ts';
 import { badgeOf } from '../features/print-reports/model/fit.ts';
 import type { Picks } from '../features/print-reports/model/picking.ts';
 import { PrintBar } from '../features/print-reports/web/PrintBar.tsx';
 import { PrintReports } from '../features/print-reports/web/PrintReports.tsx';
+import type { Comments } from '../features/print-reports/web/useComments.ts';
 import { useComments } from '../features/print-reports/web/useComments.ts';
 import { usePrint } from '../features/print-reports/web/usePrint.tsx';
 import type { PrintReportsPage } from '../features/print-reports/web/usePrintReports.ts';
 import { usePrintReports } from '../features/print-reports/web/usePrintReports.ts';
 import type { ReportingTab } from '../features/reporting/web/Reporting.tsx';
 import { Reporting } from '../features/reporting/web/Reporting.tsx';
+import { readGradebookIe } from './gradebookIe.ts';
 import { useFound, useTellList } from './printList.ts';
 import { usePicking } from './usePicked.tsx';
 
@@ -21,16 +24,14 @@ export function PrintTab(props: {
   readonly onWrite: (id: StudentId) => void;
 }) {
   const { classId, onTab, onWrite } = props;
-  const now = usePrintReports(classId, { ...usePicks(classId), found: useFound() });
+  const gradebookIe = useDoor(() => readGradebookIe(classId));
+  const now = usePrintReports(classId, { ...usePicks(classId), found: useFound(), gradebookIe });
   const comments = useComments(now);
   const printing = usePrint(now, comments, onWrite);
   const { page } = printing;
   const [isPanelOpen, setIsPanelOpen] = useState(false);
   const { isHidden, setIsHidden } = useHidden(page);
-  const step = (by: 1 | -1) => {
-    const to = by > 0 ? page.next : page.previous;
-    if (to) comments.before(() => page.show(to));
-  };
+  const step = (by: 1 | -1) => goTo(by > 0 ? page.next : page.previous, page, comments);
   useClosing(isPanelOpen, () => setIsPanelOpen(false));
   const bar = (
     <PrintBar
@@ -59,10 +60,15 @@ export function PrintTab(props: {
         onHide={() => setIsHidden(!isHidden)}
         onStep={step}
         onView={page.setView}
+        onWrite={onWrite}
       />
       {printing.boxes}
     </Reporting>
   );
+}
+
+function goTo(id: StudentId | null, page: PrintReportsPage, comments: Comments): void {
+  if (id) comments.before(() => page.show(id));
 }
 
 function usePicks(classId: ClassId): { readonly picks: Picks; readonly pick: (picks: Picks) => void } {

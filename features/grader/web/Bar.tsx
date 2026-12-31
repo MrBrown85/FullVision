@@ -9,6 +9,8 @@ import { LABELS } from '../model/labels.ts';
 import type { GraderStep } from '../model/queue.ts';
 import css from './Bar.module.css';
 import { Drawn } from './Drawn.tsx';
+import { GoesTo } from './GoesTo.tsx';
+import { showGroup } from './GroupMembers.tsx';
 import type { Grading } from './useGrader.ts';
 import { WorkChips } from './WorkChips.tsx';
 
@@ -55,9 +57,10 @@ export function Bar(props: BarProps) {
     <header className={css['bar']}>
       <div className={css['who']}>
         <Step way="back" step={bar.previous} goStep={goStep} />
-        <div className={css['whose']} aria-live="polite" aria-atomic>
+        <div className={css['whose']} data-group={bar.goesTo.length > 0 || undefined} aria-live="polite" aria-atomic>
           <p className={css['name']}>{bar.name}</p>
           {bar.count && <span className={css['count']}>{bar.count}</span>}
+          {bar.goesTo.length > 0 && <GoesTo names={bar.goesTo} onMore={showGroup} />}
         </div>
         <Step way="on" step={bar.next} goStep={goStep} />
         {bar.printed && (

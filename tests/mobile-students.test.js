@@ -495,7 +495,7 @@ describe('Student detail recent assessments', () => {
     mockDataLayer({
       getStudentQuickObs: () => [
         { id: 'o5', text: 'Fifth note', created: '2026-10-15T10:00:00Z', sentiment: 'strength', context: 'discussion' },
-        { id: 'o4', text: 'Fourth note', created: '2026-10-12T10:00:00Z', sentiment: 'concern' },
+        { id: 'o4', text: 'Fourth note', created: '2026-10-12T10:00:00Z', sentiment: 'growth' },
         { id: 'o3', text: 'Third note', created: '2026-10-09T10:00:00Z' },
         { id: 'o2', text: 'Second note', created: '2026-10-05T10:00:00Z' },
         { id: 'o1', text: 'First note', created: '2026-10-01T10:00:00Z' },

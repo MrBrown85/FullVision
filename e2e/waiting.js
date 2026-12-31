@@ -270,7 +270,6 @@ export const WAITING = {
   },
   'new-dashboard-many-quizzes.spec.js': {
     'it asks about 20 pieces in the first minute, whatever happens': ['fake'],
-    'left alone it asks about the next 20 each minute, and stops when none are left': ['fake'],
     'once the page is left it asks about no more': ['fake'],
     'with pieces left to ask about it never says All Caught Up, Send Work off': ['fake'],
     'with pieces left to ask about it never says All Caught Up, Send Work on': ['fake'],

@@ -1,12 +1,12 @@
 # The Student Page, Everything It Does
 
-The list the rebuilt Student page is held to (`docs/decisions/2026-12-21-rebuild-in-react-and-swift.md`, point 9). This is the teacher's page about one student. The page is done when every line is ticked on the web and the Mac, each with its own test. Read from the code and tests on 2026-12-23.
+The list the rebuilt Student page is held to (`docs/decisions/topics/how-we-build.md`, "Moving and Removing Old Code"). This is the teacher's page about one student. The page is done when every line is ticked on the web and the Mac, each with its own test. Read from the code and tests on 2026-12-23.
 
 **A change to today's Student page adds or edits its line here in the same pull request.**
 
 **Web** and **Mac** take a ✓ when the line works there and a test proves it. **Today's proof** is the test that holds the line now: `e/` is `e2e/` and `u/` is `tests/`. "None found" means a search found no test that holds it, so the new one is likely the first. The proofs were read, not run. A line ending in **(review)** decides a grade, decides what a student sees, or deletes something.
 
-The page students open themselves, the grader, the Work Wall, the Observations page and Class Settings get lists of their own; the Student Page tab and its list of students are Class Settings'. The card on a name in the Gradebook is in `gradebook-parity.md`. Colin's calls about this page are in `docs/DECISIONS.md`: "The teacher's student page tabs", "The student Overview pictures the grade", "Your Competencies at a glance", "Observations" and "Observation follow-ups"; and in `docs/decisions/2026-12-06-no-level-on-observations.md`.
+The page students open themselves, the grader, the Work Wall, the Observations page and Class Settings get lists of their own; the Student Page tab and its list of students are Class Settings'. The card on a name in the Gradebook is in `gradebook-parity.md`. Colin's calls about this page are in `docs/DECISIONS.md`: "The teacher's student page tabs", "The student Overview pictures the grade", "Your Competencies at a glance", "Observations" and "Observation follow-ups"; and in `docs/decisions/topics/observations-and-bulletins.md`.
 
 ## Opening the Page
 
@@ -580,4 +580,4 @@ The frame comes first because the rest sits in it. After that, what a teacher as
 
 ## Questions for Colin
 
-Answered on 2026-12-23, with the same numbers: `docs/decisions/2026-12-23-how-the-other-pages-work.md`, "The Student's Page".
+Answered on 2026-12-23: `docs/decisions/topics/student-page.md`. The numbers are those of `2026-12-23-how-the-other-pages-work.md`, "The Student's Page" (removed; in git history).

@@ -17,6 +17,9 @@ const CROSSED = {
   'teacher-mobile/shell.ts': ['leaveDemoMode', 'leaveDemoUnsentText'], // tests/demo-mode-pill.test.js holds the shell to these names
   'teacher-mobile/observe-notes.ts': [],
   'teacher-mobile/observe-follow-ups.ts': [],
+  'teacher-mobile/observe-pills.ts': [],
+  'teacher-mobile/private-words.ts': [],
+  'teacher-mobile/concerns-sheet.ts': [],
   'teacher-mobile/tab-observe.ts': [],
   'teacher-mobile/sweep.ts': [],
   'teacher-mobile/tab-bulletins.ts': [],

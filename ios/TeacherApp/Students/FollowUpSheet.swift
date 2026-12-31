@@ -29,7 +29,8 @@ struct FollowUpSheet: View {
         Section {
           Text([edit.who, edit.note.card.typeName, edit.note.when].filter { !$0.isEmpty }.joined(separator: " · "))
             .font(.subheadline.bold())
-          Text(String(edit.note.card.text.prefix(140))).foregroundStyle(Color.ink2)
+          Text(edit.note.card.isCovered ? "Hidden on screen." : String(edit.note.card.text.prefix(140)))
+            .foregroundStyle(Color.ink2)
         }
         Section("What Happened") {
           Flow(spacing: 8) {
@@ -97,7 +98,8 @@ struct ConcernsSheet: View {
             Spacer()
             Chip(text: "Open", alert: true)
           }
-          Text(concern.card.text)
+          NoteWords(card: concern.card)
+          ShowWords(card: concern.card, toggle: model.toggleWords)
           Flow(spacing: 8) {
             ForEach(seen.kinds) { choice in
               Button(choice.name) {

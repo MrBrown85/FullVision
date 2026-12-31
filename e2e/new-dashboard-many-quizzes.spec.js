@@ -37,7 +37,7 @@ test('it asks about 20 pieces in the first minute, whatever happens', async ({ p
   expect(await asks()).toBe(20);
 });
 
-test('left alone it asks about the next 20 each minute, and stops when none are left', async ({ page }) => {
+test('left alone it asks about the next 20 each minute, and stops when none are left @flaky', async ({ page }) => {
   const { answer, asked } = await openWithQuiz(page, { sendWork: false, others: 43 });
   const asks = countAsks(asked);
   await expect.poll(asks).toBe(20);

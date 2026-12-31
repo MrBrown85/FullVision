@@ -1,6 +1,6 @@
 # How a Phone or Student Screen Is Built
 
-The house way to write the code behind a screen of the phone page (`teacher-mobile/`) and the student page (`s/`): pieces that only draw, one place for clicks, text that can never turn into markup. Decided in `docs/decisions/2026-12-10-house-template-for-screens.md`. How a screen looks is `docs/design.md`.
+The house way to write the code behind a screen of the phone page (`teacher-mobile/`) and the student page (`s/`): pieces that only draw, one place for clicks, text that can never turn into markup. Decided in `docs/decisions/topics/how-we-build.md`. How a screen looks is `docs/design.md`.
 
 **The computer app is React and does not use this.** Its rules are in `docs/new-code.md`.
 

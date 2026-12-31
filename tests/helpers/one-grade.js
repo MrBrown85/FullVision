@@ -15,16 +15,11 @@ import { heldOf, openClass } from './student-beside-teacher.js';
 
 const PAST = ['2026-10-01', '2026-10-15', '2026-11-27', '2026-11-28', '2026-11-30', '2026-12-10', '2026-12-15'];
 
-/** The class as odd-graded-class.js makes it, all of it returned, less the two things the two sides are known to read apart. */
+/** The class as odd-graded-class.js makes it, all of it returned. */
 export function plain(d) {
   const odd = oddClass(d, 5);
   for (const piece of odd.pieces) if (piece.date > TODAY) piece.date = d.of(PAST);
-  for (const mark of Object.values(odd.marks)) {
-    delete mark.firstDay;
-    if (mark.parts['status/']?.put === 'missing')
-      for (const { part, put } of Object.values(mark.parts)) if (part === 'score') put.outOf = null;
-    giveBack(mark);
-  }
+  for (const mark of Object.values(odd.marks)) giveBack(mark);
   return odd;
 }
 const giveBack = mark => {
@@ -288,6 +283,24 @@ export const ODD = {
         mark.parts = {
           'level/': { part: 'level', put: { level: 1 + d.below(4), sign: 0 } },
           'line/t0': { part: 'line', competency: 't0', put: 'Good start.' },
+        };
+        giveBack(mark);
+      }
+    },
+  },
+  // The same, and the work made about another competency since. A level for the whole of it counts for nothing then.
+  aboutAnother: {
+    odd(d, odd) {
+      odd.settings.competencies.push({ id: 't8', folder: null, course: 'c1' });
+      for (const [key, mark] of Object.entries(odd.marks)) {
+        const piece = odd.pieces.find(({ id }) => id === key.split('/')[1]);
+        if (piece.scoring !== 'levels' || piece.rubric || !d.chance(60)) continue;
+        piece.competencies = ['t8'];
+        const line = { part: 'line', competency: 't0', put: 'Good start.' };
+        mark.parts = {
+          'level/': { part: 'level', put: { level: 1 + d.below(4), sign: 0 } },
+          'comment/': { part: 'comment', put: 'Well done.' },
+          ...(d.chance(60) && { 'line/t0': line }),
         };
         giveBack(mark);
       }

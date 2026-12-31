@@ -41,7 +41,7 @@ FullVision wins by writing BC reports better than anything else, with the studen
 12. **The App Icon Count.** Check on a real iPhone that a rise in To Grade reaches the icon with the app closed.
 13. **Comment bank wording.** The "challenge" wording on a Developing competency, left until real drafts are read in class.
 14. **The student's voice.** Missing-work reminders and the course question bank. Plan: `status/student-page.md`.
-15. **A mark's history on screen.** The database keeps the history of rubric levels, competency levels and checklist ticks for 2 years (`decisions/2026-12-10-mark-audit.md`); nothing shows it.
+15. **A mark's history on screen.** The database keeps the history of rubric levels, competency levels and checklist ticks for 2 years (`decisions/topics/data-and-saving.md`); nothing shows it.
 16. **Observations, for Colin:** whether one capture for several students becomes one server row (one row per student today), and whether "Quoted in Report N" also blocks picking that observation again.
 17. **Ideas from the November teacher audit, for Colin:** a retest that replaces a score (grade math), exponents and fractions in quizzes, a sign-off checklist outside the grade, and level buttons on every row of a phone class list.
 
@@ -74,7 +74,7 @@ Six calculation methods, the per-assessment weight, the decay slider, and settin
 
 ## 6. Under the hood
 
-The order is in `docs/decisions/2026-12-11-stack-for-one-owner-and-agents.md` and `docs/decisions/2026-12-17-five-structure-changes.md`, as changed by `docs/decisions/2026-12-21-old-code-guards-and-later-changes.md`. Taking out the old data layer, the shared names and the big files: `status/removing-old-code.md`.
+The order is in `docs/decisions/topics/how-we-build.md`, "Moving and Removing Old Code". Taking out the old data layer, the shared names and the big files: `status/removing-old-code.md`.
 
 - **Grade math (Colin's review):** golden tests of the two worked examples. Schoology: 12/13 + 11/13 and 15/17 at 50/50 → 88.35%. Teams: 10 + 40 points in a 50% category contribute 5% and 20%.
 - **Mutation testing:** the first full run passed on GitHub (Dec 15); its survivors go to Colin as a list. The weekly run of Dec 21 failed. `shared/grade-state.ts` is not mutated yet.
@@ -85,7 +85,7 @@ The order is in `docs/decisions/2026-12-11-stack-for-one-owner-and-agents.md` an
 - **Unsure, each may be fixed:** Class Results never lists a same-date piece made earlier as "before"; a Best or Lowest report line can name a different piece than the comment bank when three or more tie.
 - **Parked:** coverage of `shared/calc.ts` (one hour's try); one start-up call for `bootstrap_teacher` and `list_teacher_courses` (measure first); moving the curriculum files (only with a change that already touches them).
 - **Lighter migrations** (Colin asked December 1; not built). A new migration says its tier. **Additive** only adds, changes at most 100 existing rows and refuses nothing the app sends: it needs a guard, a rehearsal passing in CI, an undo, a check afterwards and Colin's yes. **Full** is everything else, as `migrations.md` says today, plus the rehearsal in CI. The parts: the tiers in `migrations.md`; the rehearsal run in CI by the `db-rules` job, with Supabase's default privileges in its roles, so a function that forgets `service_role` fails there; a test that reads each file's tier, rehearsal and undo lines; one command that writes the after-state. For Colin: point-in-time recovery, a paid Supabase add-on, could make undo files optional for the additive tier. Supabase Branching was looked at and not recommended. The full design is in git history (`plans/migration-pipeline-plan.md`). It was drawn for the old tables, so fit it to `database/` first.
-- **Server error reports wait on Colin.** `student-submit` and `teacher-cards` can send their own faults to Sentry (`decisions/2026-12-10-edge-errors-to-sentry.md`). It needs the secret `SENTRY_DSN_EDGE`, both functions deployed since, and an alert rule. Unsure whether any of that is done. Not covered: `badge-push`, and a failed file removal after an answer is sent.
+- **Server error reports wait on Colin.** `student-submit` and `teacher-cards` can send their own faults to Sentry (`decisions/topics/data-and-saving.md`). It needs the secret `SENTRY_DSN_EDGE`, both functions deployed since, and an alert rule. Unsure whether any of that is done. Not covered: `badge-push`, and a failed file removal after an answer is sent.
 - **Speed.** The bar is 0.1 s for a click and 1 s for a page, on a slowed machine with a full class. `e2e-perf/new-app.spec.js` times the Gradebook, the Grader and Assignments after each merge, and is red over limits looser than the bar. On December 30 the Gradebook opened in 1.7 s and a level in the Grader took 0.7 s, so the bar is not met. Not checked since November: the blur over the phone's pages, Generate rescanning the comment bank, and whether Netlify sends a script uncompressed when its edge re-checks a file. Speed is never bought by keeping more student data on a device or showing a grade from a stale copy.
 - **The trial switch:** take out `FV_TRIAL` and `data-api/trial.ts`. app.fullvision.ca only sends people to fullvision.ca now.
 - **After a release:** if Sentry shows failed imports, keep the previous release's `bundle/` files in each deploy.

@@ -41,10 +41,13 @@ export interface OnMacProps {
   readonly onCopies: (show: (copy: Copy | null) => void) => void;
 }
 
+/** The Mac app doesn't tell whom its Gradebook shows as IE, so nothing is said of F there. */
+const NOBODY: ReadonlySet<StudentId> = new Set();
+
 /** The page, with the printed copy that is open on it. */
 function useMacPage(classId: ClassId, asked: ReportsAsked, onCopies: OnMacProps['onCopies']) {
   const [picks, pick] = useState<Picks>(asked.picks);
-  const now = usePrintReports(classId, { picks, pick, found: asked.found });
+  const now = usePrintReports(classId, { picks, pick, found: asked.found, gradebookIe: NOBODY });
   const comments = useComments(now);
   const { copy, put, close } = useOpened(now, opened => showIn(now, opened));
   onCopies(opened => (opened ? put(opened) : close()));

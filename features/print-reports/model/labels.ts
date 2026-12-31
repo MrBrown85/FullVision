@@ -103,6 +103,9 @@ export const LABELS = {
   previousPage: 'Previous Page',
   nextPage: 'Next Page',
   beforeYouPrint: 'Before You Print',
+  toWriteComments: 'Go to Write Comments',
+  /** On a part that prints IE, on the screen only. */
+  ieInFull: 'IE: Insufficient Evidence',
   drafts: 'Drafts',
   printWithoutThem: 'Print Without Them',
   savedAsPrinted: 'Saved as Printed',

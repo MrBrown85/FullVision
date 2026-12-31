@@ -1,6 +1,6 @@
 # The New Data Layer
 
-What the screens read and save through, on the new database (`database/`), live since December 29 2026. They reach it only through `door/` (`docs/data-api.md`). The design's decision is `docs/decisions/2026-12-26-a-new-data-layer-and-database.md`.
+What the screens read and save through, on the new database (`database/`), live since December 29 2026. They reach it only through `door/` (`docs/data-api.md`). The design's decision is `docs/decisions/topics/data-and-saving.md`.
 
 - `change.ts`: what a change is, and what the server is sent and answers.
 - `view.ts`: the server's copy with the waiting changes laid over it.
@@ -32,7 +32,7 @@ What the screens read and save through, on the new database (`database/`), live 
 - `app/`: the same files for the iPhone app's pack, which has no browser: the store, Demo Mode's log and a file's hash, over what the app keeps (`app/shelf.ts`; `scripts/new-door.mjs` puts them in place).
 - `demo/`: Demo Mode's server, in the page, by the database's rules. The database's own tests are run on it too (`npm run test:demo-server`), so a rule changed in one and not the other fails.
 - `student-page/`: what a student's page would be sent, for Preview as Student (`page.ts`), and the grades worked out from it, for the page itself, `student-submit` and Preview (`graded.ts`, `student-grades.ts`).
-- `grades/`: the one place that works out a grade (`docs/decisions/2026-12-30-one-place-for-grade-math.md`). Until `shared/calc.ts` goes, a rule changed here is changed there too.
+- `grades/`: the one place that works out a grade (`docs/decisions/topics/grades.md`). Until `shared/calc.ts` goes, a rule changed here is changed there too.
   - `for-class.ts`: where a screen starts. `gradesOf` gives a class's grades as they are now; when anything changes, ask again.
   - `grades.ts`: a student's levels, overall, course % and letter, each worked out once. The same class can be asked as a report has it, as returned, or with a setting tried and not saved.
   - `scale.ts`, `marked.ts`, `piece.ts`, `evidence.ts`: from the scale, to a mark, to one piece, to a competency.

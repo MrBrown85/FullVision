@@ -1,5 +1,6 @@
 // The foot's Return: where the open grade stands with the student, the buttons beside it, and what each does. A press asks
 // first where it should, and says who the page opens next.
+import type { StudentId } from '../../../data-api/ids.ts';
 import type { Cell } from '../../../data-api/marks.ts';
 import type { Revision } from '../../../data-api/revisions.ts';
 import type { ReturnState } from '../../../data-api/returns.ts';
@@ -18,10 +19,10 @@ import {
 import type { GradeUnit } from '../../../data-api/groups.ts';
 import { readGradeUnits } from '../../../data-api/groups.ts';
 import { readAssessment } from '../../../data-api/assessments.ts';
-import { readStudents } from '../../../data-api/students.ts';
 import { lastChange } from '../../../data-api/undo.ts';
 import type { GraderTold } from './act.ts';
 import { calledOf } from './act.ts';
+import { BLANKS_DOOR, blanksSaid, countSaid, withBlanks } from './blanks.ts';
 import { revisingWords } from './revision.ts';
 import { LABELS } from './labels.ts';
 import type { GraderPlace, GraderStep } from './queue.ts';
@@ -29,13 +30,13 @@ import { openUnit, studentsOf } from './queue.ts';
 import { stepsShown } from './show.ts';
 
 const DOOR = {
+  ...BLANKS_DOOR,
   lastChange,
   readAssessment,
   readGradeUnits,
   readReturned,
   readReturnLists,
   readReturnState,
-  readStudents,
   readToReturn,
   returnGrade,
   returnGrades,
@@ -169,12 +170,32 @@ const cellOf = ({ classId, assessmentId }: GraderPlace, { studentId }: GradeUnit
   studentId,
 });
 
+/** Asked before a grade made from some of its criteria goes to these students, those of them whose grade waits. Null where
+    none has a blank. */
+function blanksQuestion(
+  work: GraderPlace | Cell,
+  members: readonly StudentId[],
+  door: ReturnDoor,
+): GraderQuestion | null {
+  const waiting = door.readToReturn(work.classId, work.assessmentId, members)?.students ?? members;
+  const { classId, assessmentId } = work;
+  const message = blanksSaid(
+    { classId, assessmentId },
+    members.filter(id => waiting.includes(id)),
+    door,
+  );
+  return message ? { title: LABELS.returnUnassessed, message, yes: LABELS.returnAnyway, isDanger: false } : null;
+}
+
 /** Return N Graded asks, naming them, unless the only ones are on the page. */
 function returnAllQuestion(place: GraderPlace, { members }: GradeUnit, door: ReturnDoor): GraderQuestion | null {
   const waiting = door.readToReturn(place.classId, place.assessmentId, studentsOf(place, door));
-  if (!waiting || (!waiting.leftOut && waiting.students.every(id => members.includes(id)))) return null;
+  if (!waiting) return null;
+  if (!waiting.leftOut && waiting.students.every(id => members.includes(id)))
+    return blanksQuestion(place, members, door);
   const { label, question } = door.returnWords(waiting.students.length);
-  const message = [waiting.who, waiting.leftOut].filter(Boolean).join(' ');
+  const blanks = countSaid(withBlanks(place, waiting.students, door).length);
+  const message = [waiting.who, waiting.leftOut, blanks].filter(Boolean).join(' ');
   return { title: question, message, yes: label, isDanger: false };
 }
 
@@ -192,9 +213,17 @@ function questionOf(
   }
   const cell = cellOf(place, open);
   const state = door.readReturnState(classId, cell.studentId, assessmentId);
-  if (state?.stands !== 'draft' || !state.isUnassessed) return null;
-  const message = `${calledOf(cell, door)} has an answer still to assess.`;
-  return { title: LABELS.returnUnassessed, message, yes: LABELS.returnOne, isDanger: false };
+  if (state?.stands !== 'draft') return null;
+  const blanks = blanksQuestion(cell, open.members, door);
+  if (!state.isUnassessed) return blanks;
+  const message = [`${calledOf(cell, door)} has an answer still to assess.`, blanks?.message].filter(Boolean).join(' ');
+  return { title: LABELS.returnUnassessed, message, yes: blanks?.yes ?? LABELS.returnOne, isDanger: false };
+}
+
+/** Return for Revision asks too as its box is answered, where it gives the student a grade they don't have. */
+export function revisionQuestion(cell: Cell, door: ReturnDoor = DOOR): GraderQuestion | null {
+  const isDraft = door.readReturnState(cell.classId, cell.studentId, cell.assessmentId)?.stands === 'draft';
+  return isDraft ? blanksQuestion(cell, [cell.studentId], door) : null;
 }
 
 /** One of the foot's buttons or its ▾, Return N Graded in Show, or ⌘Return. What is being typed is saved first. */

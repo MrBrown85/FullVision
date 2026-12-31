@@ -1,6 +1,6 @@
 # The Rebuild's Code Rules
 
-The rules for the computer app and what it stands on (`docs/decisions/2026-12-21-rebuild-in-react-and-swift.md`): everything in `app/`, `data-api/`, `door/`, `features/`, `layer/` and `ui/`. Each is an error, with no exceptions list. The phone page, the student page and `shared/` keep their own checks (`docs/testing.md`).
+The rules for the computer app and what it stands on (`docs/decisions/topics/how-we-build.md`): everything in `app/`, `data-api/`, `door/`, `features/`, `layer/` and `ui/`. Each is an error, with no exceptions list. The phone page, the student page and `shared/` keep their own checks (`docs/testing.md`).
 
 ```bash
 npm run check:new              # every rule, as a pull request runs it

@@ -1,6 +1,6 @@
 # FullVision Architecture
 
-A map of how FullVision is built now. Why it is built this way is in [`DECISIONS.md`](DECISIONS.md) and [`decisions/`](decisions/); open work is in [`ROADMAP.md`](ROADMAP.md).
+A map of how FullVision is built now. Why it is built this way is in [`decisions/`](decisions/README.md); open work is in [`ROADMAP.md`](ROADMAP.md).
 
 On December 29 2026 fullvision.ca moved to a new computer app, a new data layer and new tables. The computer app from before is out of use ("The old computer app", at the end).
 
@@ -77,7 +77,7 @@ What a device still held from before December 29 is sent by the old data layer, 
 ## Grades
 
 - `layer/grades/` works out every grade a teacher sees, on the computer, the phone page and the iPhone app. `layer/grades/for-class.ts` is where a screen starts.
-- Nothing new may work one out elsewhere (`docs/decisions/2026-12-30-one-place-for-grade-math.md`). What still does is listed in `tests/one-grade-place.json`.
+- Nothing new may work one out elsewhere (`docs/decisions/topics/grades.md`). What still does is listed in `tests/one-grade-place.json`.
 - What a student sees comes from the same place: `layer/student-page/student-grades.ts` reads their page's reply into `layer/grades/`, for the student page, `student-submit` and Preview as Student. `shared/calc.ts` is left to the old data layer, and so the Mac app, and the live teacher screens take some of its wording, formatting and checking of quiz answers.
 - The rules are the same. Until `shared/calc.ts` goes, a change to one is made in the other too. `tests/new-grades-same-as-today.test.js` and `tests/new-quiz-scores-same-as-today.test.js` fail when they differ.
 - A class's grading style is Proficiency, Letter or Both. Categories drive letter and percentage; proficiency comes from the competencies.
@@ -106,7 +106,7 @@ Supabase project `gradebook-prod` in `ca-central-1`. Student data stays in Canad
 
 ## The phone page
 
-`teacher-mobile/shell.ts` opens the classes through `data-api/open.ts` and draws the tabs. `sign-in.ts` is its sign-in screen. Every phone file reads and saves through the door: `redraw.ts` says how, and `tests/phone-crossed-files.test.js` holds them to it. The Observe tab and Sweep read observations through `observe-notes.ts`, and `observe-follow-ups.ts` draws the follow-ups under one.
+`teacher-mobile/shell.ts` opens the classes through `data-api/open.ts` and draws the tabs. `sign-in.ts` is its sign-in screen. Every phone file reads and saves through the door: `redraw.ts` says how, and `tests/phone-crossed-files.test.js` holds them to it. The Observe tab and Sweep read observations through `observe-notes.ts`, and `observe-follow-ups.ts` draws the follow-ups under one. `private-words.ts` keeps a private one's words hidden until Show, `observe-pills.ts` draws its type and tags, and `concerns-sheet.ts` lists a student's open concerns.
 
 - Shell: `tab-bar.ts` (the bar and the tab last used), `tab-slide.ts`, `pull-refresh.ts`, `screen-keep.ts` (what a redraw keeps), `tab-room.ts`, `pin-page.ts`, `not-open.ts` (when the classes can't be reached and none are kept), `settings-sheet.ts`, with `tabs.css` and `styles.css`.
 - Shared pieces: `components.ts` (`MC`, and `MC.tabBar`, every tab's top bar), `card-stack.ts`, `level-sheet.ts`.
@@ -150,12 +150,12 @@ All run in `ca-central-1` (called with `?forceFunctionRegion=ca-central-1`) and 
 - **`teacher-cards`** (`supabase/functions/teacher-cards/`): a signed-in teacher's browser has card codes drawn here. Deployed with `verify_jwt` on, and the handler checks the token with Supabase Auth itself. It hands the database each code's tag and returns the code once; it keeps nothing. Database login `fv_teacher_cards`.
 - **`badge-push`** (`supabase/functions/badge-push/`): sends a teacher's phone its To Grade number by Web Push. Called only by the database's timer, with `BADGE_PUSH_SECRET`. A push carries `{count, kind: 'teacher'}` and nothing else, encrypted to the phone. Database login `fv_badge_push`. DECISIONS, "The App Icon Count".
 
-Errors from `student-submit` and `teacher-cards` go to Sentry ([`decisions/2026-12-10-edge-errors-to-sentry.md`](decisions/2026-12-10-edge-errors-to-sentry.md)).
+Errors from `student-submit` and `teacher-cards` go to Sentry ([`decisions/topics/data-and-saving.md`](decisions/topics/data-and-saving.md)).
 
 ## Build and deploy
 
 - **Build.** `scripts/build.sh` makes `dist/`. `scripts/build-vite.sh` (`vite.config.mjs`) builds the phone page, the student page, the health page, Help and what is copied as written. Then `scripts/build-new-site.sh` (`vite.app.config.mjs`) builds the computer app and lays it over that, taking the old computer app's page, sign-in page and service worker away. `FV_SITE = "new"` in `netlify.toml` turns the second half on; a local build without it is the site from before December 29.
-- **Files.** A built file is named after its contents, in `bundle/`, and cached for a year, with source maps. Files a page loads by address (Help, the curriculum bank, `vendor/`, the classic scripts, `sw.js`) keep their names ([`decisions/2026-12-11-vite.md`](decisions/2026-12-11-vite.md)).
+- **Files.** A built file is named after its contents, in `bundle/`, and cached for a year, with source maps. Files a page loads by address (Help, the curriculum bank, `vendor/`, the classic scripts, `sw.js`) keep their names ([`decisions/topics/how-we-build.md`](decisions/topics/how-we-build.md)).
 - **Deploy.** Netlify publishes `dist/` from the `production` branch. A release is one pull request from `main` into `production`; merging to `main` deploys nothing. `live-site.yml` then checks the live site, and does so every night.
 - **Settings.** The computer app reads the Supabase address and public key from `env.js`, written as it is built (`scripts/new-app-site.mjs`). `netlify/edge-functions/inject-env.js` puts them into the other pages, and gives every page its content policy with a fresh nonce (and the handout frame a policy of its own). `netlify/edge-functions/bundle-not-found.js` stops a missing `bundle/` file's 404 from being cached for a year.
 - **Local.** `FV_LAYER=new npx vite --config vite.app.config.mjs` serves the computer app at `http://localhost:8350`. `FV_LAYER=new npm run dev` serves the phone page and the student page at `http://localhost:8347`. Neither needs keys: `/login.html?demo=1` opens Demo Mode. `npm run dev:local` adds the Supabase settings in `.env`.

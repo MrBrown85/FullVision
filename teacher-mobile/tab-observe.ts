@@ -29,7 +29,7 @@ import type { Student } from '../data-api/students.ts';
 import { setFlagged } from '../data-api/students.ts';
 import { changeable, noticeOf } from '../features/observations/model/edit.ts';
 import type { NoteCard } from '../features/observations/model/feed.ts';
-import { CONTEXTS, typeName, TYPES } from '../features/observations/model/kinds.ts';
+import { CONTEXTS, TYPES } from '../features/observations/model/kinds.ts';
 import { readPhoneStarters } from '../features/observations/model/phoneBox.ts';
 import { parsed } from '../features/observations/model/shorthand.ts';
 import { askWithFollowUps, followUpPanel, followUpStrip, startFollowUps } from './observe-follow-ups.ts';
@@ -37,12 +37,15 @@ import {
   addOne,
   classOf,
   findNote,
+  hideWords,
   notSaved,
   privateLabel,
   readNotes,
   studentsOf,
   whenWords,
 } from './observe-notes.ts';
+import { tagChips, typeBlock, typePill } from './observe-pills.ts';
+import { coveredBoxHtml, wordsHtml } from './private-words.ts';
 
 /** A sentence starter in a student's menu, or in Sweep. */
 export interface QuickStarter {
@@ -76,32 +79,6 @@ export const MObserve = (function () {
 
   var SWEEP_ICON =
     '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.5-3.3 2.8-5 5.5-5s5 1.7 5.5 5"/><circle cx="17" cy="9.5" r="2.5"/><path d="M16 14.2c2.6-.3 4.2 1.3 4.6 4.3"/></svg>';
-
-  /* Type, context and tags render as text; tags keep their colour dot. */
-  function typePill(type: ObservationType | null) {
-    if (!type) return '';
-    return '<span class="m-obs-type-pill" data-sentiment="' + type + '">' + MC.esc(typeName(type)) + '</span>';
-  }
-  /* The card's type: a solid word block in a fixed width so names line
-     up. An untyped note is an empty outline. */
-  function typeBlock(type: ObservationType | null) {
-    if (!type) return '<span class="m-obs-type m-obs-type-none" aria-hidden="true"></span>';
-    return '<span class="m-obs-type" data-sentiment="' + type + '">' + MC.esc(typeName(type)) + '</span>';
-  }
-  function tagChips(dims: readonly TagId[]) {
-    return dims
-      .map(function (dim) {
-        var tag = toTag(dim);
-        return (
-          '<span class="m-obs-tag-chip"><span class="m-obs-tag-dot" style="background:' +
-          tag.colour +
-          '"></span>' +
-          MC.esc(tag.name) +
-          '</span>'
-        );
-      })
-      .join('');
-  }
 
   /* "Today", "Yesterday", the weekday within the week, else "Fri, Oct 16", as the Bulletins tab words a day. */
   function dayLabel(note: ClassObservation) {
@@ -163,9 +140,8 @@ export const MObserve = (function () {
       (opts.showStudent === false ? '' : name) +
       _said('m-obs-with', card.others) +
       _said('m-obs-time', opts.when === 'date' ? whenWords(note) : '') +
-      '</div><div class="m-obs-text">' +
-      MC.esc(note.text) +
       '</div>' +
+      wordsHtml(card, 'm-obs-text') +
       (meta ? '<div class="m-obs-meta">' + meta + '</div>' : '') +
       (editable ? followUpStrip(card) : '') +
       '</div>' +
@@ -231,7 +207,7 @@ export const MObserve = (function () {
     });
     track += '</div>';
 
-    // The cards grouped by day, the newest first page of them
+    hideWords();
     _feedShown = FEED_PAGE;
     var cardHTML = _renderObsCards(cid, 'all');
 
@@ -520,7 +496,10 @@ export const MObserve = (function () {
       _typeBandHtml() +
       '<div class="m-edit-body">' +
       (card ? _quotedNoticeHtml(card.quoted) : _studentRowHtml()) +
-      '<textarea class="m-sheet-textarea m-edit-text" id="m-obs-text" aria-label="Observation" placeholder="What did you notice?" rows="3">' +
+      (card?.isCovered ? coveredBoxHtml(card) : '') +
+      '<textarea' +
+      (card?.isCovered ? ' hidden' : '') +
+      ' class="m-sheet-textarea m-edit-text" id="m-obs-text" aria-label="Observation" placeholder="What did you notice?" rows="3">' +
       MC.esc(note ? note.text : _newDraft) +
       '</textarea>' +
       _contextRowHtml() +

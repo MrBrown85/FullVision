@@ -116,7 +116,7 @@ Work merges into `main`, which deploys nothing. A release is one pull request in
 3. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how it is built
 4. [docs/new-code.md](docs/new-code.md): where code goes, and what may import what
 5. [docs/ROADMAP.md](docs/ROADMAP.md): what is built, and what is open
-6. [docs/decisions/](docs/decisions/README.md): what was decided, and why ([DECISIONS.md](docs/DECISIONS.md) to 2026-11-30)
+6. [docs/decisions/](docs/decisions/README.md): what was decided, and why, one page for each topic
 
 ## License
 

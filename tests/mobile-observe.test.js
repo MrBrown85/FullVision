@@ -154,7 +154,7 @@ describe('MObserve.renderFeed', () => {
           id: 'ob2',
           studentId: 'stu2',
           text: 'Needs support',
-          sentiment: 'concern',
+          sentiment: 'growth',
           created: '2025-01-01T10:00:00Z',
           dims: [],
         },

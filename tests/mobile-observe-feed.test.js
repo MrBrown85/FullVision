@@ -20,7 +20,7 @@ function obs(n) {
       id: 'ob' + i,
       studentId: i % 2 ? 'stu2' : 'stu1',
       text: 'Note ' + i,
-      sentiment: i % 3 ? 'strength' : 'concern',
+      sentiment: i % 3 ? 'strength' : 'growth',
       created: new Date(Date.UTC(2026, 9, 1, 8) + i * 3600000).toISOString(),
       dims: [],
     });

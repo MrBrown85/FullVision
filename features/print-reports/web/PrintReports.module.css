@@ -18,6 +18,20 @@
   min-height: 0;
 }
 
+/* Between that line and the pages, and it stays as they scroll. */
+.before {
+  flex: none;
+  padding: var(--space-2) var(--space-6);
+  background: var(--score-2-bg);
+  color: var(--score-2-text);
+  font-size: var(--text-sm);
+}
+
+.before button {
+  color: var(--link);
+  font-weight: 600;
+}
+
 /* Over the pages, while changes are for one student. */
 .forOne {
   width: 100%;

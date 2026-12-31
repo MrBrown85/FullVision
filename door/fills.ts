@@ -7,6 +7,7 @@ import { may } from './access.ts';
 import { readAssessment } from './assessments.ts';
 import type { Block } from './blocks.ts';
 import { readGivenTo, readRowLines } from './blocks.ts';
+import { kindOf } from './fill.ts';
 import type { AssessmentId, ClassId, RowId, StudentId } from './ids.ts';
 import { readMarking } from './marking.ts';
 import type { Level } from './marks.ts';
@@ -38,13 +39,10 @@ function filled(
   return { count: gives.length, change: keepPress(press, [change]) };
 }
 
-/** Those with no mark and no status. A student marked Late is not one of them. */
-function unmarked(classId: ClassId, assessmentId: AssessmentId): readonly StudentId[] {
-  return readGivenTo(classId, assessmentId).filter(studentId => {
-    const { points, complete, status } = readMark({ classId, studentId, assessmentId });
-    return points === null && complete === null && status === null;
-  });
-}
+/** Those with no mark, no status and no comment of their own, so no one is given full marks for work the teacher has only
+    commented on. A student marked Late is not one of them. */
+const unmarked = (classId: ClassId, assessmentId: AssessmentId): readonly StudentId[] =>
+  readGivenTo(classId, assessmentId).filter(studentId => kindOf({ classId, studentId, assessmentId }) === 'blank');
 
 /** What Set Unmarked gives on points: all of them. */
 export const fullMarks = (classId: ClassId, assessmentId: AssessmentId): number =>

@@ -74,11 +74,12 @@ struct ObservationCard: View {
         }
         .accessibilityLabel("Observation Actions")
       }
-      Text(note.card.text).foregroundStyle(Color.ink)
+      NoteWords(card: note.card)
+      ShowWords(card: note.card, toggle: model.toggleWords)
       if !note.about.isEmpty {
         Flow(spacing: 6) { ForEach(note.about, id: \.self) { Text($0).font(.caption).foregroundStyle(Color.ink2) } }
       }
-      FollowUps(followUps: note.card.followUps) {
+      FollowUps(followUps: note.card.followUps, isCovered: note.card.isCovered) {
         editing = FollowUpEdit(who: who, note: note, kinds: kinds, item: $0)
       }
     }
@@ -112,6 +113,8 @@ struct Kind: View {
 /// The strip at the foot of an observation: how many follow-ups, each opening to edit, and + Follow Up.
 struct FollowUps: View {
   let followUps: Rules.FollowUpsShown
+  /// The note's words wait for Show, so these do too, and none opens until then.
+  let isCovered: Bool
   let edit: (Rules.FollowUpShown?) -> Void
   @State private var open = false
 
@@ -142,12 +145,16 @@ struct FollowUps: View {
           VStack(alignment: .leading, spacing: 2) {
             Text([item.day, item.name].filter { !$0.isEmpty }.joined(separator: " · "))
               .font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink)
-            if !item.text.isEmpty { Text(item.text).font(.subheadline).foregroundStyle(Color.ink2) }
+            if isCovered {
+              Text("Hidden on screen.").font(.subheadline).foregroundStyle(Color.ink2)
+            } else if !item.text.isEmpty {
+              Text(item.text).font(.subheadline).foregroundStyle(Color.ink2)
+            }
           }
           .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
           .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.plain).disabled(isCovered)
         .accessibilityLabel("Edit Follow-Up from \(item.day)")
       }
     }
