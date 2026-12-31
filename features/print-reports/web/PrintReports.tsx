@@ -5,6 +5,7 @@ import type { StudentId } from '../../../data-api/ids.ts';
 import type { Copy } from '../../../data-api/reportCopies.ts';
 import { Nothing } from '../../../ui/Nothing.tsx';
 import hidden from '../../../ui/Hidden.module.css';
+import { said as saidOf } from '../model/beforePrinting.ts';
 import { fitLine } from '../model/fit.ts';
 import { LABELS, WORDS } from '../model/labels.ts';
 import type { ReportsView } from '../model/zoom.ts';
@@ -22,6 +23,7 @@ import { usePageTools } from './usePageTools.tsx';
 import type { PrintReportsPage } from './usePrintReports.ts';
 import { CopyShown } from './PrintedCopy.tsx';
 import { Told } from './Told.tsx';
+import { Warned } from './Warned.tsx';
 import { useZoom } from './useZoom.ts';
 
 interface Props {
@@ -36,6 +38,8 @@ interface Props {
   readonly onHide: () => void;
   readonly onStep: (by: 1 | -1) => void;
   readonly onView: (view: ReportsView) => void;
+  /** Opens Write Comments on a student. */
+  readonly onWrite: (id: StudentId) => void;
 }
 
 /** Print Reports: the class's reports as they will print, with the panel of parts beside them. */
@@ -129,9 +133,21 @@ function Canvas(
         isHidden={props.isHidden}
         onHide={props.onHide}
       />
+      {!copy && <BeforePrinting page={page} onWrite={props.onWrite} />}
       <CanvasPages {...props} zoom={zoom}>
         {props.children}
       </CanvasPages>
+    </div>
+  );
+}
+
+/** What the teacher should know of those picked before pressing Print. The Print box says it again, of those it prints. */
+function BeforePrinting({ page, onWrite }: Pick<Props, 'page' | 'onWrite'>) {
+  const said = page.isWhole && page.hasGrades ? saidOf(page.picked, page.hear) : [];
+  if (!said.length) return null;
+  return (
+    <div className={css['before']} role="status">
+      <Warned said={said} onWrite={onWrite} />
     </div>
   );
 }

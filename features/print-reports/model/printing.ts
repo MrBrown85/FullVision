@@ -1,5 +1,7 @@
 // The Print box: whose reports it prints, what it says before they do, and what the file is called.
 import type { StudentId } from '../../../data-api/ids.ts';
+import type { ToHear, Warning } from './beforePrinting.ts';
+import { said } from './beforePrinting.ts';
 import type { Fit } from './fit.ts';
 import { count } from './panel.ts';
 
@@ -54,13 +56,12 @@ export const changedSince = (
   before: Readonly<Record<StudentId, string | undefined>>,
 ): readonly StudentId[] => [...now].filter(([id, mark]) => before[id] !== mark).map(([id]) => id);
 
-export interface Warning {
-  readonly words: string;
-  readonly fix: { readonly name: string; readonly first: StudentId } | null;
-}
-
 /** What to know before printing. */
-export function warnings(students: readonly ToPrint[], fits: ReadonlyMap<StudentId, Fit>): readonly Warning[] {
+export function warnings(
+  students: readonly ToPrint[],
+  fits: ReadonlyMap<StudentId, Fit>,
+  hear: ToHear,
+): readonly Warning[] {
   const those = (isOne: (fit: Fit) => boolean) =>
     students.filter(({ id }) => {
       const fit = fits.get(id);
@@ -91,6 +92,7 @@ export function warnings(students: readonly ToPrint[], fits: ReadonlyMap<Student
         ]
       : []),
     ...(tooLong.length ? [{ words: `${names(tooLong)}: a block is taller than a page.`, fix: null }] : []),
+    ...said(students, hear),
   ];
 }
 

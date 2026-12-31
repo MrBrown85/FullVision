@@ -4,14 +4,16 @@ import { readToday } from '../../../data-api/classObservations.ts';
 import type { ClassId, StudentId } from '../../../data-api/ids.ts';
 import { keepPrinting, readKeptPrinting } from '../../../data-api/printGrades.ts';
 import type { Report } from '../../../data-api/reportComments.ts';
-import { readReports, readReportShown } from '../../../data-api/reportComments.ts';
+import { readComments, readReports, readReportShown } from '../../../data-api/reportComments.ts';
 import { canPrint } from '../../../data-api/printable.ts';
 import { readHasGrades } from '../../../data-api/reportReady.ts';
 import { askForReports } from '../../../data-api/reportSaid.ts';
-import { readReportRoster } from '../../../data-api/reportRoster.ts';
+import { readEndsFirst, readReportRoster } from '../../../data-api/reportRoster.ts';
 import type { Student } from '../../../data-api/students.ts';
 import { readStudents } from '../../../data-api/students.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
+import type { ToHear } from '../model/beforePrinting.ts';
+import { toHear } from '../model/beforePrinting.ts';
 import type { Fit } from '../model/fit.ts';
 import { bySheets, fitOf, longest } from '../model/fit.ts';
 import type { ClassKind } from '../model/partList.ts';
@@ -66,6 +68,8 @@ export interface PrintReportsPage extends SetupInUse, Undo {
   /** Every one in the class laid out as they now stand. */
   readonly isWhole: boolean;
   readonly filled: ReadonlyMap<StudentId, Filled>;
+  /** Said of them before they print, on the screen alone. */
+  readonly hear: ToHear;
   /** Lays out everyone now, from the data as it is: what prints. */
   readonly fillNow: () => ReadonlyMap<StudentId, Filled>;
   /** Who a change is for: the student on screen, or null for the class. */
@@ -124,6 +128,16 @@ function useClass(classId: ClassId) {
   return { students, hasGrades, roster, reports, report, reportName, paper, kind: useKind(classId) };
 }
 
+function useToHear(classId: ClassId, report: number, filled: PrintReportsPage['filled']): ToHear {
+  const comments = useDoor(() => readComments(classId, report));
+  const endsFirst = useDoor(() => readEndsFirst(classId, report));
+  return toHear(
+    [...filled.values()].map(each => each.report),
+    comments,
+    endsFirst,
+  );
+}
+
 /** Whose report is on screen: the one gone to, while they are picked, else the first. */
 function useShown(picked: readonly Student[]) {
   const [chosen, setChosen] = useState<StudentId | null>(null);
@@ -162,6 +176,7 @@ export function usePrintReports(classId: ClassId, { picks, pick, found }: Pickin
   const { now, finish } = useLayouts(classId, report, students, shown?.id ?? null);
   const isKnown = useDoor(() => canPrint(classId));
   const filled = fill(now.laid, paper);
+  const hear = useToHear(classId, report, filled);
   // The longest first, once, unless the teacher has already gone to one.
   const first = !isChosen && now.isWhole && !picks ? longest([...filled.values()].map(({ fit }) => fit)) : null;
   if (first) setChosen(first);
@@ -190,6 +205,7 @@ export function usePrintReports(classId: ClassId, { picks, pick, found }: Pickin
     state: now.state,
     isWhole: now.isWhole,
     filled,
+    hear,
     fillNow: () => fill(finish().laid, readKeptPrinting(classId).paper),
     scope: isForStudent && view === 'one' ? (shown?.id ?? null) : null,
     setIsForStudent,

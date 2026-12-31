@@ -1,6 +1,7 @@
 // The student list beside Reporting: its order and the grades beside the names are as of the report's last day, from returned
 // work only, as on the report itself. Beside every other page they are the year so far (roster.ts).
 import { kept } from './changes.ts';
+import { classGrades } from './classGrades.ts';
 import { readToday } from './classObservations.ts';
 import type { ClassId, StudentId } from './ids.ts';
 import { reportGrades, termOf } from './reportGrades.ts';
@@ -27,3 +28,11 @@ export const readReportEnd = (classId: ClassId, report: number) => {
   const term = termOf(classId, report);
   return term?.ends ? term : null;
 };
+
+const readFirst = kept(
+  (classId: ClassId, report: string, _today: string): boolean =>
+    Boolean(reportGrades(classId, Number(report))?.isOver) && classGrades(classId)?.isOver === false,
+);
+/** Whether the course is over on this report and not yet in the Gradebook: under 50% is F on the one and IE in the other. */
+export const readEndsFirst = (classId: ClassId, report: number): boolean =>
+  readFirst(classId, String(report), readToday(classId));
