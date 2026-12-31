@@ -46,6 +46,11 @@ class Reader {
     this.#sentences = sentencesFor(context);
   }
 
+  /** One the record says the teacher typed is theirs, though the bank has one that reads the same. */
+  #found(row: Row): Row {
+    return this.#take(this.#teachers.has(row.text) ? { ...row, isEdited: true } : row);
+  }
+
   #take(row: Row): Row {
     this.#used.add(row.id);
     return this.#picked.has(row.text) ? { ...row, isPicked: true } : row;
@@ -91,7 +96,7 @@ class Reader {
     );
     if (!found) return null;
     const row = bankRow(found, this.#context, '', isFirst);
-    return this.#take({ ...row, text, drafted: text });
+    return this.#found({ ...row, text, drafted: text });
   }
 
   /** A class line of several sentences is one row. How many of these sentences it takes, 0 for none. */
@@ -126,11 +131,11 @@ class Reader {
   /** What is left to try, once every sentence has been looked for exactly. */
   guessed(text: string): Row {
     const other = this.#withOtherMarks(text);
-    if (other) return this.#take(other);
+    if (other) return this.#found(other);
     const near = this.#sentences.find(each => !this.#used.has(each.id) && commentBank().usedBy(each, [text]) > 0);
     if (!near) return this.#own(text);
     const row = bankRow(near, this.#context);
-    if (text === row.text) return this.#take(row);
+    if (text === row.text) return this.#found(row);
     // The record says the teacher didn't write it so: it is the bank's, and Generate replaces it.
     if (this.#saysWhose && !this.#teachers.has(text)) return this.#take(asWritten(row, text));
     const drafted = commentBank().fits(near, this.#context) ? row.drafted : null;

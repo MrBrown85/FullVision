@@ -80,7 +80,8 @@ What holds now. It replaces 22 older entries, and parts of three more; `DECISION
 3. Saved copies and saved settings are read, never rewritten. A printed copy reprints as it went home, so the old print styles stay in the code. Old settings open as the same parts in the same order.
 4. No report is emailed. If sending is built, the email has a link and no grades, it is opt-in, and the district's position is checked first. The family opens the report with the birth date, for 30 days.
 5. Which Students is the computer's own menu **(for Colin)**.
-6. Print This Copy dropping to a second line in a window 1152 px wide is left: nothing is cut off **(for Colin)**.
+6. When a report shows F for the course and the Gradebook still shows IE, Print Reports says why on the screen: the report covers the last term. The rule itself is in `docs/decisions/topics/how-we-build.md`, "Grades, Students and Deletion". Nothing is added to the paper (Colin asked, and approved the words, December 30).
+7. Print This Copy dropping to a second line in a window 1152 px wide is left: nothing is cut off **(for Colin)**.
 
 ### One Print Box
 
@@ -122,7 +123,7 @@ Every print dialog is drawn in One Print Box.
 4. **Never block a teacher's own choice** (Colin: "don't block users from custom actions like that"). Generate keeps its rules, but anything the teacher picks or writes goes in, even a sentence classmates have. Use in the Comment Bank adds a sentence and replaces none.
 5. A comment has no length limit, and Generate never cuts a draft.
 6. No warnings about style (Colin: "this isn't a babysitting app"). Warn only of what is untrue or required. **The app differs:** it still gives style advice under a sentence being added to My Bank (`shared/comment-personal.ts`). It stops nothing.
-7. Generate Again keeps everything the teacher put in: typed, changed, quoted or picked.
+7. Generate Again keeps everything the teacher put in: typed, changed, quoted or picked. Afterwards it says how many sentences it kept, and "Replaced with a new version." only when it kept none, so the message is true. When a kept sentence plainly calls a piece of work the best ("was his strongest assessment yet"), Generate names no best piece of its own, so the comment can't contradict itself. Looser wording is not guessed at **(for Colin)**.
 8. Two comments are too alike at five matching sentences, in the list and in the comment.
 9. The note that work habits and missing work disagree has **Keep It**, which settles it everywhere: the comment, the student list and every computer. It asks again only if more work goes missing.
 
@@ -142,7 +143,7 @@ Every print dialog is drawn in One Print Box.
 1. **Approve and Next is never disabled and never greyed.** Colin: "don't grey it out. That will confuse users." The "I checked this" ticks are gone.
 2. Only what would print wrong stops a press: an IE with no deadline, or a sentence that no longer matches the gradebook. That press goes to the box and rings it. Once the teacher settles it, by fixing or keeping the sentence or picking the date, the next press approves. A changed line of the class's is flagged and stops nothing.
 3. No text explains the button, and its tooltip is always its usual words. A box that needs something says what to pick: "Pick the date by which the IE must become a grade."
-4. An edit after approval clears it. Nothing about approval stops printing.
+4. An edit after approval clears it. Nothing about approval stops printing. Print Reports says how many of the students chosen have a comment that needs approval, over the pages and in Before You Print, and links to Write Comments. It is never on paper (Colin asked, and approved the words, December 30).
 5. When everyone is Ready the button becomes **Print Reports ›** and opens that tab. It goes back as soon as one student isn't Ready. Both wordings are one size and width.
 
 ## The Comment Bank's Data

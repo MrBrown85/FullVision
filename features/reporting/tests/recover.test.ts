@@ -40,3 +40,16 @@ it('knows the bank’s sentence with old marks in it, and what it said then', ()
   const [row] = recoverRows(text, now.context, null);
   expect(row).toMatchObject({ text, isEdited: false, step: 'attendance' });
 });
+
+it('takes a typed sentence for the teacher’s though the bank has one that reads so, with these marks or others (K14)', () => {
+  const { context } = madeDesk();
+  const said = sentencesFor(context).find(({ id }) => id === 'n374');
+  if (!said) throw new Error('The bank has no such sentence.');
+  const { text: same } = bankRow(said, context);
+  const other = same.replace('Research Poster', 'Map Quiz');
+  expect(other).not.toBe(same);
+  for (const text of [same, other]) {
+    expect(recoverRows(text, context, { teacher_text: [text] })[0]).toMatchObject({ text, isEdited: true });
+    expect(recoverRows(text, context, null)[0]).toMatchObject({ text, isEdited: false });
+  }
+});

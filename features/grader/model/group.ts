@@ -21,6 +21,7 @@ import { SAVES_AFTER } from './act.ts';
 import type { GraderGrade } from './grade.ts';
 import { GRADE_DOOR, gradeOf } from './grade.ts';
 import { LABELS } from './labels.ts';
+import { inWords } from './inWords.ts';
 import { notRecorded } from './recording.ts';
 import type { GraderQuestion } from './returning.ts';
 
@@ -150,6 +151,24 @@ export function groupOf(
   };
 }
 
+/** Whom a group's grade goes to, for the top of the page: not one graded separately, who is no part of `unit`, nor one
+    Missing or Excused, who is given nothing. By first name, or the whole name where the class has two. Empty for one
+    student. */
+export function goesTo(
+  cell: Cell,
+  unit: GradeUnit,
+  students: readonly Student[],
+  door: Pick<GroupReads, 'readMark'>,
+): readonly string[] {
+  if (!unit.group) return [];
+  return unit.members.flatMap(id => {
+    const student = students.find(each => each.id === id);
+    if (!student || door.readMark({ ...cell, studentId: id }).locked) return [];
+    const isAlone = students.filter(({ shortName }) => shortName === student.shortName).length === 1;
+    return isAlone ? student.shortName : student.name;
+  });
+}
+
 /** Over the cards of a student graded separately: "Graded Separately From Group 1". '' for anyone else. */
 export function separateFrom(group: GroupOf | null, studentId: StudentId): string {
   return group?.separate.includes(studentId) ? `${LABELS.gradedSeparately} From ${group.name}` : '';
@@ -158,15 +177,12 @@ export function separateFrom(group: GroupOf | null, studentId: StudentId): strin
 const ACTS = { ...GROUP_DOOR, backToGroup, gradeSeparately, lastChange, readGroupSource, readStudents };
 type GroupActs = typeof ACTS;
 
-const list = (names: readonly string[]): string =>
-  names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1) ?? ''}` : (names[0] ?? '');
-
 /** The rows that stay theirs, in words. */
 function stays(rows: RowsApart | null, marking: Marking | null, studentId: StudentId, name: string): string {
   const apart = rows?.apart[studentId] ?? [];
   const names = marking?.rows.filter(({ id }) => apart.includes(id)).map(row => row.name) ?? [];
   const each = Boolean(rows?.each.length);
-  const where = names.length ? `${list(names)}, where ${name} is graded separately,` : '';
+  const where = names.length ? `${inWords(names)}, where ${name} is graded separately,` : '';
   if (each && where) return ` Rows graded for each student, and ${where} stay ${name}’s own.`;
   if (each) return ` Rows graded for each student stay ${name}’s own.`;
   return where && ` ${where} ${names.length > 1 ? 'stay' : 'stays'} ${name}’s own.`;

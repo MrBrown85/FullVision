@@ -163,7 +163,7 @@ export function boxShown(
       : `${sheetsLine(filled.map(({ fit }) => fit.sheets))} · 2-sided, flip on long edge`,
     pages: isCounting ? 0 : pages,
     print: printWords(isCounting ? 0 : pages, page.paper === 'legal'),
-    warnings: warnings(students, fits).map(({ words, fix }) => ({
+    warnings: warnings(students, fits, page.hear).map(({ words, fix }) => ({
       words,
       fix: fix?.name ?? '',
       first: fix?.first ?? null,

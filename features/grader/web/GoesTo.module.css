@@ -1,0 +1,55 @@
+/* One line, whatever is on it. */
+.line {
+  position: relative;
+  overflow: hidden;
+  min-width: 0;
+  max-width: 100%;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.line > [data-name] {
+  margin-right: 4px;
+}
+
+.line > [data-name]::after {
+  content: ',';
+}
+
+.line > [data-last]::after,
+.line > [data-off],
+.more[data-off] {
+  visibility: hidden;
+}
+
+/* After the last name there is room for. */
+.more {
+  position: absolute;
+  top: 0;
+  padding: 0 var(--space-1);
+  color: var(--active);
+  font-size: inherit;
+  font-weight: 600;
+  line-height: inherit;
+}
+
+.more[data-alone] {
+  padding: 0;
+}
+
+.more:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 600px) {
+  .line {
+    font-size: var(--text-xs);
+    line-height: 14px;
+  }
+
+  .more {
+    font-weight: 500;
+  }
+}

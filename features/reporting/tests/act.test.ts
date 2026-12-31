@@ -58,10 +58,90 @@ it('Generate Again keeps all the teacher put in: typed, two changed in one part,
     .rows.filter(({ isPicked }) => isPicked)
     .map(({ text }) => text);
   const before = words();
-  expect(generate(desk())).toMatchObject({ words: 'Replaced with a new version.' });
+  expect(generate(desk())).toMatchObject({ words: 'Replaced, with 4 sentences from the earlier comment.' });
   expect(words()).not.toBe(before);
   for (const text of ['My own habits.', 'My own strength.', 'She sings.', ...picked]) expect(words()).toContain(text);
   expect(picked).toHaveLength(1);
+});
+
+/** A comment the teacher typed, as it is read back when the page opens. */
+const typedBefore = (text: string) =>
+  saveCommentChange(PLACE, { words: text, record: { v: 1, sentences: [], teacher_text: [text] } });
+const NAMES_BEST = /best piece|highest score|scored highest/;
+
+const SAYS_BEST = [
+  'Her map quiz was her strongest assessment yet.',
+  'Noor’s best piece so far is the quiz.',
+  'She scored highest on her map quiz.',
+  'Her best work so far is the map quiz.',
+  'Her strongest work was the poster.',
+  'Her best work was a poster on bees.',
+  'Their best work this year is “Map Quiz.”',
+  'Noor’s very best work was her essay on Confederation.',
+  'The essay was her best yet.',
+  'His essay on the war was his best so far.',
+  'Map Quiz was Noor’s best yet.',
+  'The essay is her best work.',
+  'The poster was their best work of the term.',
+  'The essay is the best work she has done.',
+  'This lab report was the best piece that Noor has written.',
+  'The best work he has done this year is the poster.',
+];
+const SAYS_NO_PIECE = [
+  'Organization is her strongest work habit.',
+  'Her best work habit is getting started.',
+  'Focus is her strongest work habit so far.',
+  'Her work ethic is her strongest asset.',
+  'Persistence is her best work ethic.',
+  'She is at her best when she works with others.',
+  'She is best at asking questions.',
+  'She tries her best.',
+  'She does her best on every essay.',
+  'She does her best work in the morning.',
+  'Her best work is done in groups.',
+  'Her best work is in labs.',
+  'Her best work is the result of patience.',
+  'Her best work is a pleasure to read.',
+  'She gave the essay her best effort.',
+  'Graphing is her strongest skill.',
+  'Her strongest area is number sense.',
+  'This term was her best yet.',
+  'Her attendance was her best so far.',
+  'Her effort on the essay was her best yet.',
+  'The essay was not her best work.',
+  'Her essay was among her strongest pieces.',
+];
+
+it.each(SAYS_BEST)('names no second best piece beside "%s" (K13 K14)', best => {
+  const typed = ['She enjoyed the energy unit.', best, 'She is learning to focus.'];
+  typedBefore(typed.join(' '));
+  for (let press = 0; press < 3; press += 1) {
+    generate(desk());
+    for (const own of typed) expect(words()).toContain(own);
+    expect(words().replace(best, '')).not.toMatch(NAMES_BEST);
+  }
+});
+
+it.each(SAYS_NO_PIECE)('still names the best piece beside "%s" (K13 K14)', typed => {
+  typedBefore(typed);
+  for (let press = 0; press < 3; press += 1) {
+    generate(desk());
+    expect(words()).toContain(typed);
+    expect(words().replace(typed, '')).toMatch(NAMES_BEST);
+  }
+});
+
+it('says how many sentences it kept, and a new version only when it kept none (K15)', () => {
+  generate(desk());
+  expect(generate(desk())).toMatchObject({ words: 'Replaced with a new version.' });
+  typedBefore('She sings.');
+  expect(generate(desk())).toMatchObject({ words: 'Replaced, with 1 sentence from the earlier comment.' });
+  typedBefore('She sings. She paints. She draws.');
+  expect(generate(desk())).toMatchObject({ words: 'Replaced, with 3 sentences from the earlier comment.' });
+  // Nobody recorded whose this one is, so it goes and nothing was kept.
+  saveCommentChange(PLACE, { words: 'She sings well.', record: { v: 1, sentences: [] } });
+  expect(generate(desk())).toMatchObject({ words: 'Replaced with a new version.' });
+  expect(words()).not.toContain('She sings well.');
 });
 
 it('drafts nothing for a student with no marks (K18)', () => {

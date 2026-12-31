@@ -7,6 +7,7 @@ import { cellNow, told } from '../model/act.ts';
 import type { GraderPlace, GraderStep } from '../model/queue.ts';
 import type { ReturnAction } from '../model/returning.ts';
 import { returnAgreed, returnChose } from '../model/returning.ts';
+import { askUnhurried } from './askUnhurried.ts';
 
 /** Return for Revision, open for this grade. */
 export interface Revising {
@@ -36,7 +37,7 @@ export function useReturning(props: {
     const cell = cellNow(place);
     if (action === 'takeBackRevision') return cell ? tell(told(await takeBackRevision(cell))) : undefined;
     let done = returnChose(place, action);
-    if (done.question && (await ask(done.question))) done = returnAgreed(place, action);
+    if (done.question && (await askUnhurried(ask, done.question))) done = returnAgreed(place, action);
     if (done.told) tell(done.told);
     if (done.opens) goStep(done.opens);
     return undefined;

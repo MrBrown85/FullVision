@@ -44,6 +44,15 @@
   text-overflow: ellipsis;
 }
 
+/* After a group's name, which gives way first (Bar.module.css). A press on it gives the whole line. */
+[data-group] ~ .chip,
+[data-group] ~ .late {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 /* The name and one chip keep their room. */
 @media (max-width: 900px) {
   .same {
@@ -64,6 +73,13 @@
     overflow: hidden;
     max-width: 100%;
     padding: 2px 6px;
+  }
+
+  /* A group's students have the line between. */
+  [data-group] ~ .chip {
+    grid-row: 3;
+    padding: 0 6px;
+    line-height: 16px;
   }
 
   .late {

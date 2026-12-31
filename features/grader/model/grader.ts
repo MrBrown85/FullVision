@@ -21,7 +21,7 @@ import { benchmarkOf } from './benchmark.ts';
 import type { GraderGrade } from './grade.ts';
 import { GRADE_DOOR, gradeOf } from './grade.ts';
 import type { GraderGroup } from './group.ts';
-import { GROUP_DOOR, groupOf, separateFrom } from './group.ts';
+import { goesTo, GROUP_DOOR, groupOf, separateFrom } from './group.ts';
 import { boxesOn, rowCard } from './members.ts';
 import type { GraderCard } from './cards.ts';
 import { cardsOf, hasLevelWords } from './cards.ts';
@@ -71,6 +71,8 @@ export type GraderReads = typeof DOOR;
 interface GraderBar {
   /** "Teddy Okafor", or "Group 1". */
   readonly name: string;
+  /** Under a group's name, the students this grade goes to. Empty for one student. */
+  readonly goesTo: readonly string[];
   /** "3 of 27", beside the name and said with it. The name is cut before it is. '' for the only one. */
   readonly count: string;
   /** The assessment's, which names the window too. */
@@ -191,16 +193,18 @@ function barOf(
   place: GraderPlace,
   unit: GradeUnit,
   piece: Assessment,
-  name: string,
+  students: readonly Student[],
   door: GraderReads,
 ): Omit<GraderBar, 'isDoneGrey'> {
   const [previous, next] = stepsShown(place, door);
+  const cell = { classId: place.classId, studentId: unit.studentId, assessmentId: piece.id };
   return {
-    name: unit.group || name,
+    name: unit.group || (students.find(({ id }) => id === unit.studentId)?.name ?? ''),
+    goesTo: goesTo(cell, unit, students, door),
     count: countShown(place, door),
     title: piece.title || LABELS.untitled,
     countsAs: door.readCountsAs(place.classId, piece.id),
-    printed: printedOf({ classId: place.classId, studentId: unit.studentId, assessmentId: piece.id }, unit, door),
+    printed: printedOf(cell, unit, door),
     needsCategory: piece.needsCategory && piece.scoring !== 'dibels',
     previous,
     next,
@@ -319,7 +323,7 @@ export function readGrader(place: GraderPlace, door: GraderReads = DOOR): Grader
     cell,
     workCell,
     endsOn: endsOn(place, unit),
-    bar: { ...barOf(place, unit, piece, student.name, door), isDoneGrey: stands.returning?.button?.isMain === true },
+    bar: { ...barOf(place, unit, piece, students, door), isDoneGrey: stands.returning?.button?.isMain === true },
     show: showOf(place, door),
     ...(isBenchmark || notHere ? NO_WORK : workOf(place, workCell, unit, students, door)),
     notHere,

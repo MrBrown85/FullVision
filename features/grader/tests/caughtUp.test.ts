@@ -53,7 +53,7 @@ it('goes on into the next piece still there, back into the one before, and ends 
 
 it('counts what waits on each piece, asks once for all of it, and returns the run’s pieces alone (C22–C24)', () => {
   const reads = {
-    readAssessment: door().readAssessment,
+    ...door(),
     readRunToReturn: () => ({
       pieces: [
         { assessmentId: ESSAY, count: 3 },

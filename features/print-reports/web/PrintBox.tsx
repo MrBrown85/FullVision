@@ -14,6 +14,7 @@ import { chosen, setupName } from '../model/setup.ts';
 import { sideHeight } from '../model/sides.ts';
 import { DraftsQuestion } from './DraftsQuestion.tsx';
 import { LegalSteps } from './LegalPaper.tsx';
+import { Warned } from './Warned.tsx';
 import css from './PrintBox.module.css';
 import { Side } from './ReportSheets.tsx';
 import type { Filled, PrintReportsPage } from './usePrintReports.ts';
@@ -216,21 +217,12 @@ function BeforeYouPrint(props: {
   readonly onWrite: (id: StudentId) => void;
 }) {
   const fits = new Map([...props.page.filled].map(([id, { fit }]) => [id, fit]));
-  const said = warnings(props.students, fits);
+  const said = warnings(props.students, fits, props.page.hear);
   if (!said.length) return null;
   return (
     <div className={css['before']}>
       <b>{LABELS.beforeYouPrint}</b>
-      {said.map(({ words, fix }) => (
-        <p key={words}>
-          {words}{' '}
-          {fix && (
-            <button type="button" onClick={() => props.onWrite(fix.first)}>
-              {fix.name}
-            </button>
-          )}
-        </p>
-      ))}
+      <Warned said={said} onWrite={props.onWrite} />
     </div>
   );
 }
