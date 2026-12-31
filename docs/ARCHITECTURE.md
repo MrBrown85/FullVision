@@ -76,10 +76,9 @@ What a device still held from before December 29 is sent by the old data layer, 
 
 ## Grades
 
-- `layer/grades/` works out every grade a teacher sees, on the computer, the phone page and the iPhone app. `layer/grades/for-class.ts` is where a screen starts.
-- Nothing new may work one out elsewhere (`docs/decisions/topics/grades.md`). What still does is listed in `tests/one-grade-place.json`.
-- What a student sees comes from the same place: `layer/student-page/student-grades.ts` reads their page's reply into `layer/grades/`, for the student page, `student-submit` and Preview as Student. `shared/calc.ts` is left to the old data layer, and so the Mac app, and the live teacher screens take some of its wording, formatting and checking of quiz answers.
-- The rules are the same. Until `shared/calc.ts` goes, a change to one is made in the other too. `tests/new-grades-same-as-today.test.js` and `tests/new-quiz-scores-same-as-today.test.js` fail when they differ.
+- `layer/grades/` works out every grade, level, percent, letter, colour and grade word, for teachers and students. `layer/grades/for-class.ts` is where a screen starts.
+- `layer/student-page/student-grades.ts` reads a student's page into it, for the page, `student-submit` and Preview as Student.
+- `shared/calc.ts` is in no live build. It stays for the old data layer, the Mac app and the comparison tests (`tests/new-grades-same-as-today.test.js`, `tests/new-quiz-scores-same-as-today.test.js`), which fail when a rule differs between the two. `tests/one-grade-place.test.js` holds this (`docs/decisions/topics/grades.md`).
 - A class's grading style is Proficiency, Letter or Both. Categories drive letter and percentage; proficiency comes from the competencies.
 
 ## The database
@@ -181,7 +180,7 @@ Errors from `student-submit` and `teacher-cards` go to Sentry ([`decisions/topic
 Those named `data-*` belong to the old data layer, below.
 
 - Recordings: `shared/recording-model.ts`, `shared/data-recordings.ts` with its signed-in half `shared/data-recordings-live.ts`, `shared/recording-over.ts`, and the audio engine `shared/audio-*.ts`.
-- Quizzes: `shared/data-quizzes.ts` and `shared/data-quiz-*.ts` (questions, passages, pictures, tries, overrides, corrections, Writes Later). The question kinds both sides read are `shared/quiz-blanks.ts`, `shared/quiz-match.ts`, `shared/quiz-order.ts` and `shared/quiz-number.ts`; marking is in `shared/calc.ts`.
+- Quizzes: `shared/data-quizzes.ts` and `shared/data-quiz-*.ts` (questions, passages, pictures, tries, overrides, corrections, Writes Later). The question kinds both sides read are `shared/quiz-blanks.ts`, `shared/quiz-match.ts`, `shared/quiz-order.ts` and `shared/quiz-number.ts`; marking is in `layer/grades/quiz-key.ts` and `quiz.ts`.
 - Work Together: `shared/team-groups.ts`, `shared/data-teams.ts`, `shared/data-teams-demo.ts`, `shared/data-teams-live.ts`.
 - Photos: `shared/photo-shrink.ts` (shrinks, strips GPS), `shared/photo-readers.ts` (pdf.js), `shared/photo-queue.ts` (IndexedDB until the server has them). Mark Up: `shared/markup-draw.ts`, `shared/markup-paint.ts`, `shared/markup-snap.ts` (a highlight settles onto its line of writing).
 - Handouts: `shared/handout-files.ts`, `shared/handout-viewer.ts` and the sealed frame `shared/handout-frame.html`. `shared/website-ask.ts` asks before a link leaves FullVision.

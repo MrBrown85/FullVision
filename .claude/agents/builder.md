@@ -15,7 +15,7 @@ You build one piece of FullVision from the brief you were given. Read `CLAUDE.md
 
 - Work in your own worktree cut from `origin/main`. Commit and push in small steps.
 - Read the real code first. Reuse the app's actions, data and helpers; most of what a design shows already exists.
-- Only `layer/grades/` works out or words a grade (CLAUDE.md rule 3). The student page still asks `shared/calc.ts` until it moves, so a changed rule goes in both. Text reaches HTML only escaped, through `` html`…` `` (`shared/html.ts`).
+- Only `layer/grades/` works out or words a grade (CLAUDE.md rule 3). Text reaches HTML only escaped, through `` html`…` `` (`shared/html.ts`).
 - Every feature works in Demo Mode (`/login?demo=1` on `npm run dev`).
 - A change that moves a grade or deletes data needs Colin's review: say so at the top of the pull request.
 - Never test against `gradebook-prod`. Never apply a migration, deploy an edge function, or open or merge anything into `production`.

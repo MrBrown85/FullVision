@@ -45,7 +45,7 @@ What holds now. It replaces `DECISIONS.md`, "Quizzes (2026-11-17)", and 14 decis
 3. One question assessed by level is enough for a suggestion. A blank is no evidence, not Emerging. An answer not yet given a level waits, and counts in To Grade. A new answer from the student clears its level.
 4. The student sees the level's name and descriptor after Return, never a figure.
 
-Open: the average, or by hand; a blank as Emerging; Letter classes. The rules are written into `layer/grades/quiz.ts` and `quiz-scores.ts`, and are switches in `QUIZ_LEVEL_RULES` (`shared/calc.ts`). Change both.
+Open: the average, or by hand; a blank as Emerging; Letter classes. The rules are written into `layer/grades/quiz.ts` and `quiz-scores.ts`.
 
 ## What the Student Sees
 
