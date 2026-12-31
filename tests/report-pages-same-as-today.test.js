@@ -13,8 +13,7 @@ import { readReportSaid } from '../data-api/reportSaid.ts';
 import { nextSteps, progress } from '../features/print-reports/model/said.ts';
 import { choose } from '../features/print-reports/model/setup.ts';
 import { madeSetup } from '../features/print-reports/tests/made.ts';
-import { chance, makeClass, STYLES } from './helpers/report-card-classes.js';
-import { text } from './helpers/report-card-drawn.js';
+import { chance, makeClass, STYLES, text } from './helpers/report-card-classes.js';
 
 const old = { document: globalThis.document, isDemoMode: globalThis.isDemoMode };
 beforeAll(() => {

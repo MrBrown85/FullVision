@@ -161,7 +161,7 @@ describe('a class with Send Work off: nothing about sending, and the page as it 
     expect(page.root().innerHTML).toBe(drawn);
     expect(drawn).not.toMatch(/sp-send|Hand In Work|Hand In on Paper/);
     expect(routes(page)).toEqual(['card', 'verify', 'page', 'bulletins', 'quiz-list', 'rec-list', 'work', 'forms']);
-    expect(page.fetched).toEqual(['../shared/constants.ts', '../shared/calc.ts']);
+    expect(page.fetched).toEqual(['../shared/constants.ts', '../shared/student-grades.ts']);
     expect(page.storageCalls).toEqual([]);
   });
 });

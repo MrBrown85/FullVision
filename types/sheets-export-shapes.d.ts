@@ -291,15 +291,6 @@ interface RsSummary {
   sideHeight?: number;
 }
 
-interface RsPreviewOpts {
-  preview: HTMLElement;
-  paper: string;
-  layout: RsLayoutFn;
-  cid: string;
-  students: FvStudent[];
-  ctx: ReportBlockCtx;
-}
-
 interface RsSummaryOpts {
   paper: string;
   layout: RsLayoutFn;
@@ -565,8 +556,6 @@ interface ExAnswerJson {
   why?: Record<string, unknown> | string;
   [k: string]: unknown;
 }
-
-// ── teacher/page-observations.ts: the Observations page ────────────────────────────────────────
 
 /** What fv:id-rekeyed says when a saved record takes its server id. */
 interface ObRekey {

@@ -12,12 +12,9 @@
    outbox (shared/offline-queue.ts), so _writeRpc hands each write straight
    to the client as it is made: `sent()` is the order the screen asked for
    the writes, before the outbox merges writes to one cell. */
-import { appScript } from './app-source.js';
-import { runInThisContext } from 'vm';
 import { makeFakeSupabase, settle } from './fake-supabase.js';
-import { mount, unmount, click, fire, key } from './gradebook-dom.js';
 
-export { settle, click, fire, key };
+export { settle };
 
 /* Server-shaped ids: a write is only sent for ids the server knows. */
 export const U = n => '00000000-0000-4000-8000-' + String(n).padStart(12, '0');
@@ -156,94 +153,4 @@ export function stored(field, cid) {
 /* True when localStorage holds exactly what the cache does. */
 export function storedMatchesCache(field, cid) {
   return JSON.stringify(stored(field, cid)) === JSON.stringify(_cache[field][cid]);
-}
-
-/* ── The desktop pages on a linkedom document ───────────────────────────
-   tests/helpers/gradebook-dom.js draws the gradebook on a linkedom page and
-   gives it focus events; the real teacher/page-assignments.ts is loaded on
-   top of it, as teacher/app.html does. linkedom keeps no `checked`
-   property, so tick() sets the attribute the page's selectors read too. */
-let realPage = null;
-
-function loadAssignmentsPage() {
-  realPage = window.PageAssignments;
-  runInThisContext(appScript('teacher/crit-bank.ts'), { filename: 'teacher/crit-bank.ts' });
-  /* crit-comment.js is a module the grader's own modules import (tests/setup.js loads them): running its text again
-     would make a second CritComment beside theirs, so the page uses the one they share, as the app does. */
-  if (!window.CritComment)
-    runInThisContext(appScript('teacher/crit-comment.ts'), { filename: 'teacher/crit-comment.ts' });
-  runInThisContext(appScript('teacher/rubric-comment-lines.ts'), {
-    filename: 'teacher/rubric-comment-lines.ts',
-  });
-  runInThisContext(appScript('teacher/page-assignments.ts'), { filename: 'teacher/page-assignments.ts' });
-}
-
-/* The grader dialog over the gradebook, open on one student. */
-export function openGrader(seed, cid, aid, sid) {
-  mount(seed, { course: cid });
-  loadAssignmentsPage();
-  window.PageAssignments.openGrader(cid, aid, sid);
-  return document.getElementById('grader-overlay');
-}
-
-/* The Assignments page itself. */
-export function openAssignments(seed, cid, params) {
-  const doc = mount(seed, { course: cid });
-  PageGradebook.destroy();
-  const toolbar = doc.createElement('div');
-  toolbar.id = 'page-toolbar-mount';
-  doc.body.insertBefore(toolbar, doc.body.firstChild);
-  loadAssignmentsPage();
-  window.PageAssignments.init({ course: cid, ...params });
-  return doc;
-}
-
-export function closePages() {
-  if (realPage) {
-    if (window.PageAssignments.graderOpen()) window.PageAssignments.closeGrader();
-    window.PageAssignments.destroy();
-  }
-  unmount();
-  if (realPage) window.PageAssignments = realPage;
-  realPage = null;
-}
-
-/* Tick or clear a checkbox the way a click does. */
-export function tick(box, on) {
-  box.checked = !!on;
-  if (on) box.setAttribute('checked', '');
-  else box.removeAttribute('checked');
-  click(box);
-  fire(box, 'change');
-}
-
-/* Take the focus off a field, as clicking away does. gradebook-dom.js puts
-   its focus tracking on Element.prototype, where linkedom's own
-   HTMLElement.blur() hides its blur(); this calls the tracked one, which
-   sends blur and focusout up to the page's document listeners. */
-export function leave(field) {
-  let proto = Object.getPrototypeOf(field);
-  while (proto && !Object.prototype.hasOwnProperty.call(proto, 'focus')) proto = Object.getPrototypeOf(proto);
-  proto.blur.call(field);
-}
-
-/* Type into a field and leave it: the pages save on blur. */
-export function typeAndLeave(field, text) {
-  field.focus();
-  field.value = text;
-  fire(field, 'input');
-  leave(field);
-}
-
-/* Press the OK button of the confirm dialog that is up (teacher/ui.ts). */
-export function confirmOk() {
-  const ok = document.getElementById('confirm-ok-btn');
-  if (!ok) throw new Error('no confirm dialog is open');
-  ok.onclick();
-}
-
-/* The Undo toast's text, or null when none is up. */
-export function toastText() {
-  const t = document.querySelector('#undo-toast span');
-  return t ? t.textContent : null;
 }

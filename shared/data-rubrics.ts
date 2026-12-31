@@ -908,20 +908,16 @@ export function deleteRubric(cid: string, rubricId: string) {
 
 // The bridge: the classic files read these as globals until each imports them.
 Object.assign(window, {
-  _rubricName,
   _rubricCriteriaPayload,
   _overallCommentsOf,
-  RUBRIC_STYLES,
   rubricStyle,
   _loadCanonicalRubrics,
   _canonicalRubricRowsToCache,
   _rubricSignature,
   _rubricsContentSignature,
-  _persistRubricsToCanonical,
   _resendRubricLinks,
   _setRubricCheckOne,
   setRubricPrints,
-  getCompetencyDescriptors,
   getCompetencyDescriptor,
   saveCompetencyDescriptors,
   loadCompetencyDescriptors,

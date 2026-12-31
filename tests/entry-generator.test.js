@@ -3,33 +3,21 @@
  * module tags become one entry module that imports the same files in the same order. Each case shows the whole page
  * and its files, in memory. For every refusal: a page it rewrites, a page it must still refuse, and the proof
  * catching a rewrite that goes wrong. Then the pages themselves (the phone, the student page, the desktop, the sign-in
- * and health pages): the same files in the same order as their tags had, and a second run changes nothing. Last, a
- * split's new file in the entries (scripts/split/cut.mjs).
+ * and health pages): the same files in the same order as their tags had, and a second run changes nothing.
  */
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import { planEntry, reportLines } from '../scripts/modules/entry.mjs';
 import { proveEntry } from '../scripts/modules/entry-prove.mjs';
-import {
-  BLOCK_NOTE,
-  EARLY,
-  ENTRY_PAGES,
-  GENERATED_MARK,
-  entriesWithPiece,
-  entryRelOf,
-  readEntry,
-} from '../scripts/modules/entry-page.mjs';
-import { isGeneratedList } from '../scripts/modules/entry-list.mjs';
-import { cycles, loadTimeUse, offeredBy, runOrder } from '../scripts/modules/entry-checks.mjs';
+import { BLOCK_NOTE, ENTRY_PAGES, GENERATED_MARK, entryRelOf, readEntry } from '../scripts/modules/entry-page.mjs';
+import { cycles, loadTimeUse } from '../scripts/modules/entry-checks.mjs';
 import { diskRepo, overlay } from '../scripts/modules/repo.mjs';
-import { codeOf } from '../scripts/source-code.mjs';
 import { entryFiles, pageFiles } from './helpers/entry-files.js';
 import { studentPageScripts } from './helpers/student-page-context.js';
 
 const memRepo = files => ({ root: '/nowhere', list: () => Object.keys(files), read: rel => files[rel] ?? null });
 const codes = plan => plan.refusals.map(r => r.code);
-/* A page in the phone's folder with no early list (entry-page.mjs EARLY names the real phone page; its early list
-   has a describe block of its own below). */
+/* A page in the phone's folder. */
 const PAGE = 'teacher-mobile/fixture.html';
 const ENTRY = 'teacher-mobile/entry.js';
 /* The old computer app's page is still built and goes soon: entry-generator-old-page.test.js holds it. */
@@ -500,7 +488,7 @@ const REWRITTEN = [
     page: 'teacher-mobile/index.html',
     entry: 'teacher-mobile/entry.js',
     frozen: 'tests/fixtures/entry/teacher-mobile-tags.json',
-    guard: '<script src="../shared/entry-guard.js" data-fv-early="../teacher-mobile/entry-early.js"></script>',
+    guard: '<script src="../shared/entry-guard.js"></script>',
   },
   {
     name: 'the student page',
@@ -554,7 +542,6 @@ for (const { name, page: PAGE, entry: ENTRY, frozen: FROZEN, guard: GUARD_TAG, p
       expect(plan.refusals).toEqual([]);
       expect(plan.html).toBe(disk.read(PAGE));
       expect(plan.entry).toBe(disk.read(ENTRY));
-      expect(plan.early).toBe(plan.earlyRel ? disk.read(plan.earlyRel) : null);
     });
 
     it("after a merge that conflicts on the page, main's page and one new tag make the entry again, the new file in place", () => {
@@ -585,7 +572,6 @@ for (const { name, page: PAGE, entry: ENTRY, frozen: FROZEN, guard: GUARD_TAG, p
       expect(plan.dropped).toEqual([]);
       expect(plan.run).toEqual([...items.slice(0, at).map(i => i.rel), fresh, ...items.slice(at).map(i => i.rel)]);
       expect(plan.html).toBe(page);
-      expect(plan.early).toBe(plan.earlyRel ? disk.read(plan.earlyRel) : null);
       expect(plan.entry.replace("import './new-part.js';\n", '')).toBe(disk.read(ENTRY));
       expect(
         plan.entry
@@ -642,201 +628,6 @@ describe('the tests read the entries', () => {
   });
 });
 
-/* A split's new module (scripts/split/cut.mjs) goes into each entry that imports the file it was cut from, right
-   before it: where its tag went before the entries. */
-describe("a split's new file in the entries", () => {
-  const disk = diskRepo(process.cwd());
-  const read = rel => disk.read(rel);
-
-  it('goes right before the file it came from, in every entry that imports that file, and nowhere else', () => {
-    const out = entriesWithPiece(read, 'shared/student-voice.ts', 'shared/student-voice-quote.js').filter(
-      e => e.entryRel !== 'teacher/entry.js',
-    );
-    expect(out.map(e => e.entryRel).sort()).toEqual(['teacher-mobile/entry.js']);
-    for (const { entryRel, text } of out) {
-      const before = readEntry(read(entryRel), entryRel).items.map(i => i.rel);
-      const after = readEntry(text, entryRel);
-      expect(after.problems).toEqual([]);
-      const at = before.indexOf('shared/student-voice.ts');
-      expect(after.items.map(i => i.rel)).toEqual([
-        ...before.slice(0, at),
-        'shared/student-voice-quote.js',
-        ...before.slice(at),
-      ]);
-    }
-  });
-
-  it("goes above the file's own comment lines, which stay with it", () => {
-    // teacher-mobile/entry.js carries a comment above outbox-store.js's import.
-    const [phone] = entriesWithPiece(read, 'shared/outbox-store.ts', 'shared/outbox-first.js').filter(
-      e => e.entryRel === 'teacher-mobile/entry.js',
-    );
-    const items = readEntry(phone.text, 'teacher-mobile/entry.js').items;
-    const at = items.findIndex(i => i.rel === 'shared/outbox-store.ts');
-    expect(items[at - 1]).toEqual({ rel: 'shared/outbox-first.js', notes: [] });
-    expect(items[at].notes).toEqual(
-      readEntry(read('teacher-mobile/entry.js'), 'teacher-mobile/entry.js').items[at - 1].notes,
-    );
-    expect(items[at].notes.length).toBeGreaterThan(0);
-  });
-
-  it('leaves an entry that does not import the file, or imports the new one already', () => {
-    expect(entriesWithPiece(read, 'teacher-mobile/none.js', 'teacher-mobile/x.js')).toEqual([]);
-    expect(entriesWithPiece(read, 'shared/student-voice.ts', 'shared/questionnaires.ts')).toEqual([]);
-  });
-
-  it('is read back by the generator unchanged: a second run keeps the line where it is', () => {
-    const [phone] = entriesWithPiece(read, 'shared/student-voice.ts', 'shared/student-voice-quote.js').filter(
-      e => e.entryRel === 'teacher-mobile/entry.js',
-    );
-    const now = overlay(
-      disk,
-      new Map([
-        ['teacher-mobile/entry.js', phone.text],
-        ['shared/student-voice-quote.js', 'export {};\n'],
-      ]),
-    );
-    const plan = planEntry(now, 'teacher-mobile/index.html');
-    expect(plan.refusals).toEqual([]);
-    expect(plan.entry).toBe(phone.text);
-    expect(plan.html).toBe(disk.read('teacher-mobile/index.html'));
-  });
-});
-
-/* The phone's early list (docs/plans/es-modules-plan.md, "Early files"): its first files, through the session's
-   restore, started by the guard the moment it runs; the entry imports the same files first. */
-describe("the phone's early list, teacher-mobile/entry-early.js", () => {
-  const disk = diskRepo(process.cwd());
-  const PHONE = 'teacher-mobile/index.html';
-  const EARLY_REL = 'teacher-mobile/entry-early.js';
-  const read = rel => disk.read(rel);
-  const run = entryFiles('teacher-mobile/entry.js');
-  const early = entryFiles(EARLY_REL);
-  const phoneWith = files => overlay(disk, new Map(Object.entries(files)));
-
-  it("is the entry's first files, through shared/supabase.ts, and a generated list", () => {
-    expect(EARLY[PHONE]).toBe('shared/supabase.ts');
-    expect(early).toEqual(run.slice(0, run.indexOf('shared/supabase.ts') + 1));
-    expect(early).toEqual(expect.arrayContaining(['shared/outbox-store.ts', 'shared/loading-screen.ts']));
-    expect(isGeneratedList(disk.read(EARLY_REL))).toBe(true);
-  });
-
-  it('runs as the first part of the run order: the list first, then the entry, is the entry alone', () => {
-    const alone = runOrder(run, read);
-    expect(runOrder([...early, ...run], read)).toEqual(alone);
-    expect(runOrder(early, read)).toEqual(alone.slice(0, runOrder(early, read).length));
-  });
-
-  it("the guard's tag names it, and the student page's names none", () => {
-    expect(disk.read(PHONE)).toContain(
-      '<script src="../shared/entry-guard.js" data-fv-early="../teacher-mobile/entry-early.js">',
-    );
-    expect(EARLY['s/index.html']).toBeUndefined();
-    expect(disk.read('s/index.html')).not.toContain('data-fv-early');
-    expect(planEntry(disk, 's/index.html').early).toBe(null);
-  });
-
-  it('is proved with the page, and the proof refuses it edited by hand or not named by the guard', () => {
-    expect(proveEntry(disk, disk, PHONE).ok).toBe(true);
-    const lines = disk.read(EARLY_REL).split('\n');
-    const i = lines.indexOf("import '../shared/outbox-store.ts';");
-    [lines[i], lines[i + 1]] = [lines[i + 1], lines[i]];
-    expect(proveEntry(disk, phoneWith({ [EARLY_REL]: lines.join('\n') }), PHONE).lines.join('\n')).toMatch(
-      new RegExp(`entry-early\\.js is not the entry's first ${early.length} files`),
-    );
-    const unnamed = disk.read(PHONE).replace(' data-fv-early="../teacher-mobile/entry-early.js"', '');
-    expect(proveEntry(disk, phoneWith({ [PHONE]: unnamed }), PHONE).lines.join('\n')).toMatch(
-      /the guard does not name teacher-mobile\/entry-early\.js/,
-    );
-    const named = disk
-      .read('s/index.html')
-      .replace('data-fv-words="student"', 'data-fv-words="student" data-fv-early="../s/entry-early.js"');
-    expect(proveEntry(disk, phoneWith({ 's/index.html': named }), 's/index.html').lines.join('\n')).toMatch(
-      /the guard names an early list, and s\/index.html has none/,
-    );
-  });
-
-  it('EARLY_REACHES_LATE: an early file that imports a file the page runs later', () => {
-    const plan = planEntry(
-      phoneWith({ 'shared/loading-screen.ts': "import './data.ts';\n" + disk.read('shared/loading-screen.ts') }),
-      PHONE,
-    );
-    expect(codes(plan)).toEqual(['EARLY_REACHES_LATE']);
-    expect(plan.refusals[0].text).toMatch(/shared\/data\.ts/);
-    expect(plan.html).toBe(null);
-  });
-
-  it('EARLY_PAGE_NOT_READ: the page goes on after its module tags', () => {
-    const page = disk.read(PHONE).replace('  </body>', '    <div id="late-part"></div>\n  </body>');
-    expect(codes(planEntry(phoneWith({ [PHONE]: page }), PHONE))).toEqual(['EARLY_PAGE_NOT_READ']);
-  });
-
-  it('EARLY_TAKEN: an early list the generator did not write', () => {
-    expect(codes(planEntry(phoneWith({ [EARLY_REL]: "import '../shared/html.ts';\n" }), PHONE))).toEqual([
-      'EARLY_TAKEN',
-    ]);
-  });
-
-  it('EARLY_IMPORTS_AT_LOAD: an early file (or one it imports) that calls import() as it loads', () => {
-    const top = phoneWith({
-      'shared/loading-screen.ts': "import('./data.ts');\n" + disk.read('shared/loading-screen.ts'),
-    });
-    expect(codes(planEntry(top, PHONE))).toEqual(['EARLY_IMPORTS_AT_LOAD']);
-    const deep = phoneWith({ 'shared/outbox-idb.ts': "import('./data.ts');\n" + disk.read('shared/outbox-idb.ts') });
-    expect(planEntry(deep, PHONE).refusals.map(r => r.text)).toEqual([
-      'shared/outbox-idb.ts calls import() as it loads',
-    ]);
-    // One called later, from a function nothing calls as the file loads, is fine.
-    const later = phoneWith({
-      'shared/loading-screen.ts':
-        "export function later() { return import('./data.ts'); }\n" + disk.read('shared/loading-screen.ts'),
-    });
-    expect(codes(planEntry(later, PHONE))).toEqual([]);
-  });
-
-  it("an inline script after the module tags that shares a name with an early file; the phone's own does not", () => {
-    const offered = [...offeredBy(codeOf('shared/html.ts', disk.read('shared/html.ts')))][0];
-    const inline = code =>
-      phoneWith({
-        [PHONE]: disk.read(PHONE).replace('  </body>', `    <script>\n      ${code}\n    </script>\n  </body>`),
-      });
-    expect(planEntry(inline(`var x = window.${offered};`), PHONE).refusals).toEqual([
-      {
-        code: 'EARLY_SETS_FOR_CLASSIC',
-        text: `the inline script after the module tags reads ${offered} (from shared/html.ts) as it loads`,
-      },
-    ]);
-    // The phone's: it registers the service worker at DOMContentLoaded, and reads window and navigator only.
-    const html = disk.read(PHONE);
-    const own = html.slice(html.indexOf('data-fv-entry></script>'));
-    expect(own).toContain("navigator.serviceWorker.register('/sw.js')");
-    expect(planEntry(disk, PHONE).refusals).toEqual([]);
-  });
-
-  it('EARLY_READS_CLASSIC and EARLY_SETS_FOR_CLASSIC: a classic defer tag that used to run before the early files', () => {
-    const offered = [...offeredBy(codeOf('shared/html.ts', disk.read('shared/html.ts')))][0];
-    expect(offered).toBeTruthy();
-    const withClassic = text =>
-      phoneWith({
-        [PHONE]: disk
-          .read(PHONE)
-          .replace(
-            '    <script src="../vendor/supabase.min.js"></script>',
-            '    <script defer src="../shared/fake-classic.js"></script>\n    <script src="../vendor/supabase.min.js"></script>',
-          ),
-        'shared/fake-classic.js': text,
-      });
-    const reads = withClassic('window.FakeClassic = 1;\n');
-    const readsIt = overlay(
-      reads,
-      new Map([['shared/html.ts', 'var fake = window.FakeClassic;\n' + disk.read('shared/html.ts')]]),
-    );
-    expect(codes(planEntry(readsIt, PHONE))).toEqual(['EARLY_READS_CLASSIC']);
-    expect(codes(planEntry(withClassic(`var x = window.${offered};\n`), PHONE))).toEqual(['EARLY_SETS_FOR_CLASSIC']);
-    expect(codes(planEntry(withClassic('var y = 1;\n'), PHONE))).toEqual([]);
-  });
-});
-
 /* A page with no loading screen of its own (the sign-in and health pages): the generator links the stylesheet the
    guard's screen needs in its head, so the screen is styled even when the connection drops after the page arrives. */
 describe("the guard's stylesheet in a page's head", () => {
@@ -869,16 +660,5 @@ describe("the guard's stylesheet in a page's head", () => {
     expect(bare).not.toContain('loading-screen.css');
     const lines = proveEntry(disk, overlay(disk, new Map([['login.html', bare]])), 'login.html').lines.join('\n');
     expect(lines).toMatch(/does not link shared\/loading-screen\.css/);
-  });
-});
-
-describe('the early lists', () => {
-  const disk = diskRepo(process.cwd());
-
-  it('the sign-in and health pages have none', () => {
-    for (const page of ['login.html', 'health.html']) {
-      expect(EARLY[page]).toBeUndefined();
-      expect(disk.read(page)).not.toContain('data-fv-early');
-    }
   });
 });

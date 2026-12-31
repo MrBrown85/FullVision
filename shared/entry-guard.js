@@ -28,8 +28,6 @@
    s/student.js draws over. The student page loads no Sentry (docs/plans/student-page-build-plan.md: its data stays
    in Canada), so there it reports nothing.
 
-   On a page with early files (data-fv-early on its tag), it also starts them, the moment it runs (startEarly).
-
    A classic script, not a module: it must run when the entry cannot. No app file reads it; it reads nothing of
    theirs. Styles: shared/loading-screen.css (.app-loading.is-failed). */
 (function () {
@@ -57,7 +55,6 @@
   };
   const me = /** @type {HTMLScriptElement | null} */ (document.currentScript);
   const KIND = me && me.getAttribute('data-fv-words') === 'student' ? 'student' : 'teacher';
-  startEarly(me && me.getAttribute('data-fv-early'));
   const SAY = WORDS[KIND];
   const NETWORK = SAY.network;
   const BROKE = SAY.broke;
@@ -67,22 +64,6 @@
     /** @type {{ el: HTMLElement, kids: Node[], role: string | null, own: boolean, drawn: boolean } | null} */ (null);
   /** @type {string[]} the files whose own tag or preload link fired `error` */
   const failedFiles = [];
-
-  /* The page's early files (scripts/modules/entry-page.mjs EARLY) start now and run as they arrive; the entry imports
-     them first too, and a module runs once (docs/plans/es-modules-plan.md, "Early files"). A failure is left to the
-     entry, which fails or throws on the same file; a bad address is left alone. import() is syntax: every browser the
-     app supports has had it in a classic script since 2018 (Safari 11.1, Chrome 63, Firefox 67). */
-  /** @param {string | null} early */
-  function startEarly(early) {
-    if (!early) return;
-    let url;
-    try {
-      url = new URL(early, document.baseURI).href;
-    } catch (e) {
-      return;
-    }
-    import(url).catch(function () {});
-  }
 
   /** @param {EventTarget | null} t */
   function isEntry(t) {
@@ -313,8 +294,8 @@
   }
 
   /* The screen as it was, to put back if the files arrive after a hang. The page's own first frame carries
-     data-fv-drawn until shared/loading-screen.js fills it; that file, an early one, may run after this screen is up
-     (the entry failed while the early list was still arriving), and must not fill it over the screen. */
+     data-fv-drawn until shared/loading-screen.js fills it; that file may run after this screen is up (the files arrived
+     after a hang), and must not fill it over the screen. */
   /**
    * @param {HTMLElement} el
    * @param {boolean} own
@@ -334,8 +315,7 @@
   /* The page's loading screen, or one of its own when the page's cannot be trusted to stay: on the student page its
      first frame is inside #app, which s/student.js may draw over; and after a throw the files before the one that
      threw have run, and may still be at work (the desktop's router, booted before a later file threw, fades
-     #app-loading out and removes it once the app has drawn). After a failed download or a hang no app file has run
-     but the early ones, which leave the screen to the guard (remember). */
+     #app-loading out and removes it once the app has drawn). After a failed download or a hang no app file has run. */
   /**
    * @param {boolean} threw
    * @returns {{ el: HTMLElement, own: boolean }}

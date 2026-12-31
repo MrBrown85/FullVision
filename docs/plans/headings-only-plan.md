@@ -13,7 +13,7 @@ A per-course choice in the New Class wizard, **Grade By: Competencies | Headings
 - **Heading I Can statements** (`data/bc-curriculum-heading-ican.json`): two or three per heading, up to five for headings with seven or more competencies, written from the course's own competencies. Each records the competency ids it covers in `covers`; CI fails a heading with an uncovered competency or a code in a statement's text. The competency I Can rules and word caps apply. Written as the bank's were: 56 exemplars for Colin, the rest adapted, then an independent review.
 - **Heading rubrics** (`data/bc-curriculum-heading-rubric.json`): one row per I Can statement, named for the skill, four descriptor cells per row (a verb phrase, never "I can"), level order following the class's grade. **Competency rubrics** get written cells to the same standard (about 5,029 rows), read by "+ From Competency" and the printed Competency Rubric; a teacher's own wording still wins.
 - **Folders Count as One:** a course by headings has no folders, so its overall is the plain mean of its headings. No formula in `calc.js` changes; tests prove it.
-- **Generate:** Phase 1 words a heading as a hand-made competency of that name; Phase 3 writes heading course sets (likely 150–250 sets) by `docs/course-sets/WRITE-BRIEF.md`, after Colin approves a sample.
+- **Generate:** Phase 1 words a heading as a hand-made competency of that name; Phase 3 writes heading course sets (likely 150–250 sets) by `docs/comment-bank.md`, after Colin approves a sample.
 
 ## Switching an Existing Class
 

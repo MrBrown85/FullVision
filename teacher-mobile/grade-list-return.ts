@@ -187,14 +187,6 @@ export function askReturnAll(cid: string, aid: string, button: HTMLElement | nul
 }
 /* ── The student card's To Return list ───────────────────────── */
 
-/* The assessments on which `sid` has a draft, newest first: the rows of
-       the card's To Return list (teacher-mobile/card-widgets.js). Empty in a
-       class that holds no grades. */
-export function studentDrafts(cid: string, sid: string) {
-  var classId = toClassId(cid);
-  if (!holdsGrades(classId)) return [];
-  return _newestFirst(classId).filter(({ id }) => readToReturn(classId, id, [toStudentId(sid)]));
-}
 /* Return on a row of the card's To Return list. The row names the
        student and shows the grade, so returning that one grade is one tap.
        On pair or group work a partner's draft is returned with it, so it

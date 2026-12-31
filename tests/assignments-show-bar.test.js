@@ -9,7 +9,7 @@
  */
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { U, seedClass, clearClass, closePages } from './helpers/pin-save-paths.js';
+import { U, seedClass, clearClass } from './helpers/pin-save-paths.js';
 
 const CID = U(1);
 const LAB = U(31); // Students Send Photos: 0-4 sent (3 graded, 4 returned)
@@ -78,7 +78,6 @@ beforeEach(() => {
   localStorage.clear();
 });
 afterEach(() => {
-  closePages();
   clearClass(CID);
   localStorage.clear();
   window.isDemoMode = wasDemo;

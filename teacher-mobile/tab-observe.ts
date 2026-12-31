@@ -18,7 +18,6 @@ import {
   observationIdNow,
   studentIdNow,
   toAssessmentId,
-  toObservationId,
   toRowId,
   toStudentId,
   toTagId,
@@ -1200,12 +1199,6 @@ export const MObserve = (function () {
     if (window.MStudentDetail && MStudentDetail.refreshEvidence) MStudentDetail.refreshEvidence(cid);
   }
 
-  /* Deleted, and waiting on its Undo. */
-  function isPending(obId: string) {
-    var waiting = readDeletedObservation();
-    return !!waiting && observationIdNow(waiting.id) === observationIdNow(toObservationId(obId));
-  }
-
   /* The old student picker, which nothing draws. shell.ts still hears its presses. */
   function noPicker(_query?: string) {}
 
@@ -1213,7 +1206,6 @@ export const MObserve = (function () {
 
   return {
     renderFeed: renderFeed,
-    isPending: isPending,
     applyFilter: applyFilter,
     showMore: showMore,
     presentNewObsSheet: presentNewObsSheet,

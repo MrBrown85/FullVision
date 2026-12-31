@@ -1431,7 +1431,6 @@ export function showBulletinAgain(cid: string, id: string, ids?: string[] | null
 
 // The bridge: the classic files read these as globals until each imports them.
 Object.assign(window, {
-  BULLETIN_WORDS_MAX,
   BULLETIN_NAME_MAX,
   BULLETIN_PAGES_MAX,
   BULLETIN_BUCKET,
@@ -1442,7 +1441,6 @@ Object.assign(window, {
   bulletinLinkHost,
   bulletinDraftProblem,
   bulletinPayload,
-  _bltAssessmentOk,
   bulletinSeenText,
   bulletinReactionText,
   bulletinsSorted,
@@ -1454,7 +1452,6 @@ Object.assign(window, {
   _bltSavePending,
   _bltDropPending,
   bulletinsState,
-  releaseBulletinPictures,
   dropReturnedBulletin,
   _bltReturn,
   _bltWriteBegan,

@@ -16,7 +16,7 @@ const LAZY = {
   phone: ['shared/bank-proficiency.js', 'shared/bank-comment.js', 'curriculum_data.js', 'shared/seed-data.js'],
   student: [
     'shared/constants.ts', // s/app.ts:2072 (GRADE_FILES)
-    'shared/calc.ts', // s/app.ts:2078
+    'shared/student-grades.ts', // s/app.ts (GRADE_FILES)
     'shared/photo-shrink.ts', // s/send.ts
     'shared/photo-readers.ts', // s/send.ts
     'shared/photo-queue.ts', // s/send.ts:813
@@ -144,7 +144,7 @@ export function definedIn(ast) {
       }
     },
     // A module's bridge for plain functions, Object.assign(window, { esc, icon16 }), and its getter-and-setter bridge,
-    // Object.defineProperties(window, { X: { get, set } }) (docs/plans/es-modules-plan.md; scripts/modules/rules.mjs).
+    // Object.defineProperties(window, { X: { get, set } }) (docs/plans/es-modules-plan.md).
     CallExpression(n) {
       const [target, obj] = n.arguments;
       if (

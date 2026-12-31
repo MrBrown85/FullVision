@@ -67,6 +67,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, posix, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
+import { buildSync } from 'esbuild';
 import { parse } from 'acorn';
 import { simple } from 'acorn-walk';
 import { sourceTypeOf } from '../../scripts/source-type.mjs';
@@ -92,11 +93,22 @@ function withImports(text, rel, module) {
   return out;
 }
 
+// What works a grade out comes from layer/, whose files put nothing on the page's window: they run here in one, as built.
+const ENGINE = 'shared/student-grades.ts';
+let engine = '';
+function engineCode() {
+  const contents = "export { gradesOnPage } from './layer/student-page/student-grades.ts';";
+  const stdin = { contents, resolveDir: ROOT, loader: 'ts' };
+  engine ||= buildSync({ stdin, bundle: true, write: false, format: 'iife', globalName: 'engine' }).outputFiles[0].text;
+  return engine + '\nconst { gradesOnPage } = engine;\n';
+}
+
 /* A file's text to run in the page's context: a classic script as it is, a module's text (appSource) in a block,
    so its own names stay its own, as in a browser, and what it offers reaches the page through its bridge. */
-function asScript(file) {
+export function asScript(file) {
   const module = sourceTypeOf(codeOf(String(file), readFileSync(file, 'utf8'))) === 'module';
   const text = withImports(appSource(file), relative(ROOT, file), module);
+  if (relative(ROOT, file) === ENGINE) return '(function () {' + engineCode() + text + '\n})();';
   return module ? '{' + text + '\n}' : text;
 }
 
@@ -537,38 +549,5 @@ export function openStudentPage(opts = {}) {
     send: sel => {
       find(sel).dispatchEvent(new window.Event('submit', { bubbles: true }));
     },
-  });
-}
-
-/**
- * A `page` reply written with each grade as the score tables' rows
- * ({ score, tag_scores, rubric_scores }, what get_assessment_detail gives a
- * teacher) as the server sends it: each grade a copy, { v, value, modifier,
- * comment, tags, criteria, checks } (migrations/2026110902_grade_return.sql,
- * 3). Everything else in the reply is left as written.
- */
-export function asServerSends(reply) {
-  const level = (r, criterion) =>
-    Object.assign(
-      { value: r.value, modifier: r.modifier || 0, comment: r.comment || null },
-      criterion ? { beyond: r.beyond || null } : {},
-    );
-  const copy = rows => {
-    if (!rows) return rows;
-    const score = rows.score || {};
-    return {
-      v: 1,
-      value: score.value == null ? null : score.value,
-      modifier: score.value == null ? 0 : score.modifier || 0,
-      comment: score.comment || null,
-      tags: Object.fromEntries((rows.tag_scores || []).map(r => [r.tag_id, level(r, false)])),
-      criteria: Object.fromEntries((rows.rubric_scores || []).map(r => [r.criterion_id, level(r, true)])),
-      checks: [],
-    };
-  };
-  return Object.assign({}, reply, {
-    assessments: (reply.assessments || []).map(a =>
-      'grade' in a ? Object.assign({}, a, { grade: copy(a.grade) }) : a,
-    ),
   });
 }

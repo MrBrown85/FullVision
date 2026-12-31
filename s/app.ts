@@ -1985,7 +1985,7 @@ export interface StudentAppState {
     watchRows();
   }
 
-  /* shared/constants.js and shared/calc.js work out and word a result. They are fetched here, when a screen that
+  /* shared/student-grades.ts works out a result, and shared/constants.js names a rubric's levels. They are fetched here, when a screen that
      shows a grade is about to open, so a questionnaire or report slip never loads them (plan, section 5: the page
      stays light on a school Chromebook). A file already in is not fetched again; one that failed is tried again on
      the next call. whenGradesAreIn(true), on a card's Is This You?, only preloads them: they come down while the
@@ -2009,11 +2009,11 @@ export interface StudentAppState {
       () => import('../shared/constants.ts'),
     ],
     [
-      '../shared/calc.ts',
+      '../shared/student-grades.ts',
       function () {
-        return typeof assessmentCellValue === 'function';
+        return typeof StudentView !== 'undefined' && StudentView.canGrade();
       },
-      () => import('../shared/calc.ts'),
+      () => import('../shared/student-grades.ts'),
     ],
     // What the page draws from (S4-F1); index.html names it, so it is fetched only for an older copy.
     [

@@ -29,12 +29,6 @@ export const MComponents = (function () {
     return _AVATAR_COLORS[Math.abs(hash) % _AVATAR_COLORS.length];
   }
 
-  function avatarInitials(st: FvStudent): string {
-    var first = (st.preferred || st.firstName || '').charAt(0);
-    var last = (st.lastName || '').charAt(0);
-    return (first + last).toUpperCase();
-  }
-
   /* ── Navigation Bar ────────────────────────────────────────── */
   function navBar(opts: McNavOpts): string {
     var back = '';
@@ -407,26 +401,6 @@ export const MComponents = (function () {
     return window.MBulletinsModel.dayLabel(isoStr);
   }
 
-  function dateGroupLabel(dateStr: string): string {
-    var today = new Date();
-    today.setHours(0, 0, 0, 0);
-    var d;
-    // Parse YYYY-MM-DD as a local calendar date. new Date('YYYY-MM-DD')
-    // is interpreted as UTC and shifts backward in western time zones.
-    if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr || '')) {
-      var parts = dateStr.split('-');
-      d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
-    } else {
-      d = new Date(dateStr);
-    }
-    d.setHours(0, 0, 0, 0);
-    var diff = Math.round((today.getTime() - d.getTime()) / 86400000);
-    if (diff === 0) return 'Today';
-    if (diff === 1) return 'Yesterday';
-    if (diff < 7) return 'This week';
-    return 'Earlier';
-  }
-
   /* ── HTML escape ───────────────────────────────────────────── */
   /* shared/html.js's esc, under the name the phone code has always used. */
   function _esc(str: unknown): string {
@@ -552,7 +526,6 @@ export const MComponents = (function () {
     fineTuneButtonsHTML: fineTuneButtonsHTML,
     ICONS: ICONS,
     avatarColor: avatarColor,
-    avatarInitials: avatarInitials,
     navBar: navBar,
     tabBar: tabBar,
     presentSheet: presentSheet,
@@ -563,7 +536,6 @@ export const MComponents = (function () {
     setupScrollTitle: setupScrollTitle,
     haptic: haptic,
     relativeTime: relativeTime,
-    dateGroupLabel: dateGroupLabel,
     esc: _esc,
     profBg: profBg,
     setupOfflineDetection: setupOfflineDetection,

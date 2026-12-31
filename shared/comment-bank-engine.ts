@@ -5534,17 +5534,6 @@ export const CommentBank = (function () {
     return n;
   }
 
-  /* Whether a Habit Ratings frame (bank hl001-hl120: one habit at one
-     rating, `habit` and `level`) may fill the habits step: only when exactly
-     one habit is rated Sometimes or Rarely and the frame is that habit's,
-     so the draft names it specifically; the frame shares the summary's tier
-     (specificity) and rotates with its frames, least used first. The
-     summary sentence is the only pick everywhere else; Other Wording and
-     Browse Sentences offer every frame whose rating matches (fits()). */
-  function habitCellFits(s: CbSentence, ctx: CbCtx) {
-    return !!s.habit && !!ctx._habitAlone && ctx._habitAlone === s.habit;
-  }
-
   /* Whether a sentence can fill a step for this student, before the rest of
      the draft is known: its part and group, it fits, it names the step's
      preferred slot when that has a value, and no slot the step rules out. */
@@ -8201,7 +8190,6 @@ export const CommentBank = (function () {
     USED_BY: USED_BY,
     effectiveHabits: effectiveHabits,
     habitSummary: habitSummary,
-    habitCellFits: habitCellFits,
     advises: advises,
     habitWords: habitWords,
     habitSay: habitSay,

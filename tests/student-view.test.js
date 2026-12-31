@@ -20,13 +20,12 @@
  */
 import './setup.js';
 import { readFileSync } from 'node:fs';
-import { appSource } from './helpers/app-source.js';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { signIn, seedClass, clearClass } from './helpers/pin-save-paths.js';
-import { openStudentPage } from './helpers/student-page-context.js';
+import { asScript, openStudentPage } from './helpers/student-page-context.js';
 import { parseHTML } from 'linkedom';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -417,9 +416,8 @@ function studentSide() {
       Date.parse(NOW) +
       ')',
   );
-  ['shared/constants.ts', 'shared/calc.ts', 'shared/student-view.ts'].forEach(f =>
-    // In a block: the page may have run these already, and a module's const cannot be declared twice.
-    vm.runInContext('{' + appSource(resolve(ROOT, f)) + '\n}', page.ctx, { filename: f }),
+  ['shared/constants.ts', 'shared/student-view.ts', 'shared/student-grades.ts'].forEach(f =>
+    vm.runInContext(asScript(resolve(ROOT, f)), page.ctx, { filename: f }),
   );
   return {
     page,
@@ -1120,8 +1118,8 @@ describe('a class with no grade_return rows yet (grades from before the rule was
 
 /* ── 6. The seam ────────────────────────────────────────────── */
 
-describe('shared/student-view.ts reads grades only through the seam', () => {
-  const SOURCE = read('shared/student-view.ts');
+describe('the student’s view reads grades only through the seam', () => {
+  const SOURCE = read('shared/student-view.ts') + read('shared/student-view-today.ts');
   /* The data layer's readers of a score, comment, note or tick on all work
      (the list tests/report-score-seam.test.js keeps report files from), and
      the cache itself. */

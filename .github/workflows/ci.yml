@@ -71,16 +71,6 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # A pull request that splits a plain script (shared/data.ts) must prove
-      # it. This finds every split in the diff between the commit checked out
-      # here and its first parent (on a pull request, GitHub's merge into
-      # main; on main, the merge itself), proves each, and checks each against
-      # the `Split-proof: <main file> -> <new file>` lines in the commits.
-      # Anything else passes with a notice. Runs before the steps below so the
-      # tree is still clean.
-      - name: Prove any split of a plain script
-        run: node scripts/split/ci-proof.mjs
-
       # Fails on a new innerHTML site the audit can't prove safe (not in
       # docs/xss-baseline.json). See scripts/audit-innerhtml.mjs.
       - name: Check innerHTML sites
@@ -207,16 +197,10 @@ jobs:
 
       # A pull request whose title starts with "Split:" moves top-level statements between app files and changes none:
       # every statement, bridged name and getter-and-setter the changed files held on main is in them now, node for
-      # node (scripts/split/cut-module.mjs, docs/plans/data-split-map.md).
+      # node (scripts/split/cut-module.mjs, docs/status/removing-old-code.md).
       - name: Prove a "Split:" pull request
         if: startsWith(github.event.pull_request.title, 'Split:')
         run: node scripts/split/cut-module.mjs --prove origin/${{ github.base_ref }}
-
-      # A pull request whose title starts with "TypeScript:" renames app files to .ts: each must run the same code
-      # as its .js, with no any or @ts-ignore added (scripts/types/prove-ts.mjs).
-      - name: Prove a "TypeScript:" pull request
-        if: startsWith(github.event.pull_request.title, 'TypeScript:')
-        run: node scripts/types/prove-ts.mjs --base origin/${{ github.base_ref }}
 
       - name: Collect changed files for format check
         id: changed-files
@@ -461,7 +445,7 @@ jobs:
   # Browser tests against dist/ served with the production CSP
   # (scripts/e2e-server.mjs) and a fake Supabase (e2e/helpers.js). dist/ is
   # the build Netlify deploys, made by the same scripts/build.sh: the Vite
-  # build (docs/plans/vite-plan.md). They run
+  # build (docs/ARCHITECTURE.md). They run
   # on every pull request and must pass before it merges (browser-tests,
   # below), so a red test is found before it lands, not on main after
   # (Colin, Nov 25, 2026). From Nov 11 they ran on main only, to spare PRs

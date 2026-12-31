@@ -68,6 +68,8 @@ struct ObsComposer: View {
   let delete: (Rules.NoteCard) -> Void
   @Environment(Teacher.self) private var teacher
   @FocusState private var writing: Bool
+  /// Whose words these are, though they have been signed out by the time the composer goes.
+  @State private var writer = ""
   @State private var toFlag: [Door.Student]?
   @State private var added = false
   @State private var busy = false
@@ -91,12 +93,13 @@ struct ObsComposer: View {
     .onChange(of: writing) { composing.writing = writing }
     .onChange(of: composing.writing) { if !composing.writing { writing = false } }
     .task(id: teacher.classID) {
+      writer = teacher.userID ?? ""
       if let openClass = teacher.openClass { composing.enter(openClass) }
-      if draft.text.isEmpty, editing == nil { composing.draft.text = teacher.unsent }
+      if draft.text.isEmpty, editing == nil { composing.draft.text = teacher.unsent[writer] ?? "" }
     }
     .onDisappear {
       composing.writing = false
-      if editing == nil { teacher.unsent = draft.text }
+      if editing == nil { teacher.unsent[writer] = draft.text }
     }
     .sensoryFeedback(.success, trigger: added)
     .sheet(item: $composing.picking) {
@@ -259,7 +262,7 @@ struct ObsComposer: View {
     if !sent.toFlag.isEmpty { toFlag = sent.toFlag }
     guard sent.isDone else { return }
     added.toggle()
-    teacher.unsent = ""
+    teacher.unsent[writer] = nil
     writing = false
   }
 }

@@ -1,35 +1,14 @@
 /**
- * The docs say what the code does. docs/ARCHITECTURE.md's shared script
- * order is the order the phone page runs them, every phone module is named
- * there, and no doc points sessions at the old work lists as current.
+ * The docs say what the code does. docs/ARCHITECTURE.md names every phone
+ * module, and no doc points sessions at the old work lists as current.
  */
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { phoneFiles } from './helpers/entry-files.js';
 
 const read = rel => readFileSync(new URL('../' + rel, import.meta.url), 'utf-8');
 const arch = read('docs/ARCHITECTURE.md');
 
 describe('docs/ARCHITECTURE.md', () => {
-  it('lists the shared scripts in the order the phone runs them, but for those it says the phone does without', () => {
-    /* The page's classic tags run as it is read; then its one module tag, teacher-mobile/entry.js, whose imports run
-       in the order written (docs/plans/es-modules-plan.md, slice 10). */
-    const tags = [...read('teacher-mobile/index.html').matchAll(/<script (?:defer )?src="\.\.\/([^"]+)"/g)];
-    const loaded = [...tags.map(m => m[1]), ...phoneFiles()];
-    const section = arch.slice(arch.indexOf('Shared runtime modules'), arch.indexOf('The phone loads'));
-    const [differences] = arch.slice(arch.indexOf('The phone loads')).split('\n');
-    // A bullet each, not numbered: a script added in the middle adds one line
-    // instead of renumbering every line after it.
-    const listed = [...section.matchAll(/^- .*?`((?:shared|vendor)\/[^`]+)`/gm)].map(m => m[1]);
-    expect(section).not.toMatch(/^\d+\. /m);
-    expect(listed.length).toBeGreaterThan(90);
-    expect(listed.filter(f => !loaded.includes(f) && !differences.includes('`' + f + '`'))).toEqual([]);
-    // The phone loads these three in another place: the first as the same sentence says, the others among its quiz files.
-    const elsewhere = ['shared/rubric-draft.ts', 'shared/quiz-piece.ts', 'shared/rubric-checks.ts'];
-    const both = listed.filter(f => loaded.includes(f) && !elsewhere.includes(f));
-    expect(loaded.filter(f => both.includes(f))).toEqual(both);
-  });
-
   it('names every phone module', () => {
     const phone = readdirSync(new URL('../teacher-mobile/', import.meta.url)).filter(
       f => f.endsWith('.ts') && !f.endsWith('.d.ts'),

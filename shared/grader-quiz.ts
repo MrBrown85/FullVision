@@ -114,15 +114,6 @@ export const GraderQuiz = (function () {
     return out;
   }
 
-  /** Whether any quiz of the class has an answer waiting (the Inbox shows it where Send Work is off).
-   **/
-  function waitingInClass(cid: string) {
-    return (getAssessments(cid) || []).some(function (a: FvAssessment) {
-      let w = a && a.id ? quizWork(cid, a.id) : null;
-      return !!w && w.sids.length > 0;
-    });
-  }
-
   /* Read what a signed-in class's quizzes need to be counted, in proportion to the quizzes, not the
      pieces. Nothing in the class's data says which piece is a quiz, so each piece that takes no Send Work
      is asked once (list_quiz) and the answer is kept on this device, quiz or no quiz
@@ -284,7 +275,6 @@ export const GraderQuiz = (function () {
   return {
     on: on,
     work: quizWork,
-    waitingInClass: waitingInClass,
     load: loadQuizzes,
     read: readPiece,
     forget: _forget,

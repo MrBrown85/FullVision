@@ -4,7 +4,7 @@ import { kept, noteChoice } from './changes.ts';
 import { fieldsOf, listOf, numberOf, oneOf } from './check.ts';
 import type { GradingStyle } from './classes.ts';
 import { readClass } from './classes.ts';
-import type { ClassId, StudentId } from './ids.ts';
+import type { ClassId } from './ids.ts';
 import './layer.ts';
 import { inDemoMode } from '../shared/data-demo.ts';
 import { draftsWaitingToReturn, getReturnSettings, saveReturnSettings } from '../shared/data-draft-returned.ts';
@@ -93,10 +93,4 @@ export function setExtra(classId: ClassId, extra: Extra, isOn: boolean): void {
     setCourseFeedbackOptions(classId, patch, crypto.randomUUID()).then(noteChoice, noteChoice);
   }
   noteChoice();
-}
-
-/** Preview as Student on My Learning, as it would be with Show Overall Grade on. It saves nothing. */
-export async function previewLearning(classId: ClassId, studentId: StudentId, opener: HTMLElement): Promise<void> {
-  const { PreviewStudent } = await import('../shared/preview-page.ts');
-  PreviewStudent.open(classId, studentId, opener, undefined, { tab: 'learning', learning: true });
 }

@@ -6,7 +6,6 @@
    A class with no usable copy whose load failed shows one plain sentence and draws nothing else, never an empty class.
    The sentence goes when a load of the class works. */
 import { ClassCopies } from './class-copies.ts';
-import { html } from './html.ts';
 import { CACHED_CLASS_COPIES } from './storage-kinds.ts';
 
 export const _classUnavailable: Record<string, 'offline' | 'failed'> = {};
@@ -92,11 +91,4 @@ export async function enableClassCopies(on: boolean) {
   } catch (e) {
     ClassCopies.enable(null);
   }
-}
-
-/** The phone's tabs, in place of the class: its bar (`bar`, MC.tabBar's markup, with the class switcher) and the
- * sentence, in the empty-state pattern (teacher-mobile/components.js).*/
-export function classStateScreen(cid: string, bar: string) {
-  const sentence = html`<div class="m-empty"><div class="m-empty-subtitle">${_classStateText(cid)}</div></div>`;
-  return `<div class="m-screen" id="m-screen-class-state">${bar}<div class="m-screen-content">${sentence}</div></div>`;
 }

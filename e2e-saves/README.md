@@ -39,3 +39,12 @@ No test marks Dev Elm's work in the shared class: `reports.spec.js` prints his r
 A test that changes a class's settings, students or levels makes a class of its own (`own-class.js`, new layer only), with students no other file names, and `leavesNothing(test)` takes it away after the file. `heard(page, class)` waits until a page has sent all it had in a class and taken in what is new.
 
 A proof (`npm run prove`) whose fault is in `door/` or `layer/` is made, and replayed, with `FV_LAYER=new` before the command: the other layer never runs that code.
+
+## Checks of the Live Site
+
+`e2e-live/new-site.spec.js` checks fullvision.ca itself after each release and each night (`.github/workflows/live-site.yml`; "Live
+checks" in `docs/testing.md`). To run it on a Mac: `npx playwright test --config=playwright.live.config.js`.
+
+It signs in to a test account of its own in `gradebook-prod`, with a made-up class it makes and deletes. One run at a time:
+nobody runs it at 10:30 UTC. It reads `TEST_USER_EMAIL` and `TEST_USER_PASSWORD` from `.env` at the root of the repository,
+which git ignores, or from the repository's secrets on GitHub, and skips without them.

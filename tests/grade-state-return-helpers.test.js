@@ -7,8 +7,7 @@
  * (teacher-mobile/tab-grade.ts) each kept a copy of these; both now read
  * them here, so the same class shows the same N and the same names on
  * every screen. What each screen draws from them is held by its own tests
- * (tests/gradebook-draft-cells.test.js, tests/phone-return.test.js,
- * tests/phone-return-counts.test.js), which pass unchanged.
+ * (tests/phone-return.test.js, tests/phone-return-counts.test.js), which pass unchanged.
  */
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';

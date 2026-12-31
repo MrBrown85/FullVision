@@ -446,23 +446,6 @@ export const ReportOne = (function () {
     return normalize({ setup: f.id || '', parts: parts, options: options, lines: lines, perStudent: per });
   }
 
-  /* The class's model: the one it saved, else what it has today read as
-     one (a built form for a class on Build Your Own, else its Quick Report
-     choices). */
-  /* What a class saved before One Report, read as the Progress Reports
-     screen read it: on the Quick Report unless it chose Build Your Own, or
-     built a form before there was a choice; its form, or the starting
-     one. modelFor reads this; nothing saves it. */
-  function readSaved(rc: RORc | null) {
-    var r = Object.assign({}, rc);
-    if (r.progressMode !== 'grade' && r.progressMode !== 'build') r.progressMode = r.form ? 'build' : 'grade';
-    r.form = S().formFor({ form: (rc && rc.form) as RsSaved | undefined });
-    return r;
-  }
-  /* A class's model from its saved report settings, as Print Reports reads it. */
-  function forConfig(rc: RORc) {
-    return modelFor(Object.assign(readSaved(rc), { one: rc && rc.one }));
-  }
   function modelFor(reportConfig: RORc) {
     var rc = reportConfig || {};
     if (rc.one && typeof rc.one === 'object') return normalize(rc.one);
@@ -763,8 +746,6 @@ export const ReportOne = (function () {
     fromGrade: fromGrade,
     fromForm: fromForm,
     modelFor: modelFor,
-    readSaved: readSaved,
-    forConfig: forConfig,
     available: available,
     isOn: isOn,
     order: order,

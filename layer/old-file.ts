@@ -1,7 +1,7 @@
 // What a backup the old app made says, and its own reading of one (shared/backup-restore.ts) leaves out. It is put into the
 // rows that reading gives, before from-rows.ts makes a class of them.
 import type { Row, Rows } from './from-rows.ts';
-import { totalLess } from './grades/quiz.ts';
+import { totalLess } from './grades/set-up.ts';
 import { withIds, workNames } from './new-ids.ts';
 import { isFields, number, text, words } from './reads.ts';
 import type { Put } from './reads.ts';

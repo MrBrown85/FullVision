@@ -1,4 +1,5 @@
 import type { MouseEvent } from 'react';
+import { isDoublePress } from '../../../data-api/gradePresses.ts';
 import type { Status } from '../../../data-api/marks.ts';
 import { changeLaterDay, classToday, giveLaterDay, giveQuizStatus } from '../../../data-api/quizGrading.ts';
 import type { QuizStudent } from '../../../data-api/quizzes.ts';
@@ -6,7 +7,6 @@ import { Segments } from '../../../ui/Segments.tsx';
 import { isRepeatPress } from '../../../ui/isRepeatPress.ts';
 import { statusesFor } from '../model/card.ts';
 import { LABELS } from '../model/labels.ts';
-import { isDoublePress } from '../model/presses.ts';
 import css from './StatusRow.module.css';
 import type { Grading } from './useGrading.ts';
 

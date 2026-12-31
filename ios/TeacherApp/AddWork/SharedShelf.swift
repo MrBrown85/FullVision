@@ -7,6 +7,8 @@ nonisolated struct SharedShelf: Sendable {
   struct Course: Codable, Identifiable, Sendable {
     let id: String, name: String
     let assessments: [Assessment]
+    /// Whose class it is. Nil in Demo Mode.
+    var teacher: String?
   }
   struct Assessment: Codable, Identifiable, Sendable {
     let id: String, title: String
@@ -18,6 +20,7 @@ nonisolated struct SharedShelf: Sendable {
   struct Shared: Codable, Identifiable, Sendable {
     let id: String, course: String, assessment: String
     let at: Date
+    var teacher: String?
   }
 
   let folder: URL
@@ -44,8 +47,16 @@ nonisolated struct SharedShelf: Sendable {
       to: list, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
   }
 
-  /// Signed out: the list and anything waiting go.
-  func forget() { try? FileManager.default.removeItem(at: folder) }
+  /// Nobody is signed in: the share sheet has no classes to show. What was shared already waits for its teacher.
+  func hideCourses() { try? FileManager.default.removeItem(at: list) }
+
+  /// `teacher` signed out: the list and anything of theirs waiting go. Another teacher's waits for them.
+  func forget(_ teacher: String?) {
+    hideCourses()
+    let others = Set(waiting().filter { $0.teacher != nil && $0.teacher != teacher }.map(\.id))
+    let all = (try? FileManager.default.contentsOfDirectory(atPath: inbox.path())) ?? []
+    for id in all where !others.contains(id) { drop(id) }
+  }
 
   // MARK: One share
 
@@ -57,7 +68,8 @@ nonisolated struct SharedShelf: Sendable {
   }
 
   func put(_ tray: URL, on assessment: Assessment, of course: Course) throws {
-    let shared = Shared(id: tray.lastPathComponent, course: course.id, assessment: assessment.id, at: Date())
+    let shared = Shared(
+      id: tray.lastPathComponent, course: course.id, assessment: assessment.id, at: Date(), teacher: course.teacher)
     try JSONEncoder().encode(shared).write(to: tray.appending(path: "shared.json"), options: .atomic)
   }
 

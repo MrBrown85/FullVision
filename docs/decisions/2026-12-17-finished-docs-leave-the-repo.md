@@ -1,5 +1,7 @@
 # Finished Docs Leave the Repo (2026-12-17)
 
+"Every decision stays" is changed by `2026-12-30-decisions-by-topic.md`: a topic with a page keeps what holds now, and its older files go.
+
 Colin, Dec 17: "There's far too much text for us to be effective or efficient together going forward." Git keeps every removed doc.
 
 1. **Releases are recorded on GitHub only.** A release is a merged pull request into `production`; `docs/releases/` is gone. Supersedes point 1 of `2026-12-01-conflict-proof-shared-files.md` for releases.

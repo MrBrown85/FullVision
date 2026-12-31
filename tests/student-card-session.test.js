@@ -419,7 +419,7 @@ describe('a reply for a card or a session that is no longer the current one is d
   it('Try Again on results, then Sign Out: the signed-out screen is not drawn again when the results arrive', async () => {
     const dev = school();
     const page = dev.tab();
-    page.net.fail = src => /calc\.ts$/.test(src);
+    page.net.fail = src => /student-grades\.ts$/.test(src);
     await page.start('#P3R8-WDK4');
     page.type('#sp-ident', '0123456');
     await page.click('[data-act="card-yes"]');
@@ -937,7 +937,7 @@ describe('"opened" means the row was on screen in a visible tab', () => {
   it('nothing is watched or sent while the results have not loaded', async () => {
     const dev = school();
     const page = dev.tab();
-    page.net.fail = src => /calc\.ts$/.test(src);
+    page.net.fail = src => /student-grades\.ts$/.test(src);
     await page.start('#P3R8-WDK4');
     page.type('#sp-ident', '0123456');
     await page.click('[data-act="card-yes"]');

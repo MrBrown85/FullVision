@@ -12,11 +12,13 @@
 import type { StudentId } from '../data-api/ids.ts';
 import type { Cell } from '../data-api/marks.ts';
 import { openClassId } from '../data-api/open.ts';
+import { LABELS } from '../features/grader/model/labels.ts';
 import { BuildFlags } from '../shared/build-flags.ts';
 import { esc } from '../shared/html.ts';
 import { RecordingModel } from '../shared/recording-model.ts';
-import { commentsOf, keepComments, partsOf, recordingOn } from './grade-audio-data.ts';
+import { commentsOf, keepComments, linkOn, partsOf, recordingOn } from './grade-audio-data.ts';
 import type { GaRec } from './grade-audio-model.ts';
+import { linkHtml } from './grade-link.ts';
 import { cellOf, pieceAt, studentAt } from './grade-shared.ts';
 import { writingOf } from './grade-writing.ts';
 
@@ -60,10 +62,14 @@ export const MGradeAudio = (function () {
   }
 
   /**
-   * The place on the card, before the photos; '' when the flag is off or nothing was recorded.
+   * The place on the card, before the photos, then any link; '' when the flag is off or neither was sent.
    **/
   function html(cid: string, a: Pick<FvAssessment, 'id'>, st: Pick<FvStudent, 'id'>) {
-    if (!on() || !a || !st || !recordingOn(cellOf(cid, st.id, a.id))) return '';
+    if (!on() || !a || !st) return '';
+    const cell = cellOf(cid, st.id, a.id);
+    const link = linkOn(cell);
+    const linked = link ? String(linkHtml(link)) : '';
+    if (!recordingOn(cell)) return linked;
     return (
       '<div class="m-ra" data-cid="' +
       esc(cid) +
@@ -73,23 +79,25 @@ export const MGradeAudio = (function () {
       esc(String(st.id)) +
       '" data-key="' +
       esc(P.keyOf(cid, a.id, st.id)) +
-      '"><p class="m-ra-wait" role="status">Opening the recording…</p></div>'
+      '"><p class="m-ra-wait" role="status">Opening the recording…</p></div>' +
+      linked
     );
   }
 
   /**
-   * A line about the work sent, "Recording · 8:57", with any photos or writing after it; `text` as it was when there is no recording.
+   * A line about the work sent, "Recording · 8:57", "Link" or both, with anything else after it; `text` as it was when there is neither.
    *@param n photos
    **/
-  function words(sub: FvWorkSubmission | null | undefined, n: number, text: string) {
+  function words(sub: PhoneWorkAnswer | null | undefined, n: number, text: string) {
     const cid = openClassId();
     const { enrollment_id: sid, assessment_id: aid } = sub || {};
     if (!on() || !cid || !sid || !aid) return text;
     const cell = cellOf(cid, sid, aid);
     const rec = recordingOn(cell);
-    if (!rec) return text;
-    const head = 'Recording · ' + rec.length;
-    return n > 0 || writingOf(cell) ? head + ' · ' + text : head;
+    const heads = [...(rec ? ['Recording · ' + rec.length] : []), ...(linkOn(cell) ? [LABELS.sentLink] : [])];
+    if (!heads.length) return text;
+    const isWithWork = n > 0 || writingOf(cell) || sub?.keptFile || sub?.parts?.length;
+    return [...heads, ...(isWithWork ? [text] : [])].join(' · ');
   }
 
   function sessionOf(box: GaBox | null) {

@@ -1101,37 +1101,7 @@ A one-way class feed. It narrows Product shape: the class's own content, not a d
 
 ## Quizzes (2026-11-17)
 
-A quiz is a way to do an assessment the teacher made, not a quiz service. It narrows Product shape again.
-
-1. **A quiz is a Student Work answer on the assessment form**, "They Answer a Quiz". Not a new Scoring kind and not a page of its own.
-2. **It feeds whatever scoring the teacher picks.** It starts on Competencies in Proficiency and Both classes and on Points in Letter classes.
-3. **The first question types**: Choice (one or several right), True or False, Number with a tolerance, Text assessed by hand.
-4. **A competency needs at least three questions** before a level is suggested.
-5. **A quiz can suggest Extending**, by the class's Points to Proficiency table, as for points work. Colin chose this over capping at Proficient.
-6. **A suggested level counts nowhere until the teacher confirms it**, in every class, even under As Soon As I Save. Confirm asks first, naming what moves, and offers Undo.
-7. **What students see when it comes back: "Teacher chooses".** A setting per quiz, starting on the grade, which questions were right, and the answers; the teacher can show Grade Only, or the grade and which were right.
-8. **A question may count toward no competency.** It is labelled "Counts Toward No Competency".
-9. **Tries: "Teacher sets tries".** One, two or unlimited, with Best or Latest counting. It starts at one try, shuffle on; Reopen for One Student stays.
-10. **Unfinished answers save to the class on the server as the student goes**, so another device can carry on.
-11. **Chosen under his delegation**: under Best, the whole higher try counts, never a mix; on a tie, the later try.
-12. **The answer key never reaches a student's device before the work is returned to that student.**
-13. **Still Colin's**: his OK on each migration, his review of the slice that turns a quiz into grades (one new `calc.js` function), and the release.
-14. **Confirm again.** A later Confirm replaces only a score that still holds exactly what an earlier Confirm of the same quiz wrote, untouched since, when its suggestion has changed. It never replaces a score the teacher set by hand. The question names the replacements, and Undo puts them back.
-15. **A student's marking is stored only beside a score it agrees with.** Otherwise the earlier marking stays and the results say Changed Since Confirmed.
-16. **A one-try quiz where Reopen gave a second try counts the latest try.**
-17. **A 0-point question carries no evidence.** It does not count toward a competency's three questions.
-18. **On Points scoring the total is suggested whatever the number of questions.** The three-question rule is for a competency's level only.
-19. **See Your Quiz is on a returned piece's card and on Your Feedback.** It shows only after the server says the piece is returned; otherwise the page stays as it was and says nothing.
-20. **The grade in the returned view is the page's own Your Result and comment**, so it cannot differ from Your Feedback.
-21. **Right and wrong carry a word and a mark as well as a colour.** Right, Partly Right, Not Right, Not Assessed Yet.
-22. **Nothing from `quiz-result` is kept on the device on a real sign-in.** It lives in memory only.
-23. **Preview as Student works out the same reply from the teacher's own quiz, tries and confirmed marking.** It follows the server's rules and writes nothing.
-24. **Quizzes is on** (Q6).
-25. **Download All My Data has two quiz sheets, and the right answers are in them**: Quizzes (each question with its right answer) and Quiz Answers (each answer sent, by try, with confirmed points). The file is the teacher's alone; right answers never reach a student's device.
-26. **Every class backup says "Quizzes are not in this file."** Restore says "Quizzes are not in a backup." Quizzes live on the server with the class.
-27. **The sample class's two quizzes are on the student page and in Preview as Student.** They hold no score, so no sample grade moves.
-28. **Colin waived the independent check before merge and the email to teachers before the release** ("release q6").
-29. **Found while turning it on, for Colin**: "Your Plan From Last Time" goes on the next piece to do, which can now be a quiz, where there is no Send My Work. Which piece a plan belongs on is his call.
+Moved to [`decisions/topics/quizzes.md`](decisions/topics/quizzes.md), with the later quiz decisions.
 
 ## See Your Work from My Learning (2026-11-18)
 

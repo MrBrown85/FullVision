@@ -1,7 +1,7 @@
 {
-  "lines": 648,
+  "lines": 627,
   "functions": {
-    "model": 495,
+    "model": 476,
     "model > pieces": 83,
     "model > pieces > map callback 1": 67
   }

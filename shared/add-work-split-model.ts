@@ -18,7 +18,6 @@ export type ScanGiven = import('../types/strict/L0-05').ScanGiven;
 export const AddWorkSplitModel = (function () {
   'use strict';
 
-  var MAX_SCAN_PAGES = 150; // DECISIONS, "Add Work for the Class" 7
   var MAX_PIECE_PAGES = 30; // STUDENT_WORK_MAX_PAGES
   // A page is blank when PhotoShrink.sharpness, measured on the page's
   // thumbnail (400 px, JPEG: the JPEG takes the scanner's noise out), is
@@ -428,24 +427,6 @@ export const AddWorkSplitModel = (function () {
       return true;
     }
 
-    /* Stickers (B4). setStickers(map): page no → { sid, why, code, also }
-       for the pieces' first pages, replacing what was there; inside: page
-       no → whose sticker is on every page read (a listed student's sid,
-       live or retired, or '?'); on a later page, anyone's but the piece's
-       own student's is a wrong cut. read: page no → true for every page
-       whose picture has been read.
-       useSticker(at): the teacher asks for the sticker's name on a piece
-       they had typed or emptied: their name on it is let go. */
-    function setStickers(
-      map: Record<number, ScanSticker> | undefined,
-      inside: Record<number, string> | undefined,
-      read: Record<number, boolean> | undefined,
-    ) {
-      st.stickers = map || {};
-      st.inside = inside || {};
-      st.read = read || {};
-      st.stickersOn = true;
-    }
     function useSticker(at: number) {
       var p = pieces()[at];
       if (!p || !p.sticker || !p.sticker.sid) return false;
@@ -603,7 +584,6 @@ export const AddWorkSplitModel = (function () {
       setLeaveOut: setLeaveOut,
       setOrder: setOrder,
       name: name,
-      setStickers: setStickers,
       useSticker: useSticker,
       setPage: setPage,
       twice: twice,
@@ -641,7 +621,6 @@ export const AddWorkSplitModel = (function () {
     isBlank: isBlank,
     maxPiece: _maxPiece,
     BLANK_BELOW: BLANK_BELOW,
-    MAX_SCAN_PAGES: MAX_SCAN_PAGES,
   };
 })();
 
