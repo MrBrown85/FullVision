@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { Fragment, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Menu, MenuItem, Popover, Separator, SubmenuTrigger } from 'react-aria-components';
@@ -16,7 +16,8 @@ export interface Point {
 interface Line<Id extends string> {
   readonly id: Id;
   readonly name: string;
-  readonly icon?: Parameters<typeof Icon>[0]['name'];
+  /** One of the app's, by name, or the page's own. */
+  readonly icon?: Parameters<typeof Icon>[0]['name'] | ReactElement | undefined;
   /** How many it acts on. With none, it is grey. */
   readonly count?: number;
   /** A figure at its end: "Avg 3.0". */
@@ -130,7 +131,7 @@ const menuLine = (
     {...(href && { href })}
   >
     <span className={css['inside']} title={off ?? tip}>
-      {hasIcons && <span className={css['icon']}>{icon && <Icon name={icon} />}</span>}
+      {hasIcons && <span className={css['icon']}>{typeof icon === 'string' ? <Icon name={icon} /> : icon}</span>}
       {name}
       {count || hint ? <span className={css['count']}>{count || hint}</span> : null}
       {lines && (

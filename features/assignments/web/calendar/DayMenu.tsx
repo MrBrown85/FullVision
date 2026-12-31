@@ -62,8 +62,12 @@ export function DayMenu(props: {
       at={props.at}
       groups={[
         [
-          { id: 'school', name: isOff ? LABELS.schoolThisDay : LABELS.noSchoolThisDay },
-          { id: 'new', name: LABELS.newThisDay },
+          {
+            id: 'school',
+            name: isOff ? LABELS.schoolThisDay : LABELS.noSchoolThisDay,
+            icon: isOff ? 'calendar' : 'dateNone',
+          },
+          { id: 'new', name: LABELS.newThisDay, icon: 'plus' },
         ],
       ]}
       isByKey

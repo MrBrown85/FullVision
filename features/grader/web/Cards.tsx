@@ -78,6 +78,7 @@ const Apart = ({ grading, card }: Pick<CardProps, 'grading' | 'card'>) =>
       label={`${LABELS.more}: ${card.name}`}
       actions={card.own.offers.map(({ studentId, label }) => ({
         name: label,
+        icon: 'student',
         onChoose: () => grading.apartOnRow(studentId, card.rowId),
       }))}
     >

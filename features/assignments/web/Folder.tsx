@@ -116,8 +116,12 @@ function ModuleHead(props: {
     if (await ask(askDeleteModule(classId, id))) deleteModule(classId, id);
   };
   const moves = [
-    ...(place > 0 ? [{ name: LABELS.moveUp, onChoose: () => moveModule(classId, id, place - 1) }] : []),
-    ...(place < count - 1 ? [{ name: LABELS.moveDown, onChoose: () => moveModule(classId, id, place + 1) }] : []),
+    ...(place > 0
+      ? [{ name: LABELS.moveUp, icon: 'arrowUp' as const, onChoose: () => moveModule(classId, id, place - 1) }]
+      : []),
+    ...(place < count - 1
+      ? [{ name: LABELS.moveDown, icon: 'arrowDown' as const, onChoose: () => moveModule(classId, id, place + 1) }]
+      : []),
   ];
   return (
     <>
@@ -129,7 +133,12 @@ function ModuleHead(props: {
           label={`More for ${folder.name}`}
           actions={[
             ...(isNarrowed ? [] : moves),
-            { name: LABELS.deleteModule, isDanger: true, onChoose: () => void remove().catch(reportError) },
+            {
+              name: LABELS.deleteModule,
+              icon: 'trash',
+              isDanger: true,
+              onChoose: () => void remove().catch(reportError),
+            },
           ]}
         />
       </span>

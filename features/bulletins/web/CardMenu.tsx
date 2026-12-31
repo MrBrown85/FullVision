@@ -24,10 +24,14 @@ export function CardMenu({ bulletin, on }: { readonly bulletin: Bulletin; readon
   };
   if (!canDelete) return null;
   const actions = [
-    canEdit && { name: LABELS.edit, onChoose: () => on.edit(bulletin) },
-    share && { name: LABELS.share, onChoose: give },
-    canPin && { name: bulletin.isPinned ? LABELS.unpin : LABELS.pin, onChoose: () => on.pin(bulletin) },
-    { name: LABELS.delete, isDanger: true, onChoose: () => on.remove(bulletin) },
+    canEdit && { name: LABELS.edit, icon: 'edit' as const, onChoose: () => on.edit(bulletin) },
+    share && { name: LABELS.share, icon: 'share' as const, onChoose: give },
+    canPin && {
+      name: bulletin.isPinned ? LABELS.unpin : LABELS.pin,
+      icon: 'pin' as const,
+      onChoose: () => on.pin(bulletin),
+    },
+    { name: LABELS.delete, icon: 'trash' as const, isDanger: true, onChoose: () => on.remove(bulletin) },
   ].filter(action => !!action);
   return (
     <span className={css['menu']}>

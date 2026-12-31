@@ -10,6 +10,7 @@ import { openPreview } from '../../../data-api/preview.ts';
 import { readStudents } from '../../../data-api/students.ts';
 import { hideChecklists } from '../../../data-api/checklists.ts';
 import { Icon } from '../../../ui/Icon.tsx';
+import { LevelDot } from '../../../ui/LevelDot.tsx';
 import type { Point } from '../../../ui/PointMenu.tsx';
 import { PointMenu } from '../../../ui/PointMenu.tsx';
 import { pointUnder } from '../../../ui/pointUnder.ts';
@@ -47,19 +48,31 @@ export function CardMenu({ id, title }: { readonly id: AssessmentId; readonly ti
 }
 
 type IconName = Parameters<typeof Icon>[0]['name'];
-const ICONS: Readonly<Partial<Record<MenuDoes, IconName>>> = {
+const ICONS: Readonly<Record<MenuDoes, IconName>> = {
+  assign: 'assign',
   results: 'results',
   print: 'print',
   viewAs: 'observe',
   changeGroups: 'people',
   workWall: 'wall',
+  addWork: 'plus',
+  byCompetencies: 'grade',
+  byRubric: 'rubric',
+  checklists: 'checklist',
+  levelWords: 'rubric',
+  everyone: 'everyone',
   edit: 'edit',
   duplicate: 'copy',
-  copy: 'copy',
+  copy: 'arrowRight',
+  moveUp: 'arrowUp',
+  moveDown: 'arrowDown',
+  moveTo: 'folder',
+  unassign: 'unassign',
   takeBack: 'undo',
   delete: 'trash',
 };
-const iconOf = (does: MenuDoes) => (ICONS[does] ? { icon: ICONS[does] } : {});
+/** A line in a list beside another: a level has its colour, and a module only its name. */
+const inList = ({ level, ...line }: MenuLine) => (level ? { ...line, icon: <LevelDot level={level} /> } : line);
 
 /** Read as it opens. */
 function Lines(props: {
@@ -73,10 +86,10 @@ function Lines(props: {
   const choose = useChoose(props.id, props.opener);
   const [groups] = useState(() => menuOf(classId, props.id, asked, isNarrowed));
   const all = groups.flat().flatMap(line => [line, ...(line.lines ?? []).flat()]);
-  const toLine = ({ lines, ...line }: MenuLine): MenuLine => ({
+  const toLine = ({ lines, ...line }: MenuLine) => ({
     ...line,
-    ...iconOf(line.does),
-    ...(lines && { lines: lines.map(group => group.map(toLine)) }),
+    icon: ICONS[line.does],
+    ...(lines && { lines: lines.map(group => group.map(inList)) }),
   });
   return (
     <PointMenu

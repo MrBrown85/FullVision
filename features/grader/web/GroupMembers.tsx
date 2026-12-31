@@ -120,7 +120,9 @@ const Own = ({ grading, member }: Pick<Props, 'grading'> & { readonly member: Gr
   ) : (
     <ActionMenu
       label={`${LABELS.more}: ${member.name}`}
-      actions={[{ name: LABELS.separately, onChoose: () => grading.separate(member.studentId, false) }]}
+      actions={[
+        { name: LABELS.separately, icon: 'student', onChoose: () => grading.separate(member.studentId, false) },
+      ]}
       opensUp
     >
       <Icon name="more" />

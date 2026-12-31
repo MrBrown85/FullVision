@@ -37,6 +37,7 @@ export function CompetencyRow(props: Props) {
   };
   const restore = {
     name: LABELS.restoreWording,
+    icon: 'undo' as const,
     onChoose: () => editor.save([{ kind: 'edit', id, to: { words: source } }]),
   };
   return (
@@ -63,7 +64,7 @@ export function CompetencyRow(props: Props) {
           label={`${LABELS.moreActions} ${name}`}
           actions={[
             ...(isEdited ? [restore] : []),
-            { name: LABELS.removeFromClass, isDanger: true, onChoose: props.onRemove },
+            { name: LABELS.removeFromClass, icon: 'trash', isDanger: true, onChoose: props.onRemove },
           ]}
         />
       </div>

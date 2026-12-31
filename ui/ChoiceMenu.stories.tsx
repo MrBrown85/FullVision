@@ -82,7 +82,12 @@ export const Counts: Story = {
       ],
       onChoose: () => {},
     },
-    action: { name: 'Return 3 Graded', tip: '3 drafts: Avery, Mia and Sam can’t see them yet.', onChoose: () => {} },
+    action: {
+      name: 'Return 3 Graded',
+      tip: '3 drafts: Avery, Mia and Sam can’t see them yet.',
+      icon: <Icon name="send" />,
+      onChoose: () => {},
+    },
     children: button('All 26'),
   },
 };
