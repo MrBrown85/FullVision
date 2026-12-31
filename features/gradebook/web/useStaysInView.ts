@@ -1,7 +1,6 @@
 import type { RefObject } from 'react';
 import { useEffect, useEffectEvent, useLayoutEffect } from 'react';
 import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
-import { assessmentIdNow } from '../../../data-api/ids.ts';
 import type { Undone } from '../../../data-api/undo.ts';
 import { EDGE, scrolledTo } from '../model/gridSize.ts';
 import type { Place } from '../model/moves.ts';
@@ -44,7 +43,7 @@ export function useShowsNew(box: RefObject<HTMLElement | null>, sheet: GridSheet
   const { id } = newest;
   const show = useEffectEvent((made: AssessmentId) => {
     newest.onShown();
-    const column = sheet.columns.find(({ assessment }) => assessment.id === assessmentIdNow(made));
+    const column = sheet.columns.find(({ assessment }) => assessment.id === made);
     const element = box.current;
     if (!column || !element) return;
     const { left, width } = column;

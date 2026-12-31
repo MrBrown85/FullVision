@@ -58,8 +58,6 @@ export function markOf(stored: unknown, place: number): readonly PageMark[] {
   return type === 'note' ? [{ id, type, text: textOf(text), at: pointOf(x, y) }] : [];
 }
 
-export const marksOf = (page: unknown): readonly PageMark[] => listOf(fieldsOf(page)['marks']).flatMap(markOf);
-
 /** As they are stored, for every screen that draws them. */
 export function stored(mark: PageMark) {
   if ('points' in mark) return { ...mark, points: mark.points.map(({ x, y }) => [x, y]) };

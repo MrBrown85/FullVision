@@ -10,7 +10,7 @@ import { openClassId } from '../data-api/open.ts';
 import type { FollowUpKind } from '../data-api/followUps.ts';
 import { deleteFollowUp, saveFollowUp } from '../data-api/followUps.ts';
 import type { ClassId, FollowUpId, ObservationId } from '../data-api/ids.ts';
-import { observationIdNow, toFollowUpId, toObservationId } from '../data-api/ids.ts';
+import { toFollowUpId, toObservationId } from '../data-api/ids.ts';
 import { firstLine } from '../features/observations/model/edit.ts';
 import type { NoteCard } from '../features/observations/model/feed.ts';
 import { deleteQuestion, FOLLOW_UPS, saysSomething } from '../features/observations/model/followUps.ts';
@@ -129,7 +129,7 @@ export function redrawFollowUps(classId: ClassId, noteId: ObservationId): void {
 function refresh(classId: ClassId, noteId: ObservationId): void {
   for (const block of document.querySelectorAll<HTMLElement>('[data-fu-block]')) {
     // The server may have named it since it was drawn.
-    if (observationIdNow(toObservationId(block.dataset['fuParent'])) !== noteId) continue;
+    if (toObservationId(block.dataset['fuParent']) !== noteId) continue;
     const from = block.offsetHeight;
     redraw(block, classId);
     glide(block, from, block.offsetHeight);
@@ -218,7 +218,7 @@ function save(): void {
   const { classId, note, id, kind } = writing;
   if (!saveFollowUp(classId, note.id, id, { kind, text: box()?.value ?? '' })) return;
   opened.add(note.id);
-  refresh(classId, observationIdNow(note.id));
+  refresh(classId, note.id);
   close();
 }
 
@@ -243,7 +243,7 @@ function askToDelete(): void {
   sheet?.forget();
   const remove = () => {
     deleteFollowUp(classId, note.id, id);
-    refresh(classId, observationIdNow(note.id));
+    refresh(classId, note.id);
   };
   const from = document.activeElement as HTMLElement | null;
   MC.confirmSheet('Delete this follow-up?', 'It is taken off the observation for good.', 'Delete', remove, from);

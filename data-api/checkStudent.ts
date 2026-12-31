@@ -14,7 +14,7 @@ import type { ClassId, StudentId } from './ids.ts';
 import { layer } from './parts.ts';
 import { readStudents } from './students.ts';
 
-export interface CheckedCompetency {
+interface CheckedCompetency {
   readonly key: string;
   readonly code: string;
   /** Each that counts, the oldest first: "3+". */

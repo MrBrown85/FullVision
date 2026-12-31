@@ -3,18 +3,11 @@
 import type { ClassId, StudentId } from './ids.ts';
 import { isSame } from './same.ts';
 
-/** A new item's local id is now the server's. A screen that holds the old id takes the new one. */
-export interface Moved {
-  readonly from: string;
-  readonly to: string;
-}
-
 export interface News {
   /** Something a screen reads: marks, students, settings. Read again. */
   readonly data: boolean;
   /** Where the saves are, which the sync dot shows. */
   readonly saving: boolean;
-  readonly moved: readonly Moved[];
 }
 
 const listeners = new Set<(news: News) => void>();
@@ -22,7 +15,7 @@ let version = 0;
 let classAt = 0; // the latest version that can have changed anyone's marks
 const studentAt = new Map<string, number>(); // student → the version of their own latest change since then
 let quarterHour = 0; // a day can end on one, and IE turns to F: the first mark in a new one counts for everyone (calc.ts)
-let waiting: { data: boolean; saving: boolean; moved: Moved[] } | null = null;
+let waiting: { data: boolean; saving: boolean } | null = null;
 
 /** Hears of every change until the function it answers with is called. Changes made together are told once. */
 export function onChange(listener: (news: News) => void): () => void {
@@ -42,15 +35,14 @@ function markMoved(onlyStudent: string | undefined): void {
   studentAt.clear();
 }
 
-export function note(change: { data?: true; onlyStudent?: string | undefined; saving?: true; moved?: Moved }): void {
+export function note(change: { data?: true; onlyStudent?: string | undefined; saving?: true }): void {
   if (change.data) markMoved(change.onlyStudent);
   if (!waiting) {
-    waiting = { data: false, saving: false, moved: [] };
+    waiting = { data: false, saving: false };
     queueMicrotask(tell);
   }
   waiting.data ||= change.data === true;
   waiting.saving ||= change.saving === true;
-  if (change.moved) waiting.moved.push(change.moved);
 }
 
 function tell(): void {
@@ -130,14 +122,3 @@ export const keptForStudent = <A extends readonly [ClassId, StudentId, ...string
     () => classAt,
     ids => Math.max(classAt, studentAt.get(ids[1]) ?? 0),
   );
-
-const keys = new Map<string, string>();
-
-/** What a list calls its row for this thing: the first id this page knew it by. It stays when the server names a new item,
- * so the row does too, with the cursor and the words being typed in it. Saves take the item's own id. */
-export const rowKeyOf = (id: string): string => keys.get(id) ?? id;
-
-export function noteMoved(moved: Moved): void {
-  keys.set(moved.to, rowKeyOf(moved.from));
-  note({ data: true, moved });
-}

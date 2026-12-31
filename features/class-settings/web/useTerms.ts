@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { ClassDetails } from '../../../data-api/classDetails.ts';
+import type { ClassId } from '../../../data-api/ids.ts';
 import type { TermsPlan } from '../../../data-api/saveTerms.ts';
 import { planTerms, saveTerms } from '../../../data-api/saveTerms.ts';
 import { useDoor, useUnsaved } from '../../../data-api/useDoor.ts';
@@ -10,10 +11,10 @@ import { startTerms } from '../model/termsDraft.ts';
 import { alsoSaved, readTermsFrom } from '../model/termsTab.ts';
 
 /** What is being typed, by class. It stays through the other tabs and classes until it is saved or cancelled. */
-const typed = new Map<string, TermsDraft>();
+const typed = new Map<ClassId, TermsDraft>();
 
 /** Whether a class has terms typed and not saved. */
-export const hasTypedTerms = (firstId: string): boolean => typed.get(firstId)?.isChanged === true;
+export const hasTypedTerms = (classId: ClassId): boolean => typed.get(classId)?.isChanged === true;
 
 /** Whether any class has, which leaving Class Settings would lose. */
 export const hasAnyTypedTerms = (): boolean => [...typed.values()].some(({ isChanged }) => isChanged);
@@ -24,7 +25,7 @@ export function useTerms(of: ClassDetails, ask: Ask) {
   const from = useDoor(() => readTermsFrom(of.id));
   // A school picked and not used is forgotten with the tab.
   const [draft, setDraft] = useState<TermsDraft>(() => ({
-    ...(typed.get(of.firstId) ?? startTerms(from)),
+    ...(typed.get(of.id) ?? startTerms(from)),
     picked: '',
   }));
   const [said, setSaid] = useState<readonly string[]>([]);
@@ -36,14 +37,14 @@ export function useTerms(of: ClassDetails, ask: Ask) {
     setOver(from.saved);
     if (!isTouched) setDraft({ ...startTerms(from), picked: draft.picked });
   }
-  useUnsaved(`class-settings|${of.firstId}|terms`, draft.isChanged);
+  useUnsaved(`class-settings|${of.id}|terms`, draft.isChanged);
   const change = (to: TermsDraft) => {
-    typed.set(of.firstId, to);
+    typed.set(of.id, to);
     setSaid([]);
     setDraft(to);
   };
   const restart = (now = readTermsFrom(of.id)) => {
-    typed.delete(of.firstId);
+    typed.delete(of.id);
     setDraft(startTerms(now));
   };
   /** Asks before a grade would change, and again when others would by the time the answer comes. */

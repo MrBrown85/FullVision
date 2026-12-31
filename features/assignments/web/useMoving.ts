@@ -1,7 +1,7 @@
 import type { PointerEvent } from 'react';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { AssessmentId, ClassId, ModuleId } from '../../../data-api/ids.ts';
-import { assessmentIdNow, moduleIdNow, toAssessmentId, toModuleId } from '../../../data-api/ids.ts';
+import { toAssessmentId, toModuleId } from '../../../data-api/ids.ts';
 import { moveModule, moveRow, moveWorkBeside, moveWorkTo, stackWork } from '../../../data-api/workOrder.ts';
 import { UNGROUPED } from '../model/asked.ts';
 
@@ -125,10 +125,10 @@ function land(props: Parameters<typeof useMoving>[0], moved: Moved, { on, how }:
   const { classId, modules } = props;
   if (moved.what === 'module') {
     const others = modules.filter(id => id !== moved.id);
-    moveModule(classId, moduleIdNow(moved.id), others.indexOf(on) + (how === 'after' ? 1 : 0));
+    moveModule(classId, moved.id, others.indexOf(on) + (how === 'after' ? 1 : 0));
     return;
   }
-  const id = assessmentIdNow(moved.id);
+  const { id } = moved;
   if (moved.what === 'row') return moveRow(classId, id, toAssessmentId(on), how === 'after');
   if (how === 'into') moveWorkTo(classId, [id], on === UNGROUPED ? null : toModuleId(on));
   else if (how === 'stack') {

@@ -1,20 +1,10 @@
 // The form while it is open: what is filled in, kept to what its class has, whoever changes the class meanwhile.
 import { may } from '../../../data-api/access.ts';
 import { readCategories } from '../../../data-api/assessments.ts';
-import type { Moved } from '../../../data-api/changes.ts';
-import { classIdNow } from '../../../data-api/classes.ts';
 import { readModules } from '../../../data-api/competencies.ts';
 import { readOpened } from '../../../data-api/assessmentEdit.ts';
 import { readChoosable } from '../../../data-api/choosable.ts';
 import type { AssessmentId, ClassId } from '../../../data-api/ids.ts';
-import {
-  assessmentIdNow,
-  toCategoryId,
-  toCompetencyId,
-  toModuleId,
-  toRubricId,
-  toStudentId,
-} from '../../../data-api/ids.ts';
 import { readRubrics } from '../../../data-api/newAssessment.ts';
 import { readHandouts } from '../../../data-api/handouts.ts';
 import { readWorkAsked } from '../../../data-api/workAsked.ts';
@@ -120,32 +110,11 @@ export function withDraft(form: AssessmentForm, changed: AssessmentDraft): Asses
   };
 }
 
-/** With the server's ids in place of the local ones it has just named. */
-function withMoved(draft: AssessmentDraft, now: (id: string) => string): AssessmentDraft {
-  const { categoryId, moduleId, rubricId, competencyIds, together } = draft;
-  const people = (ids: AssessmentDraft['together']['leftOut']) => ids.map(id => toStudentId(now(id)));
-  return {
-    ...draft,
-    each: Object.fromEntries(Object.entries(draft.each).map(([row, isOn]) => [now(row), isOn])),
-    together: {
-      ...together,
-      leftOut: people(together.leftOut),
-      pairs: together.pairs.map(people),
-      groups: together.groups.map(people),
-    },
-    categoryId: categoryId && toCategoryId(now(categoryId)),
-    moduleId: moduleId && toModuleId(now(moduleId)),
-    rubricId: rubricId && toRubricId(now(rubricId)),
-    competencyIds: competencyIds.map(id => toCompetencyId(now(id))),
-  };
-}
-
 /** The form nobody has touched, as it opens now. */
-function reopened(form: AssessmentForm, classId: ClassId, now: (id: string) => string): AssessmentForm {
-  if (form.editing) return openEdit(classId, assessmentIdNow(form.editing.id)) ?? form;
-  const competencyIds = form.link.competencyIds.map(id => toCompetencyId(now(id)));
-  const fresh = openForm(classId, { ...form.link, competencyIds });
-  return form.isAnother ? another(fresh, onClass(classId, withMoved(form.draft, now))) : fresh;
+function reopened(form: AssessmentForm, classId: ClassId): AssessmentForm {
+  if (form.editing) return openEdit(classId, form.editing.id) ?? form;
+  const fresh = openForm(classId, form.link);
+  return form.isAnother ? another(fresh, onClass(classId, form.draft)) : fresh;
 }
 
 /** A fresh form with what a run of similar work shares, from the draft just created. */
@@ -157,28 +126,24 @@ export function another(fresh: AssessmentForm, draft: AssessmentDraft): Assessme
 
 /** After a change to the class. Until the teacher touches the form it follows the class; after that, what they chose
     stays for as long as the class has it. */
-export function withNews(form: AssessmentForm, moves: readonly Moved[]): AssessmentForm {
-  const now = (id: string) => moves.find(({ from }) => from === id)?.to ?? id;
-  const classId = classIdNow(form.classId);
+export function withNews(form: AssessmentForm): AssessmentForm {
+  const { classId, draft } = form;
   if (!may(classId, 'view')) return form;
-  if (form.draft === form.first) return reopened(form, classId, now);
-  const draft = withMoved(form.draft, now);
+  if (form.draft === form.first) return reopened(form, classId);
   const known = offersOf(classId);
-  const before = form.offers.map(offer => ({ ...offer, id: now(offer.id) }));
   if (!isWhole(classId)) {
     // On its way, or empty because its load failed: nothing has left it.
-    const unseen = before.filter(({ id }) => !known.some(offer => offer.id === id));
-    return { ...form, classId, first: withMoved(form.first, now), draft, offers: [...known, ...unseen] };
+    const unseen = form.offers.filter(({ id }) => !known.some(offer => offer.id === id));
+    return { ...form, offers: [...known, ...unseen] };
   }
   const rubricId = draft.made?.rubric.id === draft.rubricId ? null : draft.rubricId; // one made here is in no class yet
   const left = [draft.categoryId, draft.moduleId, rubricId, ...draft.competencyIds].filter(
     id => id && !known.some(offer => offer.id === id),
   );
-  const names = before.filter(({ id }) => left.some(gone => gone === id)).map(({ name }) => name);
+  const names = form.offers.filter(({ id }) => left.some(gone => gone === id)).map(({ name }) => name);
   return {
     ...form,
-    classId,
-    first: onClass(classId, withMoved(form.first, now)),
+    first: onClass(classId, form.first),
     draft: onClass(classId, draft),
     offers: known,
     gone: [...form.gone, ...names],

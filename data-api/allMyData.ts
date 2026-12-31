@@ -1,7 +1,6 @@
 // Download All My Data: one Excel file of every class. allMyDataFile.ts makes it, from the data layer it is on. It, the
 // questionnaires' templates and ExcelJS load when the teacher asks for the file, never with the page.
 import { readTeacherName } from './account.ts';
-import { noteChoice } from './changes.ts';
 import { fieldsOf } from './check.ts';
 import { makeFile } from './allMyDataFile.ts';
 
@@ -12,30 +11,6 @@ type Say = (words: string) => void;
 
 /** In the browser: makes the file and saves it. `say` is given the words to show meanwhile, and none when it is over. */
 export const downloadAllMyData = (say: Say): Promise<void> => make(say, saveInBrowser);
-
-/** A file kept by the app, which reads its bytes at `address`. */
-interface MadeFile {
-  readonly name: string;
-  readonly address: string;
-}
-
-let making = '';
-
-/** On the Mac: what to show while the file is made. '' when there is nothing to say. */
-export const readMaking = (): string => making;
-
-/** On the Mac: makes the file, for the app to save. Null when it could not be made, which `readMaking` says. */
-export async function makeAllMyData(): Promise<MadeFile | null> {
-  let made: MadeFile | null = null;
-  const say = (words: string) => {
-    making = words;
-    noteChoice();
-  };
-  await make(say, (file, name) => {
-    made = { name, address: URL.createObjectURL(file) };
-  });
-  return made;
-}
 
 async function make(say: Say, save: (file: Blob, name: string) => void): Promise<void> {
   try {

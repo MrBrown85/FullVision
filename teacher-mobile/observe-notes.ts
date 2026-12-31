@@ -4,7 +4,7 @@ import type { ClassObservation } from '../data-api/classObservations.ts';
 import { coverOf, readClassObservations, readToday } from '../data-api/classObservations.ts';
 import { readTerms } from '../data-api/classes.ts';
 import type { ClassId, ObservationId, StudentId } from '../data-api/ids.ts';
-import { observationIdNow, studentIdNow, toClassId, toObservationId, toStudentId } from '../data-api/ids.ts';
+import { toClassId, toObservationId, toStudentId } from '../data-api/ids.ts';
 import type { Added, NewObservation } from '../data-api/observations.ts';
 import { addObservation, readMap } from '../data-api/observations.ts';
 import { readStudents } from '../data-api/students.ts';
@@ -57,9 +57,9 @@ export function readNotes(cid: string | null): Notes {
   return { notes, toCard: cardMaker(about, [...showing]) };
 }
 
-/** One student's copy of a note, by an id that the server may have changed since. */
+/** One student's copy of a note. */
 export function findNote({ notes }: Notes, studentId: string, id: string): ClassObservation | null {
-  const [who, which] = [studentIdNow(toStudentId(studentId)), observationIdNow(toObservationId(id))];
+  const [who, which] = [toStudentId(studentId), toObservationId(id)];
   return notes.find(note => note.studentId === who && note.id === which) ?? null;
 }
 
@@ -98,8 +98,7 @@ type Words = Omit<NewObservation, 'studentId' | 'assessmentId' | 'mapLineId'>;
 type About = Partial<Pick<NewObservation, 'assessmentId' | 'mapLineId'>>;
 
 /** Adds one observation about one student. */
-export function addOne(classId: ClassId, about: StudentId, words: Words & About): Kept {
-  const studentId = studentIdNow(about);
+export function addOne(classId: ClassId, studentId: StudentId, words: Words & About): Kept {
   const own = () => readClassObservations(classId).filter(note => note.studentId === studentId);
   const before = new Set(own().map(({ id }) => id));
   const added = addObservation(classId, { assessmentId: null, mapLineId: null, ...words, studentId });

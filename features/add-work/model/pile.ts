@@ -2,7 +2,6 @@
 import type { FileMatch } from '../../../data-api/addWork.ts';
 import { MOST_PAGES } from '../../../data-api/addWork.ts';
 import type { AssessmentId, StudentId } from '../../../data-api/ids.ts';
-import { studentIdNow, toStudentId } from '../../../data-api/ids.ts';
 import type { WorkPlace } from '../../../data-api/sameAssessment.ts';
 import type { ChoiceMade } from './choices.ts';
 
@@ -101,8 +100,7 @@ const waits = (pile: Pile, file: PileFile): Pile => ({
 
 /** A file put on a student is theirs, whatever it is called. One that can't be used, or doesn't fit, isn't kept: the row
  * says why. */
-export function fileReadFor(pile: Pile, file: ReadFile, givenTo: StudentId): Pile {
-  const studentId = studentIdNow(givenTo); // the server may have named them while it was read
+export function fileReadFor(pile: Pile, file: ReadFile, studentId: StudentId): Pile {
   const why = file.refusal || (hasRoom(pile, studentId, null, file.pages) ? '' : TOO_MANY);
   return why ? noted(pile, studentId, why) : placedOn(pile, { ...NEW, ...file }, studentId);
 }
@@ -172,18 +170,3 @@ export const paperPressed = (pile: Pile, studentId: StudentId): Pile => ({
     ? pile.onPaper.filter(id => id !== studentId)
     : [...pile.onPaper, studentId],
 });
-
-/** A new student's id is now the server's. */
-export function studentNamed(pile: Pile, from: string, to: string): Pile {
-  const now = (id: StudentId): StudentId => (id === from ? toStudentId(to) : id);
-  return {
-    files: pile.files.map(file => ({
-      ...file,
-      studentId: file.studentId && now(file.studentId),
-      match: file.match && { ...file.match, studentIds: file.match.studentIds.map(now) },
-    })),
-    notes: pile.notes.map(note => ({ ...note, studentId: now(note.studentId) })),
-    picks: pile.picks.map(pick => ({ ...pick, studentId: now(pick.studentId) })),
-    onPaper: pile.onPaper.map(now),
-  };
-}

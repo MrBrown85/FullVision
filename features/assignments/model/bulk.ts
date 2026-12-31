@@ -5,14 +5,13 @@ import type { Category } from '../../../data-api/assessments.ts';
 import { readCategories } from '../../../data-api/assessments.ts';
 import type { Assignment } from '../../../data-api/classAssignments.ts';
 import { readAssignments, readStudentsHavePage, shortDay } from '../../../data-api/classAssignments.ts';
-import { keptAsked, rowKeyOf } from '../../../data-api/changes.ts';
+import { keptAsked } from '../../../data-api/changes.ts';
 import type { Term } from '../../../data-api/classes.ts';
 import { readTerms } from '../../../data-api/classes.ts';
 import { readToday } from '../../../data-api/classObservations.ts';
 import type { Module } from '../../../data-api/competencies.ts';
 import { readModules } from '../../../data-api/competencies.ts';
 import type { AssessmentId, CategoryId, ClassId, ModuleId } from '../../../data-api/ids.ts';
-import { assessmentIdNow } from '../../../data-api/ids.ts';
 import type { LateShown } from '../../../data-api/lateWork.ts';
 import { readLateWork } from '../../../data-api/lateWork.ts';
 import { classTakesWork } from '../../../data-api/showLists.ts';
@@ -131,7 +130,7 @@ function toRow(classId: ClassId, work: Assignment, today: string, hasPage: boole
     categoryId,
     assigned,
     due,
-    key: rowKeyOf(id),
+    key: id,
     needsCategory: work.scoring !== 'dibels' && (work.category === null || work.category.isGone),
     seen: hasPage && assigned > today ? `Students see it ${shortDay(assigned, today)}` : '',
     isEarly: due !== '' && assigned !== '' && due < assigned,
@@ -197,8 +196,7 @@ function bulkOf(classId: ClassId, asked: WorkAsked, bulk: BulkAsked): BulkList {
     bulk,
     names,
   );
-  const now = bulk.ticked.map(assessmentIdNow);
-  const ticked = rows.filter(({ id }) => now.includes(id));
+  const ticked = rows.filter(({ id }) => bulk.ticked.includes(id));
   return {
     rows,
     total: work.length,

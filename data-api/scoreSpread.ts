@@ -29,7 +29,7 @@ interface Band {
 }
 
 /** A place on the way from no points, 0, to all of them, 1. */
-export interface SpreadMark {
+interface SpreadMark {
   readonly at: number;
   readonly words: string;
 }

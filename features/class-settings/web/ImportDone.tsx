@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ClassDetails } from '../../../data-api/classDetails.ts';
 import type { StudentId } from '../../../data-api/ids.ts';
-import { studentIdNow } from '../../../data-api/ids.ts';
 import { undoImport } from '../../../data-api/importRoster.ts';
 import { IMPORT_LABELS } from '../model/importLabels.ts';
 import { blanksSaid, doneSaid, undoneSaid } from '../model/importWords.ts';
@@ -37,7 +36,7 @@ export function ImportDone(props: Props) {
     setStayed(added.filter(({ id }) => left.includes(id)).map(({ name }) => name));
   };
   const { title, says } = doneSaid(counts, of.name);
-  const ids = [...new Set(blanks.map(({ id }) => studentIdNow(id)))];
+  const ids = [...new Set(blanks.map(({ id }) => id))];
   return (
     <section className={css['done']} aria-label={stayed ? IMPORT_LABELS.undone : title}>
       <h2 ref={heading} tabIndex={-1}>

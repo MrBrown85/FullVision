@@ -9,7 +9,7 @@ export function refusedWords(answer: Saved): string {
   return 'Not saved.';
 }
 
-export const STATUS_CODES = { missing: 'NS', excused: 'EXC', late: 'LATE' } as const;
+const STATUS_CODES = { missing: 'NS', excused: 'EXC', late: 'LATE' } as const;
 
 const STATUSES = ['missing', 'excused', 'late'] as const;
 

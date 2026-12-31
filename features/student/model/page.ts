@@ -4,9 +4,8 @@
 import { may } from '../../../data-api/access.ts';
 import { kept } from '../../../data-api/changes.ts';
 import type { ClassState } from '../../../data-api/classes.ts';
-import { firstIdOf, readClassState } from '../../../data-api/classes.ts';
+import { readClassState } from '../../../data-api/classes.ts';
 import type { ClassId, StudentId } from '../../../data-api/ids.ts';
-import { studentIdNow } from '../../../data-api/ids.ts';
 import { openClassId } from '../../../data-api/open.ts';
 import type { StudentFigures } from '../../../data-api/studentPage.ts';
 import { readLastTab, readStudentFigures } from '../../../data-api/studentPage.ts';
@@ -98,15 +97,14 @@ const pageOf = kept(
   },
 );
 
-/** The page a link leads to. A class or a student made a moment ago is followed to the id the server gives them. */
-export function readStudentPage(classNamed: ClassId, studentId: StudentId, link: StudentPageLink): StudentPageRead {
+/** The page a link leads to. */
+export function readStudentPage(classId: ClassId, studentId: StudentId, link: StudentPageLink): StudentPageRead {
   const open = openClassId();
-  const classId = open && firstIdOf(open) === classNamed ? open : classNamed;
   const now = (): ClassState | NotOpen => {
     if (!may(classId, 'view')) return 'notFound';
     return classId === open ? readClassState(classId) : 'closed';
   };
   // What follows can change with no change to the data, so it is asked each time and not kept.
   const [state, last, hadWork] = [now(), readLastTab(), link.hadWork ? 'yes' : ''];
-  return pageOf(classId, studentIdNow(studentId), state, link.tab, link.observation, last, hadWork);
+  return pageOf(classId, studentId, state, link.tab, link.observation, last, hadWork);
 }

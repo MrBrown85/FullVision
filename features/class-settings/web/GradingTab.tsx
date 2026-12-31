@@ -85,7 +85,7 @@ export function GradingTab(props: TabProps) {
 function useCopyBox({ of, say }: TabProps, percent: Percent) {
   const [copying, setCopying] = useState<CopyStart | null>(null);
   const copy = (start: CopyStart) => {
-    if (percent.isChanged || hasTypedTerms(of.firstId)) return say(LABELS.saveEditsFirst);
+    if (percent.isChanged || hasTypedTerms(of.id)) return say(LABELS.saveEditsFirst);
     if (!readClassesToCopy(of.id).length) return say(LABELS.noOtherClasses);
     percent.cancel();
     return setCopying(start);
@@ -97,7 +97,7 @@ function useCopyBox({ of, say }: TabProps, percent: Percent) {
 /** One student under the scale on the ruler. Null for a class with none. A drag doesn't wait for it. */
 function useCheck({ of }: TabProps, scale: Scale | null) {
   const students = useDoor(() => readStudents(of.id, 'lastName'));
-  const [picked, setPicked] = useState(checking.get(of.firstId));
+  const [picked, setPicked] = useState(checking.get(of.id));
   const settled = useDeferredValue(scale);
   const student = students.find(({ id }) => id === picked) ?? students[0];
   const read = useRead(() => {
@@ -109,7 +109,7 @@ function useCheck({ of }: TabProps, scale: Scale | null) {
   });
   if (!student || !read) return null;
   const onChoose = (id: StudentId) => {
-    checking.set(of.firstId, id);
+    checking.set(of.id, id);
     setPicked(id);
   };
   return { ...read, students, chosen: student.id, name: `${student.firstName} ${student.lastName}`.trim(), onChoose };

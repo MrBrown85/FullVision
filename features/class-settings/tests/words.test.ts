@@ -5,7 +5,6 @@ import { classBadge, classHeader, classLine } from '../model/words.ts';
 
 const made = (more: Partial<ClassDetails> = {}): ClassDetails => ({
   id: toClassId('c1'),
-  firstId: 'c1',
   name: 'Science 8',
   block: 'A',
   blockLabel: 'Block A',

@@ -1,6 +1,5 @@
 // What Print Grades prints of a class, and how the teacher last printed it. Every grade is layer/grades'.
 import { fieldsOf, oneOf } from './check.ts';
-import { passOn } from './passOn.ts';
 import { cellOf } from '../layer/grades/cell.ts';
 import { averageLevelText, columnAverage } from '../layer/grades/column.ts';
 import type { Piece } from '../layer/grades/graded-class.ts';
@@ -180,7 +179,6 @@ export function readKeptPrinting(classId: ClassId): KeptPrinting {
 }
 
 export function keepPrinting(classId: ClassId, choices: KeptPrinting): void {
-  passOn('keepPrinting', classId, choices);
   const { paper, ...options } = choices;
   const { paper: before, ...had } = readKeptPrinting(classId);
   const { own } = layer();

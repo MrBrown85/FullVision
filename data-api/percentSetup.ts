@@ -103,7 +103,7 @@ export function categoryEdits(
 }
 
 /** As the class keeps it, with its own names for the levels. */
-export const scaleEdits = (classId: ClassId, scale: Scale): Edits =>
+const scaleEdits = (classId: ClassId, scale: Scale): Edits =>
   editsOf('class', classId, {
     scale: stored(scale, layer().things.read(classId, 'class', classId)?.scale?.['labels'] ?? null),
   });

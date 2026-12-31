@@ -14,7 +14,7 @@ function ask(what: 'run' | 'cancel' | 'message', ...given: readonly unknown[]): 
   return typeof does === 'function' ? Reflect.apply(does, null, given) : undefined;
 }
 /** Why one couldn't be made: `code` is shared/transcribe.ts's. */
-export const sayWhy = (code: string): string => textOf(ask('message', code));
+const sayWhy = (code: string): string => textOf(ask('message', code));
 
 export interface TranscriptLine {
   /** From the start of the whole recording, in milliseconds. */

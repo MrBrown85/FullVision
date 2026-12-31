@@ -1,12 +1,11 @@
-// The one signal that says something changed. React and Swift both listen to it. Everything the data layer saves, loads or
-// renames passes here, whoever caused it: this screen, another tab, or the server.
+// The one signal that says something changed. React and Swift both listen to it. Everything the data layer saves or loads
+// passes here, whoever caused it: this screen, another tab, or the server.
 import { note } from './news.ts';
 import type { Changes } from '../layer/changes.ts';
 import { FIELDS } from '../layer/fields.ts';
 import { _invalidateAndRerender, GB } from '../shared/data.ts';
 
-export { dataVersion, kept, keptAsked, keptForStudent, noteChoice, onChange, rowKeyOf } from './news.ts';
-export type { Moved, News } from './news.ts';
+export { dataVersion, kept, keptAsked, keptForStudent, noteChoice, onChange } from './news.ts';
 
 /** The one student whose marks these all are, and nobody else's. */
 function onlyStudentIn(marks: readonly string[]): string | undefined {

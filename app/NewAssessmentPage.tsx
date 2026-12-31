@@ -3,7 +3,7 @@ import type { MouseEvent } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { readOpened } from '../data-api/assessmentEdit.ts';
 import type { AssessmentId, ClassId } from '../data-api/ids.ts';
-import { assessmentIdNow, toCompetencyId } from '../data-api/ids.ts';
+import { toCompetencyId } from '../data-api/ids.ts';
 import { fieldsOf } from '../data-api/check.ts';
 import { readClassProblem } from '../data-api/classes.ts';
 import { readRubrics } from '../data-api/newAssessment.ts';
@@ -61,10 +61,9 @@ export function NewAssessmentPage() {
 /** Work to change, once its class is here. One no longer in the class goes to the class's list. */
 function ToEdit(props: { readonly classId: ClassId; readonly id: AssessmentId; readonly isToCopy: boolean }) {
   const { classId, id, isToCopy } = props;
-  const now = useDoor(() => assessmentIdNow(id));
-  const isThere = useDoor(() => readOpened(classId, now) !== null);
+  const isThere = useDoor(() => readOpened(classId, id) !== null);
   const isHere = useDoor(() => isWhole(classId));
-  if (isThere) return <ForClass classId={classId} link={NO_LINK} edit={now} isToCopy={isToCopy} />;
+  if (isThere) return <ForClass classId={classId} link={NO_LINK} edit={id} isToCopy={isToCopy} />;
   return isHere ? <Navigate to="/assignments" replace /> : <Opening />;
 }
 

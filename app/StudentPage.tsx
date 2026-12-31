@@ -1,6 +1,5 @@
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useLayoutEffect, useState } from 'react';
-import { rowKeyOf } from '../data-api/changes.ts';
 import { showYear } from '../data-api/classes.ts';
 import type { ClassId, StudentId } from '../data-api/ids.ts';
 import { openClassId } from '../data-api/open.ts';
@@ -89,12 +88,7 @@ function Found(props: {
           dashboard="/dashboard"
           onStudent={next => go(studentAt(classId, next, shown.tab))}
         >
-          <TabPart
-            key={rowKeyOf(shown.student.id)}
-            tab={shown.tab}
-            sent={shown.figures.sent}
-            observation={observation}
-          />
+          <TabPart key={shown.student.id} tab={shown.tab} sent={shown.figures.sent} observation={observation} />
         </Student>
       </Said>
       {boxes}

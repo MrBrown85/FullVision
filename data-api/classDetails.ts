@@ -14,8 +14,6 @@ import type { NotRead } from './notRead.ts';
 
 export interface ClassDetails {
   readonly id: ClassId;
-  /** `firstIdOf` */
-  readonly firstId: string;
   /** Without its block. */
   readonly name: string;
   /** "A", or a longer label as it was typed. '' for none, as with the next four. */
@@ -47,7 +45,6 @@ export const readClassDetails = kept((classId: ClassId): ClassDetails | null => 
   if (!row) return null;
   return {
     id: classId,
-    firstId: classId, // an id never changes here
     name: row.name,
     block: normalizeCourseBlock(row.block),
     blockLabel: courseBlockLabel(row),

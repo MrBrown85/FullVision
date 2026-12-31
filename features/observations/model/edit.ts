@@ -4,7 +4,6 @@ import type { ClassObservation } from '../../../data-api/classObservations.ts';
 import { readClassObservations, readToday } from '../../../data-api/classObservations.ts';
 import { readTerms } from '../../../data-api/classes.ts';
 import type { ClassId, ObservationId, StudentId } from '../../../data-api/ids.ts';
-import { observationIdNow, studentIdNow } from '../../../data-api/ids.ts';
 import type { NewStarter, TagGroup } from '../../../data-api/observations.ts';
 import { readMap, readTags } from '../../../data-api/observations.ts';
 import { readStudents } from '../../../data-api/students.ts';
@@ -36,9 +35,8 @@ export function noticeOf(quoted: string): OpenNote['notice'] {
 /** One student's copy of a note. Null once it is gone. `uncovered` holds its key once its private words are asked for. */
 export const readNote = kept(
   (classId: ClassId, studentId: StudentId, id: ObservationId, uncovered: readonly string[]): OpenNote | null => {
-    const [who, which] = [studentIdNow(studentId), observationIdNow(id)];
     const notes = readClassObservations(classId);
-    const note = notes.find(each => each.id === which && each.studentId === who);
+    const note = notes.find(each => each.id === id && each.studentId === studentId);
     if (!note) return null;
     const today = readToday(classId);
     const students = readStudents(classId, 'lastName');
@@ -49,9 +47,9 @@ export const readNote = kept(
   },
 );
 
-/** The key its card goes by now (`coverOf`), once the server has named it or its student. */
+/** The key its card goes by (`coverOf`). */
 export const keyNow = ({ studentId, id }: { readonly studentId: StudentId; readonly id: ObservationId }): string =>
-  `${studentIdNow(studentId)}|${observationIdNow(id)}`;
+  `${studentId}|${id}`;
 
 /** What its window, and a follow-up's, are given to choose from. */
 interface EditChoices {

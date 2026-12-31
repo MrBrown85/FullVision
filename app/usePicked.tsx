@@ -3,8 +3,6 @@
 import type { ReactNode } from 'react';
 import { createContext, use, useEffect, useMemo, useState } from 'react';
 import type { ClassId, StudentId } from '../data-api/ids.ts';
-import { studentIdNow, toStudentId } from '../data-api/ids.ts';
-import { useDoor } from '../data-api/useDoor.ts';
 import type { Pressed } from '../features/observations/web/useNote.ts';
 
 type Picked = readonly StudentId[];
@@ -26,12 +24,7 @@ const Keeper = createContext<{ readonly kept: Kept | null; readonly setKept: (ke
 /** Round the class list and the page, which share who is picked. */
 export function PickedKeeper({ children }: { readonly children: ReactNode }) {
   const [kept, setKept] = useState<Kept | null>(null);
-  // As one text, which React can compare: a student picked before the server named them goes by their new id at once.
-  const now = useDoor(() => kept?.picked.map(studentIdNow).join() ?? '');
-  const shared = useMemo(
-    () => ({ kept: kept && { ...kept, picked: now ? now.split(',').map(toStudentId) : NOBODY }, setKept }),
-    [kept, now],
-  );
+  const shared = useMemo(() => ({ kept, setKept }), [kept]);
   return <Keeper value={shared}>{children}</Keeper>;
 }
 

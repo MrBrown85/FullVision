@@ -139,18 +139,6 @@ export const toSubjectId = (value: unknown): SubjectId => idOf(value, 'course');
 
 export const toTagId = (value: unknown): TagId => idOf(value, 'tag');
 
-export const assessmentIdNow = (id: AssessmentId): AssessmentId => id;
-
-export const categoryIdNow = (id: CategoryId): CategoryId => id;
-
-export const competencyIdNow = (id: CompetencyId): CompetencyId => id;
-
-export const moduleIdNow = (id: ModuleId): ModuleId => id;
-
-export const observationIdNow = (id: ObservationId): ObservationId => id;
-
-export const studentIdNow = (id: StudentId): StudentId => id;
-
 /** A rubric's row, as the layer keeps one. */
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the same id, said of a row that is a rubric's
 export const toCriterionId = (row: RowId): CriterionId => row as string as CriterionId;

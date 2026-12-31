@@ -2,7 +2,7 @@
 import { storedPiece, writePiece } from './assessmentFields.ts';
 import type { Fields } from './check.ts';
 import type { ChangeId, ClassId } from './ids.ts';
-import { assessmentIdNow, toAssessmentId } from './ids.ts';
+import { toAssessmentId } from './ids.ts';
 import { MOVED, movesOf } from './gradeMoved.ts';
 import { isSame } from './same.ts';
 import { lastChange, remember, undoChange } from './undo.ts';
@@ -19,18 +19,18 @@ export function undoneBy(classId: ClassId, before: Fields, after: Fields): (() =
 /** The fields that moved grades, whether the piece still has them as saved, and putting others in their place. */
 function gradingOf(classId: ClassId, before: Fields, after: Fields) {
   const names = movesOf(classId, before, after).flatMap(({ what }) => MOVED[what]);
-  const now = () => assessmentIdNow(toAssessmentId(after['id']));
+  const id = toAssessmentId(after['id']);
   return {
     names,
     put: (from: Fields) => {
-      const piece = storedPiece(classId, now());
+      const piece = storedPiece(classId, id);
       if (!piece) return;
       const rest = Object.entries(piece).filter(([name]) => !names.includes(name));
       const back = names.flatMap(name => (name in from ? [[name, from[name]] as const] : []));
-      writePiece(classId, now(), Object.fromEntries([...rest, ...back]));
+      writePiece(classId, id, Object.fromEntries([...rest, ...back]));
     },
     stands: () => {
-      const piece = storedPiece(classId, now());
+      const piece = storedPiece(classId, id);
       return piece !== null && names.every(name => isSame(piece[name] ?? null, after[name] ?? null));
     },
   };

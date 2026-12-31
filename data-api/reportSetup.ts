@@ -1,7 +1,6 @@
 // How a class's reports are set up, kept with the class.
 import type { Fields as Opaque } from './check.ts';
 import { fieldsOf } from './check.ts';
-import { passOn } from './passOn.ts';
 import type { Named } from './reportKept.ts';
 import { classSetupIn, withSetup } from './reportKept.ts';
 import type { Fields } from '../layer/fields.ts';
@@ -86,7 +85,6 @@ export function keepSetup(classId: ClassId, all: ReturnType<typeof keptSetup>): 
 /** Null puts back what the class had before anything was changed. Everything else kept with the class's reports stays. */
 export function saveClassSetup(classId: ClassId, setup: SavedSetup | null): void {
   if (!may(classId, 'edit')) return;
-  passOn('saveClassSetup', classId, setup);
   keepSetup(classId, withSetup(keptSetup(classId), setup));
 }
 

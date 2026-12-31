@@ -27,12 +27,6 @@ export interface RosterBadge {
   readonly title: string;
 }
 
-/** A student in the list, with what shows beside their name. */
-export interface RosterRow {
-  readonly student: Student;
-  readonly badges: readonly RosterBadge[];
-}
-
 const orderIn = orNull('firstName', 'lastName', 'gradeLow', 'missing', 'flagged');
 
 const showIn = orNull('grade', 'percent', 'both', 'none');
@@ -84,10 +78,6 @@ export function badgesOf(
 export const readRosterBadges = kept((classId: ClassId, studentId: StudentId): readonly RosterBadge[] =>
   badgesOf(classId, studentId),
 );
-
-/** The whole list in one read, for the Mac, where every read crosses into the engine and back. */
-export const readRosterRows = (classId: ClassId): readonly RosterRow[] =>
-  readRoster(classId).map(student => ({ student, badges: readRosterBadges(classId, student.id) }));
 
 export const readRosterOpen = (): boolean => layer().own?.choice(OPEN) !== false;
 

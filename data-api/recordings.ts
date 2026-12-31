@@ -26,7 +26,6 @@ export type {
   FirstSending,
   ListeningWays,
   Moment,
-  RawPart,
   Recording,
   RecordingPart,
   RecordingPerson,

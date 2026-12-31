@@ -1,8 +1,8 @@
 // The words of a recording: the ones its students sent, and the teacher's own, made on this computer and shown to nobody
 // else (data-api/transcriptMaker.ts).
 import type { Cell } from './marks.ts';
-import type { Language, RecordingAt, TranscriptLine, TranscriptMade, Transcripts } from './transcriptMaker.ts';
-import { LANGUAGES, linesOf, sayWhy, TranscriptMaker } from './transcriptMaker.ts';
+import type { Language, RecordingAt, TranscriptMade, Transcripts } from './transcriptMaker.ts';
+import { LANGUAGES, linesOf, TranscriptMaker } from './transcriptMaker.ts';
 import { fieldsOf } from './check.ts';
 import { may } from './access.ts';
 import { kept, noteChoice } from './changes.ts';
@@ -78,16 +78,6 @@ export function keepTranscriptOpen(isOpen: boolean): void {
   keepHere(OPEN, isOpen ? '1' : '0');
   noteChoice();
 }
-
-/** Keeps one an app has made itself, for the student it was begun for. '' once it is saved, or what to say. */
-export function keepTranscript(cell: Cell, lang: Language, lines: readonly TranscriptLine[]): Promise<string> {
-  const { classId, assessmentId } = cell;
-  const raw = may(classId, 'edit') ? rawRecording(cell) : null;
-  if (!raw) return Promise.resolve(sayWhy('failed'));
-  return maker.keep({ classId, assessmentId, owner: raw.owner, isFirst: false }, { by: 'teacher', lang, lines });
-}
-
-export const transcriptFailed = (code: string): string => sayWhy(code);
 
 export const readMaking = maker.now;
 /** Makes the teacher's own, in place of any made before. */

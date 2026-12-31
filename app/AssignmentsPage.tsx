@@ -1,7 +1,6 @@
 import { Navigate, useNavigate, useSearch } from '@tanstack/react-router';
 import { use, useEffect, useRef } from 'react';
 import type { AssessmentId, ClassId, QuestionId, StudentId } from '../data-api/ids.ts';
-import { assessmentIdNow } from '../data-api/ids.ts';
 import { openClass, openClassId } from '../data-api/open.ts';
 import { readStudents } from '../data-api/students.ts';
 import { useDoor } from '../data-api/useDoor.ts';
@@ -67,11 +66,11 @@ export function AssignmentsPage() {
       <ClassAssignments
         key={[classId, open, show, student, print, wall, groups].join('|')}
         classId={classId}
-        open={open ? assessmentIdNow(open) : null}
+        open={open ?? null}
         show={show ? SHOWS[show] : null}
         student={student ?? null}
         over={wall ? 'wall' : groups ? 'groups' : null}
-        print={print ? assessmentIdNow(print) : null}
+        print={print ?? null}
       />
     )
   );

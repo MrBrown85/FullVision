@@ -1,5 +1,4 @@
 // Who is signed in, and signing out: what this device keeps goes with them.
-import { sendHeld } from './heldSave.ts';
 import { forgetAccount } from '../layer/browser-store.ts';
 import { fieldsOf, textOf } from './check.ts';
 import { deleteForGood } from './deletedObservation.ts';
@@ -120,7 +119,6 @@ async function ask(name: string, asks: object): Promise<unknown> {
 /** Signs out of this device and goes to the sign-in page, or stops and says what would be lost: ask, then `force` it. */
 export async function signOut(force: boolean): Promise<string | null> {
   deleteForGood();
-  sendHeld();
   if (isDemo()) {
     stopSending();
     await forgetCount();

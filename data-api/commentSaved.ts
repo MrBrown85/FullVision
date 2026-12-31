@@ -1,7 +1,6 @@
 // What is saved of one student's report comment, and saving it: the words and their approval, the six work habits, what
 // the student is reported on, and attendance. The words and what they were built from are one save.
 import { plainText } from './commentShown.ts';
-import { passOn } from './passOn.ts';
 import { may } from './access.ts';
 import { dataVersion, reportChanges } from './changes.ts';
 import type { ClassId, AssessmentId, StudentId } from './ids.ts';
@@ -110,9 +109,8 @@ const NOT_RATED = { completes: null, ready: null, others: null, part: null, feed
 
 /** Saves only what is given, so a rating made here undoes no comment typed on another device. False when it may not. */
 export function saveCommentChange(place: CommentPlace, change: CommentChange): boolean {
-  const { classId, studentId, report } = place;
+  const { classId } = place;
   if (!may(classId, 'edit')) return false;
-  passOn('saveCommentChange', { classId, studentId, report }, change);
   const { words, approvedAt, habits, basis, deadline, piece, record } = change;
   layer().reports.save(classId, at(place), {
     ...(words !== undefined && { words }),

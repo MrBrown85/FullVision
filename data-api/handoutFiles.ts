@@ -36,7 +36,7 @@ export interface Held {
 const held = new Map<string, Held>();
 let count = 0;
 /** For one of a form's own. */
-export const newKey = (): string => {
+const newKey = (): string => {
   count += 1;
   return `new-${count}`;
 };
@@ -116,5 +116,4 @@ export async function readFiles(files: readonly File[]): Promise<FilesRead> {
 
 /** What a picked file holds, until it is kept with the piece. */
 export const heldFile = (key: string): Held | undefined => held.get(key);
-export const holdFile = (key: string, file: Held): void => void held.set(key, file);
 export const letFileGo = (key: string): void => void held.delete(key);

@@ -1,8 +1,6 @@
 // A picture on a quiz's question: held on this page from when it is chosen, and kept once its quiz is saved. It is a file
 // of the assessment, and its title is its Description for Screen Readers.
 import { fieldsOf, textOf } from './check.ts';
-import type { PickedFile } from './pickedFiles.ts';
-import { fileFrom } from './pickedFiles.ts';
 import type { FileId } from '../layer/ids.ts';
 import { QuizPictureShrink } from '../shared/quiz-picture-shrink.ts';
 import type { AssessmentId, ClassId, PictureId } from './ids.ts';
@@ -19,16 +17,6 @@ export interface ChosenPicture {
   /** Why, in words for the teacher. */
   readonly refused: string;
 }
-
-/** The longest side in pixels, the most bytes, and the qualities to try in turn. */
-export const PICTURE_LIMITS = {
-  side: QuizPictureShrink.LONG_SIDE,
-  bytes: QuizPictureShrink.MAX_BYTES,
-  qualities: QuizPictureShrink.QUALITY,
-};
-
-/** Why the Mac app couldn't take a picture, in words for the teacher. */
-export const pictureRefused = (why: string): string => QuizPictureShrink.WORDS[why] ?? '';
 
 /** The most a Description holds. */
 const LONGEST = 300;
@@ -52,9 +40,6 @@ export async function choosePicture(file: File): Promise<ChosenPicture> {
   const { WORDS } = QuizPictureShrink;
   return { id: null, refused: WORDS[textOf(reason)] ?? WORDS['unreadable'] ?? '' };
 }
-
-/** One the Mac app has made smaller itself, to the same limits. */
-export const keepPicture = (file: PickedFile): PictureId => hold(new Blob([fileFrom(file)], { type: file.type }));
 
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a picture is kept as a file of the same id
 const toFileId = (id: PictureId): FileId => String(id) as FileId;

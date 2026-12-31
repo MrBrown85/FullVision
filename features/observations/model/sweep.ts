@@ -3,7 +3,6 @@
 import { readClassObservations, readToday } from '../../../data-api/classObservations.ts';
 import { keepClassChoice, readClassChoice } from '../../../data-api/dashboardChoices.ts';
 import type { ClassId, StudentId } from '../../../data-api/ids.ts';
-import { studentIdNow } from '../../../data-api/ids.ts';
 import type { Student } from '../../../data-api/students.ts';
 import { readStudents } from '../../../data-api/students.ts';
 
@@ -94,7 +93,7 @@ export function readSweep(classId: ClassId): Sweep {
 /** The next one after them, round to the start, who is neither done nor skipped. Null when no one is left. */
 export function nextInSweep(classId: ClassId, after: StudentId): StudentId | null {
   const { tiles } = readSweep(classId);
-  const at = tiles.findIndex(({ id }) => id === studentIdNow(after)) + 1;
+  const at = tiles.findIndex(({ id }) => id === after) + 1;
   const round = [...tiles.slice(at), ...tiles.slice(0, Math.max(0, at - 1))];
   return round.find(({ isDone, isSkipped }) => !isDone && !isSkipped)?.id ?? null;
 }
@@ -103,8 +102,7 @@ export const sweepOrdered = (classId: ClassId, order: SweepOrder): void =>
   keepClassChoice('sweep-order', classId, order);
 
 export function skippedInSweep(classId: ClassId, studentId: StudentId, isSkipped: boolean): void {
-  const id = studentIdNow(studentId);
-  const others = [...skippedIn(classId)].filter(each => each !== id);
-  const ids = isSkipped ? [...others, id] : others;
+  const others = [...skippedIn(classId)].filter(each => each !== studentId);
+  const ids = isSkipped ? [...others, studentId] : others;
   keepClassChoice('sweep-skipped', classId, `${readToday(classId)}|${ids.join(' ')}`);
 }

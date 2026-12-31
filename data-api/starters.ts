@@ -1,7 +1,7 @@
 // The teacher's own list of sentence starters, the same in every class: what My Sentence Starters shows and changes.
 import { oneOf } from './check.ts';
 import { OBS_STARTER_SUGGESTIONS } from '../shared/constants.ts';
-import { kept, rowKeyOf } from './changes.ts';
+import { kept } from './changes.ts';
 import type { StarterId } from './ids.ts';
 import type { NewStarter, Starter } from './observations.ts';
 import { keptStarter, shownStarter, TYPES } from './observations.ts';
@@ -25,7 +25,7 @@ export const readSuggestedStarters = kept((): readonly Starter[] =>
 export const readMyStarters = kept((): readonly MyStarter[] =>
   (layer().own?.starters() ?? []).map(starter => ({
     ...shownStarter(starter),
-    key: rowKeyOf(starter.id),
+    key: starter.id,
     uses: usesOf(starter.id),
   })),
 );

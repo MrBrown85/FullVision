@@ -2,7 +2,6 @@
 // (teacher/assign-dibels.ts, assign-form-tips.ts, assign-draft.ts).
 import type { Assignment } from '../../../data-api/classAssignments.ts';
 import { NEEDS_CATEGORY, shortDay } from '../../../data-api/classAssignments.ts';
-import { rowKeyOf } from '../../../data-api/changes.ts';
 import type { AssessmentId, CategoryId, StudentId } from '../../../data-api/ids.ts';
 import type { CopyThere } from '../../../data-api/otherClasses.ts';
 import type { ShowLists } from '../../../data-api/showLists.ts';
@@ -178,7 +177,7 @@ export function toCard(work: Assignment, makes: CardMakes): WorkCard {
   const chips = chipsOf(work, makes);
   return {
     id: work.id,
-    key: rowKeyOf(work.id),
+    key: work.id,
     title: work.title,
     isDraft: work.isDraft,
     isOpen,

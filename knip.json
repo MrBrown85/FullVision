@@ -6,7 +6,6 @@
     "teacher-mobile/*.ts",
     "features/*/tests/**/*.test.{ts,tsx}",
     "database/tests/*.mjs",
-    "data-api/*.ts",
     "layer/app/**/*.ts",
     "layer/demo/server.ts",
     "ui/*.stories.tsx",
@@ -16,7 +15,6 @@
     "tests/gradebook-odd-*.test.js",
     "tests/helpers/grades-shown.js",
     "tests/helpers/odd-graded-class.js",
-    "tests/new-*-same-as-today.test.js",
     "tests/class-results-odd-classes.test.js",
     "tests/quizzes-*.test.js"
   ],

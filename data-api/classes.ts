@@ -53,11 +53,6 @@ export const readClass = kept((classId: ClassId): SchoolClass | null => {
 export const readClassProblem = (classId: ClassId): NotRead | null =>
   couldNotOpen(classId) && !isHere(classId) ? (isOffline() ? 'offline' : 'failed') : null;
 
-/** An id never changes here. */
-export const firstIdOf = (classId: ClassId): string => classId;
-
-export const classIdNow = (classId: ClassId): ClassId => classId;
-
 /** Whether it has been read, from this device or the server. */
 export const isClassRead = (classId: ClassId): boolean => isHere(classId);
 
