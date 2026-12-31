@@ -1,6 +1,6 @@
 # FullVision Architecture
 
-A map of how FullVision is built now. Why it is built this way is in [`DECISIONS.md`](DECISIONS.md) and [`decisions/`](decisions/); open work is in [`ROADMAP.md`](ROADMAP.md) and [`STATUS.md`](STATUS.md).
+A map of how FullVision is built now. Why it is built this way is in [`DECISIONS.md`](DECISIONS.md) and [`decisions/`](decisions/); open work is in [`ROADMAP.md`](ROADMAP.md).
 
 On December 29 2026 fullvision.ca moved to a new computer app, a new data layer and new tables. The computer app from before is out of use ("The old computer app", at the end).
 

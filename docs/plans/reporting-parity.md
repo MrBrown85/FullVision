@@ -8,7 +8,7 @@ The list the rebuilt Reporting page is held to (`docs/decisions/2026-12-21-rebui
 
 Write Comments is where each student's report comment is written and approved, with work habits, attendance, IE and goals. Print Reports builds and prints the report cards. The two share the page, the student list and the report picker, which are here.
 
-The Grader, the Student Dashboard, Edit Student and Class Settings open from here and have lists of their own. The questionnaires a student answers are written, sent and answered elsewhere: `class-settings-parity.md` L to N and `student-parity.md`. Here is only what Reporting does with the answers. The Dashboard's Next Report card is `dashboard-parity.md`. The bank's own sentences aren't listed: they stay as they are, and this list says how they are chosen, checked and loaded. Colin's calls about this page are in `docs/DECISIONS.md` and `docs/decisions/`; what is decided and what waits is in `docs/plans/write-comments-plan.md` and `docs/plans/per-course-reporting-plan.md`.
+The Grader, the Student Dashboard, Edit Student and Class Settings open from here and have lists of their own. The questionnaires a student answers are written, sent and answered elsewhere: `class-settings-parity.md` L to N and `student-parity.md`. Here is only what Reporting does with the answers. The Dashboard's Next Report card is `dashboard-parity.md`. The bank's own sentences aren't listed: they stay as they are, and this list says how they are chosen, checked and loaded. Colin's calls about this page are in `docs/DECISIONS.md` and `docs/decisions/`; what is decided and what waits is in `docs/status/reports-and-comments.md` and `docs/status/reports-and-comments.md`.
 
 The small Report already built in `features/report/` is Report a Problem (`settings-parity.md` F). It covers no line here.
 
@@ -699,4 +699,4 @@ Nothing switches over during a reporting period, and Reporting is last (`Mac-Bui
 
 ## Questions for Colin
 
-The first five were answered on 2026-12-23 (`docs/decisions/2026-12-23-how-the-other-pages-work.md`, "Reporting"). How a combined class reports each course is still open: `docs/plans/per-course-reporting-plan.md` has those six questions. The second reading raised more, which wait for his answer; the scope handed to the builders holds them.
+The first five were answered on 2026-12-23 (`docs/decisions/2026-12-23-how-the-other-pages-work.md`, "Reporting"). How a combined class reports each course is still open: `docs/status/reports-and-comments.md` has those six questions. The second reading raised more, which wait for his answer; the scope handed to the builders holds them.

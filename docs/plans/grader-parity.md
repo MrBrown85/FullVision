@@ -764,7 +764,7 @@ Counted with `wc -l` on 2026-12-23, code and styles, no tests.
 
 ## The Order to Build
 
-Smallest first. Each slice can be used by itself, and until a slice is in, that kind of work says to open it in today's FullVision. **Door** is `data-api/`. The `data.ts` split is finished, so "leans on" names the part it became (`data-split-map.md`).
+Smallest first. Each slice can be used by itself, and until a slice is in, that kind of work says to open it in today's FullVision. **Door** is `data-api/`. The `data.ts` split is finished, so "leans on" names the part it became (`docs/status/removing-old-code.md`).
 
 ### 1. Grade One Student After Another
 

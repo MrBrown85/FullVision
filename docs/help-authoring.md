@@ -153,7 +153,17 @@ Steps take the same verbs as the pictures, plus `point <selector>`, which zooms 
 
 The build runs on the Mac: Kokoro reads the lines locally (nothing is sent anywhere), Playwright plays the steps in Demo Mode to the narration's clock, and Remotion (`scripts/help-video/src/`) writes `help/video/<name>.mp4` and a poster `<name>.jpg`, with the music theme (`music.mjs`), captions, a title card and a Next card from the article's `next`. Its packages live in `scripts/help-video/package.json`, apart from the app's, so CI never installs them.
 
-The trailer on the help home page is made by `node scripts/help-video/trailer.mjs --music` into `test-results/trailer/`: copy the video and poster into `help/video/` as `fullvision-trailer.mp4` and `.jpg`, and set `TRAILER.length` in `scripts/build-help.mjs` if it changed. Which videos are still to make: `docs/plans/help-videos-plan.md`.
+The trailer on the help home page is made by `node scripts/help-video/trailer.mjs --music` into `test-results/trailer/`: copy the video and poster into `help/video/` as `fullvision-trailer.mp4` and `.jpg`, and set `TRAILER.length` in `scripts/build-help.mjs` if it changed.
+
+### Videos Still to Make
+
+Each video is one task, a minute to a minute and a half. Check the article against the app first, fix it, then write scenes from it.
+
+1. **For teachers:** Collect Student Work, Return Grades, Grade a Quiz, Grade Group Work Two Ways (it has scenes and no video), Get a Class List From MyEducation BC and Getting Ready for Report Cards.
+2. **On your phone:** Use FullVision on Your Phone (it has scenes and no video), at phone size.
+3. **For Your Students,** from the student page's Demo Mode at phone size: the pages under For Students.
+
+No video for the Glossary, Keyboard Shortcuts, What's New or Where Your Data Lives. For Colin: do the student videos live in a For Your Students section of the help site, or on the student page itself?
 
 ## What the Tests Check
 

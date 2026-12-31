@@ -24,7 +24,7 @@ A quiz is a way to do an assessment. It has no page of its own today: it is made
 - The Score on a points quiz can be typed in the card, and Confirm and Update then leave it alone (N11).
 - Excused and Late are on every quiz that was sent (N14).
 
-Colin's calls are in `docs/DECISIONS.md`, "Quizzes", and in the `docs/decisions/2026-12-*-quiz-*.md` files. What counts is in `docs/plans/quizzes-plan.md` and section W.
+Colin's calls are in `docs/decisions/topics/quizzes.md`. What counts is in `docs/plans/quizzes-plan.md` and section W.
 
 ## Starting a Quiz
 
@@ -729,7 +729,7 @@ Counted with `wc -l` on 2026-12-23.
 
 ## The Order to Build
 
-Grading comes first: it is smaller, teachers use it more often than they make quizzes, and the old form can go on making them. No slice touches the grade math. `shared/data-quizzes.ts` (1,164 lines) is over the new code's limit and splits before slice 4 (`docs/plans/data-split-map.md`).
+Grading comes first: it is smaller, teachers use it more often than they make quizzes, and the old form can go on making them. No slice touches the grade math. `shared/data-quizzes.ts` (1,164 lines) is over the new code's limit and splits before slice 4 (`docs/status/removing-old-code.md`).
 
 Each slice is built in smaller steps, one pull request each, on the web and then the Mac. The first only reads: one quiz's answers, by student. It gives the Grader, the Inbox and Class Results what they wait for: a card with its own address that they can open, and a quiz's answers in the door.
 

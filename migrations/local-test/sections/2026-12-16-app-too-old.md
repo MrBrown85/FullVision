@@ -1,6 +1,6 @@
 # A Function Can Refuse an App That Is Too Old (2026121720, 2026-12-16)
 
-`../2026121720_app_too_old.sql` adds `fv_app_too_old(integer)` and `fv_require_app(integer)`. Nothing calls them yet. Plan: `docs/plans/old-app-version-check-plan.md`. Never against `gradebook-prod`.
+`../2026121720_app_too_old.sql` adds `fv_app_too_old(integer)` and `fv_require_app(integer)`. Nothing calls them yet. Rules: `docs/migrations.md`, "When the old shape can't be kept". Never against `gradebook-prod`.
 
 How it was run: a throwaway PostgreSQL 17 (Postgres.app), a database made ICU en-US, rebuilt from the repo with `scripts/db-rebuild.mjs --check` (every part matches), then:
 
