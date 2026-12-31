@@ -2,7 +2,7 @@
  * A grade and a save: a teacher changes the key or the points of a question students have answered. Done says how many
  * scores change, and that many do: each confirmed score stays until Update, then is what the new key gives.
  *
- * The changes and how many each moves are the old Quiz Creator's (tests/quiz-creator.test.js); the points are worked out by
+ * The changes and how many each moves are the old Quiz Creator's; the points are worked out by
  * hand here. A Warm Up question everyone has right gives each student 1 point more.
  */
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';

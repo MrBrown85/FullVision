@@ -1,5 +1,5 @@
 // The push services a browser's push subscription can point at
-// (migrations/2026113002_app_icon_push.sql, public._push_endpoint_ok, holds
+// (2026113002_app_icon_push.sql, git tag before-lean, public._push_endpoint_ok, holds
 // the same list, and save_push_subscription refuses any other address).
 // badge-push checks it again before every send, so the sender can only ever
 // post to a push service, never to an address a caller chose.

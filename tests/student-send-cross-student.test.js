@@ -102,7 +102,7 @@ describe('a send left on Not Handed In ends with the session, not only with Sign
       page.T.checkSession();
       await page.settle();
       expect(page.root().querySelector('#sp-code')).toBeTruthy();
-      // Every sign-out wipes the photos this device kept for her (ruling 138).
+      // Every sign-out wipes the photos this device kept for her.
       expect(kept.rows.size).toBe(0);
 
       // Omar signs in on the same tab.

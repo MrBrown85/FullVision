@@ -1,7 +1,7 @@
 // @ts-check
-/* The marks the student was given on a page of their work, as Your Work draws them (s/page-work.js): lines and
+/* The marks the student was given on a page of their work, as Your Work draws them (s/page-work.ts): lines and
    highlights over the photo, ticks and crosses, each note's number as a button that opens it beside the number,
-   and the notes written out under the page. Moved from s/page-work.js on 2026-12-06, unchanged. */
+   and the notes written out under the page. Moved from s/page-work.ts on 2026-12-06, unchanged. */
 import { esc } from '../shared/html.ts';
 import type { WorkMark } from '../types/strict/L1-09';
 
@@ -24,10 +24,10 @@ export const WorkMarks = (function () {
 
   // One mark that is a line or a highlight, as a polyline over the page; '' when it is not one.
   function lineOf(m: WorkMark) {
-    let pts = (Array.isArray(m.points) ? m.points : [])
+    const pts = (Array.isArray(m.points) ? m.points : [])
       .map(function (pt: unknown) {
-        let x = Array.isArray(pt) ? placeOf(pt[0]) : null;
-        let y = Array.isArray(pt) ? placeOf(pt[1]) : null;
+        const x = Array.isArray(pt) ? placeOf(pt[0]) : null;
+        const y = Array.isArray(pt) ? placeOf(pt[1]) : null;
         return x == null || y == null ? null : x + ',' + y;
       })
       .filter(Boolean);
@@ -79,27 +79,27 @@ export const WorkMarks = (function () {
      crosses and numbered notes placed on it. The notes' words are listed under the page, by number. Anything
      that is not a mark of the contract's five kinds, or has no place on the page, is left out. */
   function marksHtml(marks: FbMarks | null | undefined, open: number) {
-    var all = marks && typeof marks === 'object' && Array.isArray(marks.marks) ? marks.marks.slice(0, 500) : [];
-    var lines = '';
-    var over = '';
-    var notes: string[] = [];
+    const all = marks && typeof marks === 'object' && Array.isArray(marks.marks) ? marks.marks.slice(0, 500) : [];
+    let lines = '';
+    let over = '';
+    const notes: string[] = [];
     all.forEach(function (m: WorkMark | null) {
       if (!m || typeof m !== 'object' || !MARK_TYPES[m.type]) return;
       if (m.type === 'pen' || m.type === 'highlight') return void (lines += lineOf(m));
-      var x = placeOf(m.x);
-      var y = placeOf(m.y);
+      const x = placeOf(m.x);
+      const y = placeOf(m.y);
       if (x == null || y == null) return;
       if (m.type === 'note') {
-        var words = typeof m.text === 'string' ? m.text.trim().slice(0, 500) : '';
+        const words = typeof m.text === 'string' ? m.text.trim().slice(0, 500) : '';
         if (!words) return;
         notes.push(words);
         return void (over += pinHtml(notes.length, x, y, words, open === notes.length));
       }
-      let ink = inkOf(m, m.type === 'tick' ? 'green' : 'red');
+      const ink = inkOf(m, m.type === 'tick' ? 'green' : 'red');
       over += '<span class="sp-work-mark ' + ink + '" aria-hidden="true"' + placed(x, y) + '>';
       over += (m.type === 'tick' ? '✓' : '✗') + '</span>';
     });
-    let ink = lines
+    const ink = lines
       ? '<svg class="sp-work-ink" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">' +
         lines +
         '</svg>'

@@ -1,27 +1,27 @@
 // @ts-check
-/* settings-sheet.js — the phone's Settings sheet from the top bar's ⋯, drawn
+/* settings-sheet.ts — the phone's Settings sheet from the top bar's ⋯, drawn
    in the phone's form style (Nov 26 2026): Done at the right, the account,
    Help and Switch to Desktop as rows, Sign Out as a filled button. The time of
    the last sync is a quiet row, shown only when there is one; the sync dot
    carries every sync problem. App Icon Count (../data-api/iconCount.ts)
    is a row with a switch, only in the installed home-screen app.
-   shell.js opens it. */
+   shell.ts opens it. */
 import { readIconCount, readIconCountLimit, turnIconCount } from '../data-api/iconCount.ts';
 
 (function () {
   'use strict';
-  var w = window;
+  const w = window;
 
-  var CHEVRON =
+  const CHEVRON =
     '<svg class="m-set-chev" width="8" height="13" viewBox="0 0 8 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 1.5l5 5-5 5"/></svg>';
 
   /** The App Icon Count row, or '' where the icon can't have a number.
    * html-safe: fixed markup and the door's own fixed line, through MComponents.esc.
    **/
   function iconCountRow() {
-    var isOn = readIconCount();
+    const isOn = readIconCount();
     if (isOn === null) return '';
-    var limit = readIconCountLimit('phone');
+    const limit = readIconCountLimit('phone');
     return (
       '<label class="m-form-row m-set-row m-badge-row"><span class="fv-badge-words"><span>App Icon Count</span></span>' +
       '<input type="checkbox" role="switch" data-app-badge="teacher"' +
@@ -34,18 +34,18 @@ import { readIconCount, readIconCountLimit, turnIconCount } from '../data-api/ic
     );
   }
 
-  // Heard before today's own listener for the switch (shared/app-badge-teacher.ts), which the desktop app has.
+  // Heard before today's own listener for the switch, which the desktop app has.
   document.addEventListener(
     'change',
     async function (e) {
-      var input = e.target as HTMLInputElement;
+      const input = e.target as HTMLInputElement;
       if (input.getAttribute?.('data-app-badge') !== 'teacher') return;
       e.stopImmediatePropagation();
       input.disabled = true;
       await turnIconCount(input.checked); // whether it could be turned on
       input.disabled = false;
       input.checked = readIconCount() === true;
-      var line = (input.closest('label') as HTMLElement).nextElementSibling as HTMLElement;
+      const line = (input.closest('label') as HTMLElement).nextElementSibling as HTMLElement;
       line.textContent = readIconCountLimit('phone');
       line.hidden = !line.textContent;
     },
@@ -55,13 +55,13 @@ import { readIconCount, readIconCountLimit, turnIconCount } from '../data-api/ic
   /** html-safe: the name, email, time and version go through MComponents.esc; the rest is fixed markup.
    **/
   function html(o: { name?: string; email?: string; syncedAt?: string | number | Date | null; version: string }) {
-    var MC = w.MComponents;
-    var syncRow = o.syncedAt
+    const MC = w.MComponents;
+    const syncRow = o.syncedAt
       ? '<div class="m-form-row m-set-row"><span>Last Synced</span><span class="m-set-value">' +
         MC.esc(MC.relativeTime(String(o.syncedAt))) +
         '</span></div>'
       : '';
-    var account =
+    const account =
       o.name || o.email
         ? '<div class="m-set-account">' +
           (o.name ? '<div class="m-set-name">' + MC.esc(o.name) + '</div>' : '') +

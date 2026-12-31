@@ -1,5 +1,5 @@
 // @ts-check
-/* students-list.js — Mobile students list rendering helpers */
+/* students-list.ts — Mobile students list rendering helpers */
 import { readAssessments } from '../data-api/assessments.ts';
 import { readLevelNames } from '../data-api/classColumns.ts';
 import { readCellShown } from '../data-api/grades.ts';
@@ -12,17 +12,17 @@ import { initialsOf } from './student-card.ts';
 export const MStudentsList = (function () {
   'use strict';
 
-  var MC = window.MComponents;
+  const MC = window.MComponents;
 
   // The grade beside each name, as the class is set to grade: level out of 4, letter and %, or both.
   // html-safe: the grade goes through MC.esc
   function _gradeBadgesHtml(classId: ClassId, st: Student) {
-    var grades = readOverall(classId, st.id).grades;
+    const grades = readOverall(classId, st.id).grades;
     if (!grades.length) return '<div class="m-prof-badge" style="background:' + MC.profBg(0) + '">—</div>';
     return grades
       .map(function (grade) {
         // The letter and %, which takes a wider badge: "B 78%".
-        var isLetter = /%$/.test(grade.text) || !readLevelNames(classId).length;
+        const isLetter = /%$/.test(grade.text) || !readLevelNames(classId).length;
         return (
           '<div class="m-prof-badge' +
           (isLetter ? ' m-grade-pill' : '') +
@@ -38,8 +38,8 @@ export const MStudentsList = (function () {
 
   // Every name the student goes by: legal first and last, and the preferred name, as a MyEd roster search does.
   function _searchText(st: Student) {
-    var preferred = st.shortName === (st.firstName || st.lastName) ? '' : st.shortName;
-    var legal = (st.firstName + ' ' + st.lastName).trim();
+    const preferred = st.shortName === (st.firstName || st.lastName) ? '' : st.shortName;
+    const legal = (st.firstName + ' ' + st.lastName).trim();
     return [st.firstName, st.lastName, preferred, legal, st.name].filter(Boolean).join(' ').toLowerCase();
   }
 
@@ -52,17 +52,17 @@ export const MStudentsList = (function () {
     action: string,
   ) {
     action = action || 'm-student-detail';
-    var html = '';
-    var pieces = readAssessments(classId);
+    let html = '';
+    const pieces = readAssessments(classId);
     students.forEach(function (st) {
-      var badges = renderBadges(st);
+      const badges = renderBadges(st);
 
       // Missing work says so in words under the name; an unexplained red
       // dot on the avatar told the teacher nothing.
-      var missingN = pieces.filter(function (a) {
+      const missingN = pieces.filter(function (a) {
         return readCellShown(classId, st.id, a.id).kind === 'missing';
       }).length;
-      var subtitle: string[] | string = [];
+      let subtitle: string[] | string = [];
       if (st.pronouns) subtitle.push(MC.esc(st.pronouns));
       if (missingN) subtitle.push('<span class="m-cell-missing">' + missingN + ' missing</span>');
       subtitle = subtitle.join(' \u00b7 ');
@@ -99,11 +99,11 @@ export const MStudentsList = (function () {
 
   /* A line for each class whose photos go soon (data-api/oldPhotos.ts), at most three, with a button that opens it. They
      are asked for once, and fill in when they come. */
-  var MOST_CLASSES = 3;
+  const MOST_CLASSES = 3;
   // html-safe: the words and the ids go through MC.esc
   function _oldPhotosHtml(classId: ClassId) {
-    var all = readOldPhotos(classId);
-    var more = all.length - MOST_CLASSES;
+    const all = readOldPhotos(classId);
+    const more = all.length - MOST_CLASSES;
     return (
       all
         .slice(0, MOST_CLASSES)
@@ -138,15 +138,15 @@ export const MStudentsList = (function () {
   // sheet from the name at the top of a card (renderAllStudentsSheet): the one
   // way to it, since Nov 25 (there was an All Students button under the stack too).
   function renderList(cid: string) {
-    var classId = cid ? toClassId(cid) : null; // a teacher with no class yet has none
-    var students = classId ? readStudents(classId, 'lastName') : [];
+    const classId = cid ? toClassId(cid) : null; // a teacher with no class yet has none
+    const students = classId ? readStudents(classId, 'lastName') : [];
 
-    var nav = MC.tabBar(cid, {
+    const nav = MC.tabBar(cid, {
       id: 'students-list',
       rightHTML: '<button class="m-nav-bar-action" data-action="m-sort" title="Sort">' + MC.ICONS.sort + '</button>',
     });
 
-    var body;
+    let body;
     if (!students.length) {
       body =
         '<div class="m-empty"><div class="m-empty-title">No Students</div><div class="m-empty-subtitle">Add students on the desktop app</div></div>';

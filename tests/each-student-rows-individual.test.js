@@ -1,6 +1,6 @@
 /**
  * Pair or group work with a row graded for each student, made Individual and then pair or group work again. Individual work
- * keeps no rows of its own (the old app, teacher/assign-form-each-save.ts), so the row is the pair's: the form shows it so,
+ * keeps no rows of its own (the old app), so the row is the pair's: the form shows it so,
  * and a level given to one is their partner's too.
  */
 import { beforeAll, expect, it } from 'vitest';

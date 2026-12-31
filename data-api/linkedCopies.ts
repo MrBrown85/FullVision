@@ -1,7 +1,6 @@
 // A change to work that is in other classes too: which classes have it, what the same change would be there, and making
-// it. A field the other copy has changed for itself is left alone. The rules are today's (teacher/assessment-copy.ts);
-// that it says what moves grades there, with Undo, is Colin's (docs/decisions/2026-12-23-how-the-other-pages-work.md,
-// Assignments 5).
+// it. A field the other copy has changed for itself is left alone. The rules are today's;
+// that it says what moves grades there, with Undo, is Colin's.
 import { may } from './access.ts';
 import { writeEdited } from './assessmentEdit.ts';
 import { storedPiece } from './assessmentFields.ts';

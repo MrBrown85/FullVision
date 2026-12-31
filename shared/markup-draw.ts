@@ -1,10 +1,10 @@
 // @ts-check
-/* markup-draw.js — Mark Up's drawing and hit-testing (S9).
+/* markup-draw.ts — Mark Up's drawing and hit-testing (S9).
  *
  * Plain functions over a page's marks, with no screen of their own, so the
- * desktop's Mark Up (teacher/markup.js) and the phone's (S9-F2) draw and
+ * desktop's Mark Up and the phone's draw and
  * erase the same way. Marks are data over the photo: the photo itself is
- * never changed (shared/data.js, "Mark Up").
+ * never changed.
  *
  * A page's marks are { v: 1, marks: [ … ] }. A place is a fraction of the
  * page from its top left, x and y from 0 to 1, as Demo Mode's sample has
@@ -36,26 +36,26 @@ export type MarkupPlace = { x: number; y: number };
 export const MarkupDraw = (function () {
   'use strict';
 
-  var COLORS = { red: '#d93025', green: '#188038', blue: '#1a73e8' };
-  var TOOLS = ['pen', 'highlight', 'note', 'tick', 'cross', 'eraser'];
-  var PEN_WIDTH = 0.004;
-  var HIGHLIGHT_WIDTH = 0.03;
+  const COLORS = { red: '#d93025', green: '#188038', blue: '#1a73e8' };
+  const TOOLS = ['pen', 'highlight', 'note', 'tick', 'cross', 'eraser'];
+  const PEN_WIDTH = 0.004;
+  const HIGHLIGHT_WIDTH = 0.03;
   // The viewBox is 1000 wide; a page's height follows its own shape.
-  var VIEW = 1000;
+  const VIEW = 1000;
   // A letter page, until the photo says otherwise.
-  var LETTER = 11 / 8.5;
+  const LETTER = 11 / 8.5;
   // A mark's size on the page, as a fraction of its width.
-  var PIN = 0.018;
-  var SIGN = 0.022;
+  const PIN = 0.018;
+  const SIGN = 0.022;
 
-  var _seq = 0;
+  let _seq = 0;
   function _id() {
     _seq = (_seq + 1) % 1e6;
     return 'mk' + Date.now().toString(36) + _seq.toString(36) + Math.floor(Math.random() * 1296).toString(36);
   }
 
   function _num(v: unknown, lo: number, hi: number) {
-    var n = Number(v);
+    const n = Number(v);
     if (!isFinite(n)) return lo;
     return Math.min(hi, Math.max(lo, n));
   }
@@ -87,14 +87,14 @@ export const MarkupDraw = (function () {
   /* The page's height over its width, from the picture once it has loaded;
      a letter page before then. */
   function aspect(img: { naturalWidth: number; naturalHeight: number } | null) {
-    var w = img && img.naturalWidth;
-    var h = img && img.naturalHeight;
+    const w = img && img.naturalWidth;
+    const h = img && img.naturalHeight;
     return w! > 0 && h! > 0 ? h! / w! : LETTER;
   }
 
   /* The notes in the order they were made, each with its number. */
   function notes(marks: MarkupSet | null | undefined) {
-    var n = 0;
+    let n = 0;
     return _list(marks)
       .filter(function (m) {
         return m.type === 'note';
@@ -106,7 +106,7 @@ export const MarkupDraw = (function () {
   }
 
   function _pin(x: number, y: number, n: number, cls: string, title: string | null | undefined) {
-    var r = PIN * VIEW;
+    const r = PIN * VIEW;
     return (
       '<g class="markup-pin' +
       (cls ? ' ' + cls : '') +
@@ -137,22 +137,22 @@ export const MarkupDraw = (function () {
      written: { x, y }. */
   // html-safe: every number is formatted by _f; a note's text goes through _esc
   function svgHtml(marks: MarkupSet | null | undefined, asp: number, opts?: { pending?: MarkupPlace | null } | null) {
-    var o = opts || {};
-    var H = VIEW * (asp > 0 ? asp : LETTER);
-    var out = '';
-    var n = 0;
+    const o = opts || {};
+    const H = VIEW * (asp > 0 ? asp : LETTER);
+    let out = '';
+    let n = 0;
     _list(marks).forEach(function (m) {
-      var id = ' data-mark="' + _esc(m.id || '') + '"';
+      const id = ' data-mark="' + _esc(m.id || '') + '"';
       if (m.type === 'pen' || m.type === 'highlight') {
-        var pts = (Array.isArray(m.points) ? m.points : [])
+        const pts = (Array.isArray(m.points) ? m.points : [])
           .map(function (p) {
             return Array.isArray(p) ? _f(_num(p[0], 0, 1) * VIEW) + ',' + _f(_num(p[1], 0, 1) * H) : null;
           })
           .filter(Boolean);
         if (!pts.length) return;
         if (pts.length === 1) pts.push(pts[0]);
-        var hi = m.type === 'highlight';
-        var w = _num(m.width, 0.001, 0.08) * VIEW;
+        const hi = m.type === 'highlight';
+        const w = _num(m.width, 0.001, 0.08) * VIEW;
         out +=
           '<polyline class="markup-' +
           m.type +
@@ -169,9 +169,9 @@ export const MarkupDraw = (function () {
           '></polyline>';
         return;
       }
-      var x = _num(m.x, 0, 1) * VIEW;
-      var y = _num(m.y, 0, 1) * H;
-      var s = SIGN * VIEW;
+      const x = _num(m.x, 0, 1) * VIEW;
+      const y = _num(m.y, 0, 1) * H;
+      const s = SIGN * VIEW;
       if (m.type === 'note') {
         n++;
         out += '<g' + id + '>' + _pin(x, y, n, '', m.text) + '</g>';
@@ -248,11 +248,11 @@ export const MarkupDraw = (function () {
     box: { cx: number; cy: number; w: number; h: number },
     turn: number,
   ) {
-    var dx = clientX - box.cx;
-    var dy = clientY - box.cy;
-    var t = (((turn || 0) % 360) + 360) % 360;
-    var lx = dx;
-    var ly = dy;
+    const dx = clientX - box.cx;
+    const dy = clientY - box.cy;
+    const t = (((turn || 0) % 360) + 360) % 360;
+    let lx = dx;
+    let ly = dy;
     // Undo the turn: a page turned clockwise by t is read back by -t.
     if (t === 90) {
       lx = dy;
@@ -272,41 +272,41 @@ export const MarkupDraw = (function () {
 
   // Distance from p to the segment a-b, in page widths (y scaled by aspect).
   function _segDist(p: MarkupPlace, a: number[], b: number[], asp: number) {
-    var px = p.x;
-    var py = p.y * asp;
-    var ax = a[0];
-    var ay = a[1] * asp;
-    var bx = b[0];
-    var by = b[1] * asp;
-    var vx = bx - ax;
-    var vy = by - ay;
-    var len = vx * vx + vy * vy;
-    var t = len ? ((px - ax) * vx + (py - ay) * vy) / len : 0;
+    const px = p.x;
+    const py = p.y * asp;
+    const ax = a[0];
+    const ay = a[1] * asp;
+    const bx = b[0];
+    const by = b[1] * asp;
+    const vx = bx - ax;
+    const vy = by - ay;
+    const len = vx * vx + vy * vy;
+    let t = len ? ((px - ax) * vx + (py - ay) * vy) / len : 0;
     t = Math.max(0, Math.min(1, t));
-    var qx = ax + t * vx - px;
-    var qy = ay + t * vy - py;
+    const qx = ax + t * vx - px;
+    const qy = ay + t * vy - py;
     return Math.sqrt(qx * qx + qy * qy);
   }
 
   /* The id of the top mark (the last drawn) within `radius` (a fraction of
      the page's width; 0.015 when left out) of place p, or null. */
   function hitTest(marks: MarkupSet | null | undefined, p: MarkupPlace, asp: number, radius?: number) {
-    var a = asp > 0 ? asp : LETTER;
-    var r = radius! > 0 ? radius! : 0.015;
-    var list = _list(marks);
-    for (var i = list.length - 1; i >= 0; i--) {
-      var m = list[i];
+    const a = asp > 0 ? asp : LETTER;
+    const r = radius! > 0 ? radius! : 0.015;
+    const list = _list(marks);
+    for (let i = list.length - 1; i >= 0; i--) {
+      const m = list[i];
       if (m.type === 'pen' || m.type === 'highlight') {
-        var pts = Array.isArray(m.points) ? m.points : [];
-        var reach = r + _num(m.width, 0, 0.08) / 2;
-        for (var j = 0; j < pts.length; j++) {
-          var b = pts[j + 1] || pts[j];
+        const pts = Array.isArray(m.points) ? m.points : [];
+        const reach = r + _num(m.width, 0, 0.08) / 2;
+        for (let j = 0; j < pts.length; j++) {
+          const b = pts[j + 1] || pts[j];
           if (_segDist(p, pts[j], b, a) <= reach) return m.id || null;
         }
       } else {
-        var dx = _num(m.x, 0, 1) - p.x;
-        var dy = (_num(m.y, 0, 1) - p.y) * a;
-        var size = m.type === 'note' ? PIN : SIGN;
+        const dx = _num(m.x, 0, 1) - p.x;
+        const dy = (_num(m.y, 0, 1) - p.y) * a;
+        const size = m.type === 'note' ? PIN : SIGN;
         if (Math.sqrt(dx * dx + dy * dy) <= r + size) return m.id || null;
       }
     }
@@ -331,7 +331,7 @@ export const MarkupDraw = (function () {
   /* The line goes on to p, unless p is too close to its last point to
      matter. Answers true when a point was added. */
   function extend(line: { points: number[][] }, p: MarkupPlace) {
-    var last = line.points[line.points.length - 1];
+    const last = line.points[line.points.length - 1];
     if (last && Math.abs(last[0] - p.x) < 0.002 && Math.abs(last[1] - p.y) < 0.002) return false;
     line.points.push([_r(p.x), _r(p.y)]);
     return true;
@@ -339,7 +339,7 @@ export const MarkupDraw = (function () {
 
   /* A note, tick or cross at p. A note takes its words. */
   function place(type: string, color: string, p: MarkupPlace, text?: unknown): MarkupMark {
-    var m: MarkupMark = { id: _id(), type: type, x: _r(p.x), y: _r(p.y) };
+    const m: MarkupMark = { id: _id(), type: type, x: _r(p.x), y: _r(p.y) };
     if (type === 'note') m.text = String(text || '');
     else m.color = COLORS[color as keyof typeof COLORS] ? color : type === 'tick' ? 'green' : 'red';
     return m;
@@ -351,8 +351,8 @@ export const MarkupDraw = (function () {
 
   /* The marks with the marks `ids` taken out (a new set). */
   function without(marks: MarkupSet | null | undefined, ids: string[] | null | undefined) {
-    var out = _copy(marks);
-    var gone: Record<string, boolean> = {};
+    const out = _copy(marks);
+    const gone: Record<string, boolean> = {};
     (ids || []).forEach(function (id) {
       gone[id] = true;
     });
@@ -364,7 +364,7 @@ export const MarkupDraw = (function () {
 
   /* With one more mark (a new set). */
   function plus(marks: MarkupSet | null | undefined, mark: MarkupMark) {
-    var out = _copy(marks);
+    const out = _copy(marks);
     out.marks.push(JSON.parse(JSON.stringify(mark)));
     return out;
   }
@@ -372,9 +372,9 @@ export const MarkupDraw = (function () {
   /* Undo and Redo over whole sets of marks. `now()` is the set on screen;
      `push(next)` makes `next` the set and forgets what was undone. */
   function history(start: MarkupSet | null | undefined) {
-    var past: MarkupSet[] = [];
-    var future: MarkupSet[] = [];
-    var cur = _copy(start);
+    let past: MarkupSet[] = [];
+    let future: MarkupSet[] = [];
+    let cur = _copy(start);
     return {
       now: function () {
         return _copy(cur);

@@ -1,5 +1,4 @@
-/* A student's writing and the teacher's comments on the phone's grading card (teacher-mobile/grade-writing.js;
-   Write Your Work, W8). The writing as a white sheet; each commented passage tinted and numbered; each comment
+/* A student's writing and the teacher's comments on the phone's grading card (Write Your Work, W8). The writing as a white sheet; each commented passage tinted and numbered; each comment
    under its paragraph. */
 .m-wr {
   position: relative;
@@ -115,7 +114,7 @@
   overflow-wrap: anywhere;
 }
 
-/* Commenting on the phone (teacher-mobile/grade-writing-comments.js; W10): the sentence tapped or the words
+/* Commenting on the phone (W10): the sentence tapped or the words
    selected, lit, with Comment beside them; a tinted passage and its comment open their sheet when tapped. */
 .m-wr-sheet .wc-mark,
 .m-wr-c[data-id] {
@@ -200,7 +199,7 @@
   font-size: 17px;
 }
 
-/* A .doc or Pages file handed in as it is (teacher-mobile/grade-kept.js): what it is, a plain line, its download. */
+/* A .doc or Pages file handed in as it is: what it is, a plain line, its download. */
 .m-kept {
   display: flex;
   flex-direction: column;

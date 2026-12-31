@@ -409,7 +409,7 @@ test('Cece’s recording not sent yet stays on the device for her when the tab c
   await logOut(other);
   await closed(page);
   await page.waitForTimeout(1000); // longer than the tab takes to tidy up
-  // Another student's sign-in here would take it away (docs/decisions/2026-12-01-unsent-pieces-kept-24-hours.md).
+  // Another student's sign-in here would take it away (docs/decisions/topics/student-page.md).
   expect(await other.evaluate(() => window.AudioRecStore.keys())).toEqual([key]);
 });
 

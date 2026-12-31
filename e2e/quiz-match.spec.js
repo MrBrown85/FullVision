@@ -5,8 +5,8 @@ import { openDemo } from './student-screens.js';
    the sample quiz's last question, each item with a drop-down of the matches in the try's order, every drop-down
    44 px tall and inside the card, at each Text Size in the page's font and a wide one, at 390 px and the 246 px the
    largest Text Size lays out at; a match picked twice leaves the first item (Matches Can Repeat is off); then sent,
-   returned, and read back item by item. In WebKit too (e2e/webkit/student/quiz-match.txt). The Quiz Creator's side:
-   e2e/quiz-creator-match.spec.js. QUIZ_SHOTS=<folder> keeps a picture of each. */
+   returned, and read back item by item. In WebKit too (e2e/webkit/student/quiz-match.txt). QUIZ_SHOTS=<folder> keeps
+   a picture of each. */
 
 const WIDE =
   '*, *::before, *::after { font-family: Verdana, "DejaVu Sans", sans-serif !important; letter-spacing: 0.04em !important; }';

@@ -1,6 +1,6 @@
 // @ts-check
-/* level-sheet.js — press and hold a level on the phone grader (Nov 2
-   mockup, batch 2), moved out of tab-grade.js as it was. Holding a
+/* level-sheet.ts — press and hold a level on the phone grader (Nov 2
+   mockup, batch 2), moved out of tab-grade.ts as it was. Holding a
    competency's 1–4 button for about half a second opens a sheet: the
    competency, the level, its descriptor, what Proficient means (the I Can
    statements) and the next step (CompetencyWording). Letting go doesn't
@@ -15,11 +15,11 @@ import { Grading } from './grade-shared.ts';
 export const MLevelSheet = (function () {
   'use strict';
 
-  var W = window;
-  var MC = W.MComponents;
+  const W = window;
+  const MC = W.MComponents;
 
-  var HOLD_MS = 450;
-  var _hold: { btn: Element; x: number; y: number; shown: boolean; timer: ReturnType<typeof setTimeout> } | null = null;
+  const HOLD_MS = 450;
+  let _hold: { btn: Element; x: number; y: number; shown: boolean; timer: ReturnType<typeof setTimeout> } | null = null;
 
   // html-safe: the label, level word, descriptor, I Can statements and step go through MC.esc
   function _levelSheetHtml(says: LevelMeaning, word: string, level: number) {
@@ -42,21 +42,21 @@ export const MLevelSheet = (function () {
   }
 
   function showLevelSheet(btn: Element) {
-    var cid = Grading._swiperCid;
-    var tid = btn.getAttribute('data-tid');
-    var level = parseInt(btn.getAttribute('data-score') || '', 10);
+    const cid = Grading._swiperCid;
+    const tid = btn.getAttribute('data-tid');
+    const level = parseInt(btn.getAttribute('data-score') || '', 10);
     if (!cid || !tid || !(level >= 1 && level <= 4)) return;
-    var word = levelWordIn(toClassId(cid), level);
-    var read = () => readLevelMeaning(toClassId(cid), toLinkedTagId(tid), level);
-    var says = read();
+    const word = levelWordIn(toClassId(cid), level);
+    const read = () => readLevelMeaning(toClassId(cid), toLinkedTagId(tid), level);
+    const says = read();
     if (!says) return;
     MC.presentSheet(_levelSheetHtml(says, word, level), { half: true });
     if (says.isAll) return;
     // The bank's words fill the sheet when they come.
     askForWording();
-    var stop = onChange(function () {
-      var now = read();
-      var box = document.querySelector('#m-sheet-container .m-level-sheet');
+    const stop = onChange(function () {
+      const now = read();
+      const box = document.querySelector('#m-sheet-container .m-level-sheet');
       if (box && now && !now.isAll) return;
       stop();
       // html-safe: _levelSheetHtml escapes what it is given
@@ -67,10 +67,10 @@ export const MLevelSheet = (function () {
   function _holdDown(e: PointerEvent) {
     // A finger or pen: a mouse's slow click still scores.
     if (e.pointerType === 'mouse') return;
-    var btn = (e.target as Element).closest && (e.target as Element).closest('.m-score-btn[data-tid]');
+    const btn = (e.target as Element).closest && (e.target as Element).closest('.m-score-btn[data-tid]');
     if (!btn) return;
     if (_hold) clearTimeout(_hold.timer);
-    var hold: NonNullable<typeof _hold> = { btn: btn, x: e.clientX, y: e.clientY, shown: false, timer: 0 };
+    const hold: NonNullable<typeof _hold> = { btn: btn, x: e.clientX, y: e.clientY, shown: false, timer: 0 };
     _hold = hold;
     hold.timer = setTimeout(function () {
       hold.shown = true;
@@ -92,7 +92,7 @@ export const MLevelSheet = (function () {
   // The click that ends a hold is swallowed, so the level isn't scored.
   function _holdClick(e: MouseEvent) {
     if (!_hold) return;
-    var held = _hold.shown && _hold.btn.contains(e.target as Node);
+    const held = _hold.shown && _hold.btn.contains(e.target as Node);
     _hold = null;
     if (!held) return;
     e.preventDefault();

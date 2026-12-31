@@ -1,24 +1,24 @@
 // @ts-check
-/* tab-bar.js — the phone's tab bar: which tab shows as open, and the tab
+/* tab-bar.ts — the phone's tab bar: which tab shows as open, and the tab
    the teacher last used on this device, so the app reopens there (speed
    assessment P6). Students the first time, or when the saved tab is not
    one of the tabs. The key starts with td-, so signing out wipes it
-   (shared/supabase.js, _clearDeviceData). teacher-mobile/shell.js calls
+   (shared/supabase.ts, _clearDeviceData). teacher-mobile/shell.ts calls
    this; nothing here draws a tab's screen.
 
    A fourth tab, Bulletins, is last in the bar only while the build flag
-   `bulletins` is on (shared/build-flags.js; docs/plans/bulletins-plan.md,
+   `bulletins` is on (shared/build-flags.ts; docs/plans/bulletins-plan.md,
    B1f): its button is added to the bar here, the one place it is made. With
    the flag off the page holds no fourth button, the bar has its three tabs as
    before, and a remembered Bulletins opens on Students. */
 export const MTabBar = (function () {
   'use strict';
 
-  var KEY = 'td-mobile-tab';
-  var BASE = ['students', 'observe', 'grade'];
+  const KEY = 'td-mobile-tab';
+  const BASE = ['students', 'observe', 'grade'];
 
   function _bulletinsOn() {
-    var flags = window.BuildFlags;
+    const flags = window.BuildFlags;
     return !!(flags && typeof flags.on === 'function' && flags.on('bulletins'));
   }
 
@@ -27,7 +27,7 @@ export const MTabBar = (function () {
     return _bulletinsOn() ? BASE.concat('bulletins') : BASE.slice();
   }
 
-  var BULLETINS_BUTTON =
+  const BULLETINS_BUTTON =
     '<button class="m-tab-item m-bulletin-tab" role="tab" aria-selected="false" data-tab="bulletins">' +
     '<svg class="m-tab-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
     '<rect x="4" y="4" width="16" height="16" rx="3" /><path class="m-tab-mark" d="M9 4v5l1.5-1 1.5 1V4" /></svg>' +
@@ -35,8 +35,8 @@ export const MTabBar = (function () {
 
   // The Bulletins button, last in the bar, is there only with the flag on.
   function show() {
-    var bar = document.getElementById('m-tab-bar');
-    var has = bar && bar.querySelector('.m-tab-item[data-tab="bulletins"]');
+    const bar = document.getElementById('m-tab-bar');
+    const has = bar && bar.querySelector('.m-tab-item[data-tab="bulletins"]');
     if (!bar || !!has === _bulletinsOn()) return;
     if (has) has.remove();
     // html-safe: fixed markup.
@@ -47,10 +47,10 @@ export const MTabBar = (function () {
   function paint(tab: string) {
     show();
     document.querySelectorAll('.m-tab-item').forEach(function (t) {
-      var isActive = t.getAttribute('data-tab') === tab;
+      const isActive = t.getAttribute('data-tab') === tab;
       t.classList.toggle('m-tab-active', isActive);
       t.setAttribute('aria-selected', isActive ? 'true' : 'false');
-      var icon = t.querySelector('.m-tab-icon') as HTMLElement | null;
+      const icon = t.querySelector('.m-tab-icon') as HTMLElement | null;
       if (icon) icon.style.fill = isActive ? 'var(--active)' : 'none';
     });
   }
@@ -58,7 +58,7 @@ export const MTabBar = (function () {
   // The tab to open on: the last one used on this device, else Students.
   function saved() {
     try {
-      var tab = localStorage.getItem(KEY);
+      const tab = localStorage.getItem(KEY);
       return tab && tabs().indexOf(tab) !== -1 ? tab : 'students';
     } catch (e) {
       return 'students';

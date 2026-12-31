@@ -1,5 +1,5 @@
 /**
- * The student page's on-demand loaders (docs/plans/es-modules-plan.md, slice 9), each an import() with a literal
+ * The student page's on-demand loaders, each an import() with a literal
  * path, and the stand-in for import() that tests/helpers/student-page-context.js gives the page. A loader's caller
  * goes on (`done`) whether its import arrived or failed, as it did with a script tag's onload and onerror. The
  * stand-in rejects an import a browser would reject (no such file, or a file that throws as it runs) and never throws

@@ -1,5 +1,5 @@
 /**
- * Utility function tests — pure helpers from shared/data.ts.
+ * Pure helpers: names, dates and text.
  */
 
 /* ── esc (HTML escaping) ──────────────────────────────────── */

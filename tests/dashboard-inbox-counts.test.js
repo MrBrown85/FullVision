@@ -3,8 +3,7 @@
  * (data-api/inbox.ts, rollCall.ts, work.ts). Work left out of the counts is work a teacher never sees to grade, or a grade
  * nobody returns.
  *
- * The rules are the old Dashboard's (shared/grader.ts workStateOf and workCounts; tests/dash-inbox-queue.test.js,
- * dash-inbox-rollcall.test.js, dashboard-same-as-today.test.js). The numbers are counted by hand from the class below.
+ * The rules are the old Dashboard's. The numbers are counted by hand from the class below.
  */
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 

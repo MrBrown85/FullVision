@@ -1,6 +1,5 @@
 /**
- * Text contrast check for the Playwright suite (e2e/contrast.spec.js and every
- * spec that measures contrast).
+ * Text contrast check for the Playwright suite (every spec that measures contrast).
  *
  * `findLowContrastText(page, opts)` runs in the page and returns every visible
  * text element under 18 px whose WCAG contrast against its rendered

@@ -18,12 +18,12 @@ import { topTieSkills } from './top-skills.ts';
    so its sources are the competency it names, not the one the class's
    rotation would choose now. */
 export function provenanceAs(s: CbSentence, ctx: CbCtx, values: CbValues | null) {
-  var vals = Object.assign({}, values || {});
-  var when = (s && s.when) || {};
+  const vals = Object.assign({}, values || {});
+  const when = (s && s.when) || {};
   Object.keys(when).forEach(function (k) {
     vals['when.' + k] = when[k];
   });
-  var pv = provenance(s, ctxFor(s, _asNamed({ values: vals }, ctx)));
+  const pv = provenance(s, ctxFor(s, _asNamed({ values: vals }, ctx)));
   pv.values = Object.assign({}, pv.values, values || {});
   return pv;
 }
@@ -37,10 +37,10 @@ function _asNamed(pv: { values?: CbValues }, ctx: CbCtx) {
   // One of a tie at the top (`when.topSkill`, topSkillOf) is a choice in
   // the same way: the context as named while that skill is still in the
   // tie (CLAIMS.strength checks the competency behind it).
-  var vals = (pv && pv.values) || {};
-  var topNamed = vals['when.topSkill'] || vals.topSkill || '';
+  const vals = (pv && pv.values) || {};
+  const topNamed = vals['when.topSkill'] || vals.topSkill || '';
   if (topNamed && ctx && ctx._f && topNamed !== ctx._topSkill && !strengthSkills(ctx._f).length) {
-    var tx = topTieSkills(ctx._f).find(function (e) {
+    const tx = topTieSkills(ctx._f).find(function (e) {
       return e.key === topNamed;
     });
     if (tx)
@@ -51,16 +51,16 @@ function _asNamed(pv: { values?: CbValues }, ctx: CbCtx) {
         _compNames: Object.assign({}, ctx._compNames, { topSkill: [tx.comp.name] }),
       });
   }
-  var hiNamed = (pv && pv.values && pv.values.highestSkill) || '';
+  const hiNamed = (pv && pv.values && pv.values.highestSkill) || '';
   if (hiNamed && ctx && hiNamed !== ctx.highestSkill) {
-    var hx = (ctx._highestSkills || []).find(function (e) {
+    const hx = (ctx._highestSkills || []).find(function (e) {
       return e.skill === hiNamed;
     });
     if (hx) ctx = _withHighest(ctx, hx);
   }
-  var named = (pv && pv.values && pv.values.evenSkill) || '';
+  const named = (pv && pv.values && pv.values.evenSkill) || '';
   if (!named || !ctx || named === ctx.evenSkill) return ctx;
-  var x = (ctx._evenSkills || []).find(function (e) {
+  const x = (ctx._evenSkills || []).find(function (e) {
     return e.skill === named;
   });
   if (!x) return ctx;
@@ -76,8 +76,8 @@ function _asNamed(pv: { values?: CbValues }, ctx: CbCtx) {
    'length' when the sentence as realised runs past 20 words (the
    realiser's rule; {strengths} already held to one skill by ctxFor). */
 export function _failed(s: CbSentence, pv: CbProv, f: CbFacts, ctx: CbCtx) {
-  var own = Object.prototype.hasOwnProperty;
-  var out = [];
+  const own = Object.prototype.hasOwnProperty;
+  const out = [];
   // A sentence that says "this term" was written from this term's share.
   if ((s.claims || []).indexOf('attendance') >= 0 && /\bthis term\b/i.test(s.text) && f.absentTerm !== undefined) {
     f = Object.assign({}, f, { absent: f.absentTerm, late: f.lateTerm });
@@ -85,11 +85,11 @@ export function _failed(s: CbSentence, pv: CbProv, f: CbFacts, ctx: CbCtx) {
   }
   ctx = ctxFor(s, _asNamed(pv, ctx));
   if (_tooLongFor(s, fill(s, ctx))) out.push('length');
-  var stale =
+  const stale =
     !_fitsSlots(s, ctx, { story: false }) ||
     Object.keys(pv.values || {}).some(function (k) {
       if (/^when\./.test(k) || STORY_SLOTS.indexOf(k) >= 0) return false;
-      var now = own.call(ctx, k) && (ctx as Slots<CbCtx>)[k] != null ? String((ctx as Slots<CbCtx>)[k]) : '';
+      const now = own.call(ctx, k) && (ctx as Slots<CbCtx>)[k] != null ? String((ctx as Slots<CbCtx>)[k]) : '';
       return now !== pv.values[k];
     });
   if (stale) out.push('slots');
@@ -104,7 +104,7 @@ export function _failed(s: CbSentence, pv: CbProv, f: CbFacts, ctx: CbCtx) {
    part that claims nothing, fits, and is not in the draft yet, its own
    group first, then bank order. None when the part has no such sentence. */
 function _fallback(s: CbSentence, ctx: CbCtx, bank: CbBank, used: Record<string, boolean>) {
-  var cands = bank.sentences.filter(function (x) {
+  const cands = bank.sentences.filter(function (x) {
     return (
       x.generate !== false &&
       x.part === s.part &&
@@ -133,7 +133,7 @@ export function _retiredClaiming(bank: CbBank) {
 
 /* fn() as if the course-set file had not loaded: the cluster wording. */
 function _withoutSets<T>(fn: () => T) {
-  var saved = globalThis.BANK_SETS;
+  const saved = globalThis.BANK_SETS;
   globalThis.BANK_SETS = null; // as if shared/bank-sets.js had not loaded
   try {
     return fn();
@@ -152,25 +152,25 @@ function _withoutSets<T>(fn: () => T) {
    `by` the stand-in's id or null. opts: { bank }. */
 export function verify(d: CbDraftParts, f: CbFacts, picks: CbPicks, opts: CbOpts) {
   opts = opts || {};
-  var bank = opts.bank || (globalThis.COMMENT_BANK as CbBank);
-  var ctx = context(f, picks);
-  var byId: Record<string, CbSentence> = {};
+  const bank = opts.bank || (globalThis.COMMENT_BANK as CbBank);
+  const ctx = context(f, picks);
+  const byId: Record<string, CbSentence> = {};
   _retiredClaiming(bank)
     .concat(bank.sentences, ctx._extra || [])
     .forEach(function (s) {
       byId[s.id] = s;
     });
-  var used: Record<string, boolean> = {};
-  var prov = (d && d.provenance) || [];
+  const used: Record<string, boolean> = {};
+  const prov = (d && d.provenance) || [];
   prov.forEach(function (pv) {
     used[pv.sentenceId] = true;
   });
-  var sentences: CbRaw[] = [];
-  var out: CbProv[] = [];
-  var replaced: CbReplaced[] = [];
-  var dated = !!_deadlineOf(f);
+  const sentences: CbRaw[] = [];
+  const out: CbProv[] = [];
+  const replaced: CbReplaced[] = [];
+  const dated = !!_deadlineOf(f);
   prov.forEach(function (pv, i) {
-    var said = String((d.sentences[i] && d.sentences[i].text) || '');
+    const said = String((d.sentences[i] && d.sentences[i].text) || '');
     // A sentence that still says [date] (a comment from before Nov 2):
     // the picked date in its place, else the sentence is left out.
     if (said.indexOf(DATE_PLACEHOLDER) >= 0) {
@@ -178,11 +178,11 @@ export function verify(d: CbDraftParts, f: CbFacts, picks: CbPicks, opts: CbOpts
         replaced.push({ sentenceId: pv.sentenceId, failed: ['deadline'], by: null });
         return;
       }
-      var x0 = Object.assign({}, d.sentences[i], { text: withDeadline(said, f.grade.ieDeadline) });
+      const x0 = Object.assign({}, d.sentences[i], { text: withDeadline(said, f.grade.ieDeadline) });
       // Its realiser tokens hold the placeholder: the text as written.
       delete x0.toks;
       sentences.push(x0);
-      var vals = Object.assign({}, pv.values);
+      const vals = Object.assign({}, pv.values);
       if (_has(pv, 'ieDeadline')) vals.ieDeadline = deadlineText(f.grade.ieDeadline);
       out.push(Object.assign({}, pv, { values: vals }));
       return;
@@ -190,22 +190,22 @@ export function verify(d: CbDraftParts, f: CbFacts, picks: CbPicks, opts: CbOpts
     // Not checked: a sentence the teacher kept, a class line, and one the bank has since retired (RETIRED). A course-set
     // sentence the student no longer has is read back from the set file, and stands as written before that loads.
     if (!byId[pv.sentenceId] && /^set:/.test(pv.sentenceId)) {
-      var ss = setSentenceById(f, pv.sentenceId);
+      const ss = setSentenceById(f, pv.sentenceId);
       if (ss) byId[pv.sentenceId] = ss;
     }
-    var unread = /^set:/.test(pv.sentenceId) && !byId[pv.sentenceId] && !globalThis.BANK_SETS;
+    const unread = /^set:/.test(pv.sentenceId) && !byId[pv.sentenceId] && !globalThis.BANK_SETS;
     if (pv.kept || pv.classLine || unread || (!byId[pv.sentenceId] && RETIRED[pv.sentenceId])) {
       sentences.push(d.sentences[i]);
       out.push(pv);
       return;
     }
-    var s = byId[pv.sentenceId];
-    var failed = s ? _failed(s, pv, f, ctx) : ['unknown'];
+    const s = byId[pv.sentenceId];
+    let failed = s ? _failed(s, pv, f, ctx) : ['unknown'];
     // A sentence written in the cluster wording, before the course sets
     // shipped or loaded (Nov 4), still holds when that wording does: a
     // change of wording is not a change of marks.
     if (failed.length && s && !/^set:/.test(s.id) && globalThis.BANK_SETS) {
-      var plain = _withoutSets(function () {
+      const plain = _withoutSets(function () {
         return _failed(s, pv, f, context(f, picks));
       });
       if (!plain.length) failed = plain;
@@ -218,11 +218,11 @@ export function verify(d: CbDraftParts, f: CbFacts, picks: CbPicks, opts: CbOpts
       return;
     }
     // A deadline sentence with no date picked goes, with no stand-in.
-    var stand = s && !(failed.indexOf('deadline') >= 0 && !dated) ? _fallback(s, ctx, bank, used) : null;
+    const stand = s && !(failed.indexOf('deadline') >= 0 && !dated) ? _fallback(s, ctx, bank, used) : null;
     replaced.push({ sentenceId: pv.sentenceId, failed: failed, by: stand ? stand.id : null });
     if (!stand) return;
     used[stand.id] = true;
-    var x = {
+    const x = {
       id: stand.id,
       part: stand.part,
       text: fill(stand, ctx),

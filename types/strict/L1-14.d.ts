@@ -1,4 +1,4 @@
-/* Shapes shared by teacher/cm-grading-bars.ts, cm-reflect-answers.js and cm-relink.js. */
+/* Shapes for the curriculum crosswalk and for a reflection with its answers. */
 
 /** One old course the crosswalk says the bank dropped or renamed. */
 export interface CrosswalkCourse {
@@ -22,5 +22,3 @@ export interface Crosswalk {
   courses: Record<string, CrosswalkCourse>;
   pairs: Record<string, CrosswalkRow[]>;
 }
-
-/* ── teacher/cm-reflect-answers.ts: a reflection, its answers, and what the Summary counts ── */

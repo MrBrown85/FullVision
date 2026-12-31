@@ -34,24 +34,24 @@
 //   <course>/<assessment>/<enrollment>/<submission>/<file>.jpg
 //   <course>/<assessment>/<enrollment>/<submission>/<file>-thumb.jpg
 // each part a lower-case id. A teacher's handout page (Handouts and Links,
-// migrations/2026111170_handouts_links.sql) is
+// 2026111170_handouts_links.sql, git tag before-lean) is
 //   <course>/handouts/<resource>/<n>.jpg      n from 1 to 20
 // and is taken only by signDownloads and remove: a student never uploads
 // one, and nothing here reads or overwrites one. A teacher's handout file
-// (a web page, a text file or an EPUB; migrations/2026111706_handout_files.sql)
+// (a web page, a text file or an EPUB)
 // is in a second bucket, handout-files, as
 //   <course>/<resource>.<html|txt|epub>
-// and a PDF handout's original (migrations/2026112408_handout_pdf_original.sql) is <course>/<resource>.pdf there,
+// and a PDF handout's original is <course>/<resource>.pdf there,
 // and is taken by signDownloads and remove only, each told that bucket
 // (FILE_BUCKET); in it no other shape is taken, and in student-photos no
 // handout file's. A page of a file on a teacher's bulletin (Bulletins,
-// migrations/2026111801_bulletins.sql) is in a third bucket, bulletin-files,
+// 2026111801_bulletins.sql, git tag before-lean) is in a third bucket, bulletin-files,
 // as
 //   <course>/<bulletin_file>/<n>.jpg          n from 1 to 20
 // and is taken by signDownloads and remove only, each told that bucket
 // (BULLETIN_BUCKET); in it no other shape is taken, and in the other two
 // buckets no bulletin page's. A picture on a quiz question
-// (migrations/2026120804_quiz_pictures.sql) is in quiz-pictures, as
+// is in quiz-pictures, as
 //   <course>/<assessment>/<picture>.<webp|jpg>
 // and is taken by signDownloads and remove only (QUIZ_PICTURE_BUCKET). Only the database names paths; this is a
 // second look, so a path with anything else in it (a dot-dot, a slash too

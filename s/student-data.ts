@@ -1,5 +1,5 @@
 // @ts-check
-/* The student's own page data (docs/plans/student-page-build-plan.md, 1.9).
+/* The student's own page data.
 
    The student page has one reply for one class (the edge function's `page` route; Demo Mode builds the same reply on the
    device). This file turns that reply into the one shape the screens read (fromServer, the only adapter), and keeps the
@@ -10,7 +10,7 @@
    last returned while a newer draft waits. fromServer checks again, keeping
    a grade only where `returned_at` is set, and copies named fields only.
 
-   A grade arrives as a copy (migrations/2026110902_grade_return.sql, 3):
+   A grade arrives as a copy:
    { v, value, modifier, comment, tags: { id: level }, criteria: { id:
    level }, checks: [id] }. `previous` is the copy the student had before
    the newest return; it is compared with `grade` here, to mark a piece
@@ -42,22 +42,16 @@ export type StudentDataPage = {
 };
 
 import { BULLETIN_REACTIONS, reactionIds } from '../shared/bulletin-reactions.ts';
-export var StudentData = (function () {
+import { onlyText, sortedJson, textOf, timeOf } from '../shared/plain-values.ts';
+export const StudentData = (function () {
   'use strict';
 
-  var G = (typeof window !== 'undefined' ? window : globalThis) as Window & typeof globalThis;
-  var page: StudentDataPage | null = null;
+  const G = (typeof window !== 'undefined' ? window : globalThis) as Window & typeof globalThis;
+  let page: StudentDataPage | null = null;
 
-  function str(v: unknown) {
-    return v == null ? '' : String(v);
-  }
-
-  /* The keys S4-M1 added (migrations/local-test/s4-m1-contract.md), each
+  /* The keys added on November 11 2026, each
      read as the contract types it. A key the reply lacks, or holds as
      another type, reads as its empty value: never a throw. */
-  function text(v: unknown) {
-    return typeof v === 'string' ? v : '';
-  }
   function textList(v: unknown): string[] {
     return Array.isArray(v)
       ? v.filter(function (s) {
@@ -75,48 +69,20 @@ export var StudentData = (function () {
 
   function num(v: unknown) {
     if (v == null || v === '') return null;
-    var n = Number(v);
+    const n = Number(v);
     return isFinite(n) ? n : null;
   }
 
-  /* A time as the server writes it, in milliseconds, or null. The server
-     writes to the microsecond; a browser is only sure to read three decimal
-     places, so the rest are dropped first. */
-  function when(v: unknown) {
-    var t = v ? Date.parse(String(v).replace(/(\.\d{3})\d+/, '$1')) : NaN;
-    return isFinite(t) ? t : null;
-  }
-
-  /* One value as text with its keys in order, so two copies of a grade
-     compare equal whatever order their keys came in (7 and 7.0 are one
-     number already). */
-  function canon(v: unknown): string {
-    if (Array.isArray(v)) return '[' + v.map(canon).join(',') + ']';
-    if (v && typeof v === 'object') {
-      return (
-        '{' +
-        Object.keys(v)
-          .sort()
-          .map(function (k) {
-            return JSON.stringify(k) + ':' + canon((v as Record<string, unknown>)[k]);
-          })
-          .join(',') +
-        '}'
-      );
-    }
-    return JSON.stringify(v === undefined ? null : v);
-  }
-
-  var STATUSES = { NS: 'NS', EXC: 'EXC', LATE: 'LATE' };
-  var MODES = { points: 'points', complete: 'complete' };
-  var SYSTEMS = { letter: 'letter', both: 'both' };
+  const STATUSES = { NS: 'NS', EXC: 'EXC', LATE: 'LATE' };
+  const MODES = { points: 'points', complete: 'complete' };
+  const SYSTEMS = { letter: 'letter', both: 'both' };
 
   /* A criterion's own point values per level, where they differ from the
      level itself (rubric_criterion.level_N_value). */
   function levelValues(row: SdSrvCriterion) {
-    var out: Record<number, number> = {};
+    const out: Record<number, number> = {};
     [1, 2, 3, 4].forEach(function (l) {
-      var v = num(row['level_' + l + '_value']);
+      const v = num(row['level_' + l + '_value']);
       if (v != null && v !== l) out[l] = v;
     });
     return out;
@@ -124,78 +90,73 @@ export var StudentData = (function () {
 
   function rubricFrom(row: SdSrvRubric): SdRubric {
     return {
-      id: str(row.id),
-      criteria: (row.criteria || [])
-        .filter(function (c) {
-          return c && c.id;
-        })
-        .map(function (c) {
-          return {
-            id: str(c.id),
-            name: str(c.name),
-            weight: num(c.weight),
-            levelValues: levelValues(c),
-            tagIds: idList(c.tag_ids),
-          };
-        }),
+      id: textOf(row.id),
+      criteria: (row.criteria || []).filter(hasId).map(function (c) {
+        return {
+          id: textOf(c.id),
+          name: textOf(c.name),
+          weight: num(c.weight),
+          levelValues: levelValues(c),
+          tagIds: idList(c.tag_ids),
+        };
+      }),
     };
   }
 
   function tagsFrom(byId: Record<string, SdSrvTag> | null | undefined) {
-    var out: Record<string, { label: string; code: string; iCan: string[] }> = {};
+    const out: Record<string, { label: string; code: string; iCan: string[] }> = {};
     if (!byId || typeof byId !== 'object' || Array.isArray(byId)) return out;
     Object.keys(byId).forEach(function (id) {
-      var t = byId[id];
+      const t = byId[id];
       if (!t || typeof t !== 'object') return;
-      out[id] = { label: str(t.label), code: str(t.code), iCan: textList(t.i_can) };
+      out[id] = { label: textOf(t.label), code: textOf(t.code), iCan: textList(t.i_can) };
     });
     return out;
   }
 
   function assessmentFrom(row: SdSrvRow): SdPiece {
     return {
-      id: str(row.id),
-      title: str(row.title),
-      date: str(row.date).slice(0, 10),
-      dueDate: str(row.due_date).slice(0, 10),
+      id: textOf(row.id),
+      title: textOf(row.title),
+      date: textOf(row.date).slice(0, 10),
+      dueDate: textOf(row.due_date).slice(0, 10),
       scoreMode: (MODES as Record<string, string>)[row.score_mode as string] || 'proficiency',
       maxPoints: num(row.max_points),
       quizDroppedPoints: num(row.quiz_dropped_points) || 0, // a question dropped for everyone: calc.js's pieceTotal
       weight: num(row.weight),
-      tagIds: (row.tag_ids || []).map(str),
-      rubricId: row.rubric_id ? str(row.rubric_id) : '',
+      tagIds: (row.tag_ids || []).map(textOf),
+      rubricId: row.rubric_id ? textOf(row.rubric_id) : '',
       status: (STATUSES as Record<string, string>)[row.status as string] || null,
-      returnedAt: row.returned_at ? str(row.returned_at) : '',
+      returnedAt: row.returned_at ? textOf(row.returned_at) : '',
       // When the teacher made the piece, under the name calc.js reads. Two pieces with one date: the one made
       // later counts later (Colin, Nov 10). '' until the server sends it.
-      created_at: row.created_at ? str(row.created_at) : '',
-      description: text(row.description),
-      moduleName: text(row.module_name),
-      categoryName: text(row.category_name),
+      created_at: row.created_at ? textOf(row.created_at) : '',
+      description: onlyText(row.description),
+      moduleName: onlyText(row.module_name),
+      categoryName: onlyText(row.category_name),
       categoryPercent:
         typeof row.category_percent === 'number' && isFinite(row.category_percent) && row.category_percent >= 0
           ? row.category_percent
           : null,
       coreCompetencies: (Array.isArray(row.core_competencies) ? row.core_competencies : [])
         .filter(function (c) {
-          return c && typeof c === 'object' && text(c.id) && text(c.name);
+          return c && typeof c === 'object' && onlyText(c.id) && onlyText(c.name);
         })
         .map(function (c) {
           return { id: c.id, name: c.name };
         }),
       updated: false, // set by fromServer, with `unseen`
       unseen: false,
-      // My Learning's What Makes Up Your Grade groups pieces by it (S13-W1); null when not sent.
-      categoryId: row.category_id ? str(row.category_id) : null,
+      // My Learning's What Makes Up Your Grade groups pieces by it; null when not sent.
+      categoryId: row.category_id ? textOf(row.category_id) : null,
     };
   }
 
-  /* ── My Learning (S13-W1) ──────────────────────────────────────
+  /* ── My Learning ──────────────────────────────────────
      With Show My Learning on, `page` sends `show_my_learning: true` and
      `learning`: the class's calculation settings, categories, folders and
      learning map, in get_class_bundle's own shapes (my-learning-contract.md,
-     Batch E E9). They are turned here into the shapes shared/data.js gives
-     the teacher's apps, so calc.js and shared/student-view.js work My
+     Batch E E9). They are turned here into the shapes the teacher's apps use, so calc.js and shared/student-view.ts work My
      Learning out on the device exactly as Preview as Student does. The
      student's returned scores are the ones the page already holds. With the
      switch off nothing of this is kept, and the readers below are not on
@@ -204,16 +165,36 @@ export var StudentData = (function () {
     return v && typeof v === 'object' && !Array.isArray(v) ? (v as T) : null;
   }
   function order(v: unknown, i: number) {
-    var n = num(v);
+    const n = num(v);
     return n == null ? i : n;
+  }
+  function hasId(x: { id?: unknown } | null | undefined): boolean {
+    return !!(x && x.id);
   }
   function byOrder(x: { sortOrder: number }, y: { sortOrder: number }) {
     return x.sortOrder - y.sortOrder;
   }
+  // The class's Next Step sentences, by section.
+  function nextStepsFrom(l: SdSrvLearning) {
+    const steps: StudentDataLearning['nextSteps'] = {};
+    const sent = obj(l.next_steps) || {};
+    Object.keys(sent).forEach(function (id) {
+      const x = obj(sent[id]);
+      if (!x) return;
+      steps[id] = {
+        Emerging: onlyText(x.Emerging),
+        Developing: onlyText(x.Developing),
+        Proficient: onlyText(x.Proficient),
+        sensitive: x.sensitive === true,
+      };
+    });
+    return steps;
+  }
+
   function learningFrom(l: SdSrvLearning): StudentDataLearning {
-    var c = obj<SdSrvLCourse>(l.course) || {};
-    var config: SdConfig = { show_my_learning: true };
-    config.calcMethod = text(c.calc_method) || 'mostRecent';
+    const c = obj<SdSrvLCourse>(l.course) || {};
+    const config: SdConfig = { show_my_learning: true };
+    config.calcMethod = onlyText(c.calc_method) || 'mostRecent';
     if (num(c.decay_weight) != null) config.decayWeight = num(c.decay_weight);
     if ((num(c.recent_score_limit) as number) >= 1) config.recentScoreLimit = num(c.recent_score_limit);
     if (typeof c.round_percent === 'boolean') config.roundPercent = c.round_percent;
@@ -223,51 +204,51 @@ export var StudentData = (function () {
     if (Array.isArray(c.reporting_terms)) config.reportingTerms = c.reporting_terms;
     if (c.folders_count_as_one === false) config.foldersCountAsOne = false;
     if (c.courses_count_equally === true) config.coursesCountEqually = true;
-    var groups = (Array.isArray(l.competency_groups) ? l.competency_groups : [])
-      .filter(function (g) {
-        return g && g.id;
-      })
+    const groups = (Array.isArray(l.competency_groups) ? l.competency_groups : [])
+      .filter(hasId)
       .map(function (g, i) {
         return {
-          id: str(g.id),
-          name: str(g.name),
-          color: str(g.color) || '#6366f1',
+          id: textOf(g.id),
+          name: textOf(g.name),
+          color: textOf(g.color) || '#6366f1',
           sortOrder: order(g.display_order, i),
           displayOrder: order(g.display_order, i),
           countsAsOne: g.counts_as_one !== false,
         };
       })
       .sort(byOrder);
-    var subjects: SdSubject[] = [];
-    var sections: SdSection[] = [];
+    const subjects: SdSubject[] = [];
+    const sections: SdSection[] = [];
     (Array.isArray(l.subjects) ? l.subjects : []).forEach(function (subject, si) {
       if (!subject || !subject.id) return;
-      subjects.push({ id: str(subject.id), name: str(subject.name), sortOrder: order(subject.display_order, si) });
+      subjects.push({
+        id: textOf(subject.id),
+        name: textOf(subject.name),
+        sortOrder: order(subject.display_order, si),
+      });
       (Array.isArray(subject.sections) ? subject.sections : []).forEach(function (sec: SdSrvSection, i: number) {
         if (!sec || !sec.id) return;
-        var name = str(sec.name) || 'Standard';
-        var tags = (Array.isArray(sec.tags) ? sec.tags : [])
-          .filter(function (t) {
-            return t && t.id;
-          })
+        const name = textOf(sec.name) || 'Standard';
+        const tags = (Array.isArray(sec.tags) ? sec.tags : [])
+          .filter(hasId)
           .map(function (t, ti) {
             return {
-              id: str(t.id),
-              code: str(t.code),
-              label: str(t.label) || str(t.code) || name,
-              text: text(t.i_can_text),
+              id: textOf(t.id),
+              code: textOf(t.code),
+              label: textOf(t.label) || textOf(t.code) || name,
+              text: onlyText(t.i_can_text),
               i_can_statements: textList(t.i_can_statements),
-              bank_id: t.bank_id ? str(t.bank_id) : null,
-              subject: str(subject.id),
+              bank_id: t.bank_id ? textOf(t.bank_id) : null,
+              subject: textOf(subject.id),
               name: name,
               sortOrder: order(t.display_order, ti),
             };
           })
           .sort(byOrder);
-        var folder = sec.competency_group_id ? str(sec.competency_group_id) : null;
+        const folder = sec.competency_group_id ? textOf(sec.competency_group_id) : null;
         sections.push({
-          id: str(sec.id),
-          subject: str(subject.id),
+          id: textOf(sec.id),
+          subject: textOf(subject.id),
           name: name,
           shortName: name,
           groupId: folder,
@@ -279,53 +260,37 @@ export var StudentData = (function () {
       });
     });
     subjects.sort(byOrder);
-    var categories = (Array.isArray(l.categories) ? l.categories : [])
-      .filter(function (k) {
-        return k && k.id;
-      })
-      .map(function (k, i) {
-        return {
-          id: str(k.id),
-          name: str(k.name),
-          weight: num(k.weight),
-          displayOrder: order(k.display_order, i),
-          calcMode: k.calc_mode === 'percent' ? 'percent' : 'points',
-        };
-      });
-    // This student's own hand-set levels, by section (no reason is sent), and the class's Next Step sentences.
-    var overrides: Record<string, { level: number | null; date: string }> = {};
-    var so = obj(l.section_overrides) || {};
-    Object.keys(so).forEach(function (id) {
-      var o = obj(so[id]);
-      if (o && (num(o.level) as number) > 0) overrides[id] = { level: num(o.level), date: text(o.date) };
-    });
-    var steps: Record<string, { Emerging: string; Developing: string; Proficient: string; sensitive: boolean }> = {};
-    var ns = obj(l.next_steps) || {};
-    Object.keys(ns).forEach(function (id) {
-      var x = obj(ns[id]);
-      if (!x) return;
-      steps[id] = {
-        Emerging: text(x.Emerging),
-        Developing: text(x.Developing),
-        Proficient: text(x.Proficient),
-        sensitive: x.sensitive === true,
+    const categories = (Array.isArray(l.categories) ? l.categories : []).filter(hasId).map(function (k, i) {
+      return {
+        id: textOf(k.id),
+        name: textOf(k.name),
+        weight: num(k.weight),
+        displayOrder: order(k.display_order, i),
+        calcMode: k.calc_mode === 'percent' ? 'percent' : 'points',
       };
     });
+    // This student's own hand-set levels, by section (no reason is sent).
+    const overrides: Record<string, { level: number | null; date: string }> = {};
+    const so = obj(l.section_overrides) || {};
+    Object.keys(so).forEach(function (id) {
+      const o = obj(so[id]);
+      if (o && (num(o.level) as number) > 0) overrides[id] = { level: num(o.level), date: onlyText(o.date) };
+    });
     // The competencies each rubric scores as a whole (rubric id → tag ids), and the class's grade level (2026111201).
-    var rubricTags: Record<string, string[]> = {};
-    var rt = obj(l.rubric_tags) || {};
+    const rubricTags: Record<string, string[]> = {};
+    const rt = obj(l.rubric_tags) || {};
     Object.keys(rt).forEach(function (id) {
-      if (Array.isArray(rt[id])) rubricTags[id] = rt[id].map(str).filter(Boolean);
+      if (Array.isArray(rt[id])) rubricTags[id] = rt[id].map(textOf).filter(Boolean);
     });
     return {
       overrides: overrides,
-      nextSteps: steps,
+      nextSteps: nextStepsFrom(l),
       rubricTags: rubricTags,
-      gradeLevel: text(c.grade_level),
+      gradeLevel: onlyText(c.grade_level),
       config: config,
       calcMethod: config.calcMethod,
       decayWeight: config.decayWeight,
-      timezone: text(c.timezone) || 'America/Vancouver',
+      timezone: onlyText(c.timezone) || 'America/Vancouver',
       groups: groups,
       subjects: subjects,
       sections: sections,
@@ -345,14 +310,14 @@ export var StudentData = (function () {
           return byId[id] && num(byId[id].value) != null;
         })
         .map(function (id) {
-          return { id: str(id), value: num(byId[id].value), modifier: num(byId[id].modifier) || 0 };
+          return { id: textOf(id), value: num(byId[id].value), modifier: num(byId[id].modifier) || 0 };
         });
     }
-    var grade: SdGrade = {
+    const grade: SdGrade = {
       value: num(copy.value),
       // A points score's own total (score.out_of): 8 / 9, never 8 / 10.
       outOf: (num(copy.out_of) || 0) > 0 ? num(copy.out_of) : null,
-      comment: str(copy.comment),
+      comment: textOf(copy.comment),
       tagScores: levels(copy.tags),
       rubricScores: levels(copy.criteria),
     };
@@ -360,18 +325,31 @@ export var StudentData = (function () {
     return grade;
   }
 
+  function classesFrom(sent: SdSrvReply['classes']): StudentDataPage['classes'] {
+    return (Array.isArray(sent) ? sent : [])
+      .filter(function (c) {
+        return c && textOf(c.enrollment_id);
+      })
+      .map(function (c) {
+        const k = c.course || {};
+        // toDo: how many pieces wait in that class, null when the server does not say.
+        return {
+          enrollmentId: textOf(c.enrollment_id),
+          name: textOf(k.name),
+          block: textOf(k.block),
+          toDo: count(c.to_do),
+        };
+      });
+  }
+
   /* The server's `page` reply as the screens read it. The only adapter:
      nothing else on the student page reads the reply. */
   function fromServer(res: SdSrvReply | null | undefined): StudentDataPage {
     res = res || {};
-    var course = res.course || {};
-    var student = res.student || {};
-    var rubrics = (res.rubrics || [])
-      .filter(function (r) {
-        return r && r.id;
-      })
-      .map(rubricFrom);
-    var learning =
+    const course = res.course || {};
+    const student = res.student || {};
+    const rubrics = (res.rubrics || []).filter(hasId).map(rubricFrom);
+    const learning =
       res.show_my_learning === true && obj(res.learning) ? learningFrom(res.learning as SdSrvLearning) : null;
     // A rubric that scores competencies as a whole names them, as the teacher's rubrics do (tagIds).
     if (learning) {
@@ -380,43 +358,44 @@ export var StudentData = (function () {
           r.tagIds = (learning as StudentDataLearning).rubricTags[r.id].slice();
       });
     }
-    var assessments: SdPiece[] = [];
-    var grades: Record<string, SdGrade> = {};
+    const assessments: SdPiece[] = [];
+    const grades: Record<string, SdGrade> = {};
     (res.assessments || []).forEach(function (row) {
       // A DIBELS benchmark is a reading record, not work a student gets back.
       if (!row || !row.id || row.score_mode === 'dibels') return;
-      var a = assessmentFrom(row);
+      const a = assessmentFrom(row);
       assessments.push(a);
       // Returned grades only. A grade with no return date is not kept.
       // Missing wins at once: one sent under it by mistake is not kept. Excused
       // keeps the grade it came back with, and calc.js counts it in nothing
-      // (docs/decisions/2026-12-16-student-sees-excused-score.md).
+      // (docs/decisions/topics/grades.md).
       if (!a.returnedAt || a.status === 'NS' || !row.grade || typeof row.grade !== 'object') return;
       grades[a.id] = gradeFrom(row.grade);
-      var returned = when(row.returned_at);
-      var changed = when(row.updated_at);
-      var seen = when(row.seen_at);
+      const returned = timeOf(row.returned_at);
+      const changed = timeOf(row.updated_at);
+      const seen = timeOf(row.seen_at);
       // Updated: the grade was changed and returned again since the student
       // last opened the piece, and it is not the grade they had before.
-      a.updated = changed != null && !(seen != null && seen >= changed) && canon(row.previous) !== canon(row.grade);
+      a.updated =
+        changed != null && !(seen != null && seen >= changed) && sortedJson(row.previous) !== sortedJson(row.grade);
       // Not opened since it last came back.
       a.unseen = !(seen != null && seen >= Math.max(returned || 0, changed || 0));
     });
     return {
       v: 1,
-      student: { id: str(student.enrollment_id), firstName: str(student.first_name) },
+      student: { id: textOf(student.enrollment_id), firstName: textOf(student.first_name) },
       course: {
         // The class's key on this page. The server sends no class id (the
         // page needs none); Demo Mode's sample class has one.
-        id: str(course.id) || 'class',
-        name: str(course.name),
-        block: str(course.block),
+        id: textOf(course.id) || 'class',
+        name: textOf(course.name),
+        block: textOf(course.block),
         gradingSystem: (SYSTEMS as Record<string, string>)[course.grading_system as string] || 'proficiency',
         gradingScale: course.grading_scale && typeof course.grading_scale === 'object' ? course.grading_scale : null,
         // course.teacher_name is never read: the page never names the
-        // teacher (Colin's ruling 112, "Leave the name off.").
+        // teacher.
       },
-      // My Learning (S13-W1): only when the class shows it and the server sent what it needs.
+      // My Learning: only when the class shows it and the server sent what it needs.
       learning: learning,
       // The class's competencies: name, code and I Can statements (blanks kept, as sent).
       tags: tagsFrom(res.tags),
@@ -424,15 +403,7 @@ export var StudentData = (function () {
       rubrics: rubrics,
       grades: grades,
       // The classes this device's session has opened, for Switching Classes.
-      classes: (Array.isArray(res.classes) ? res.classes : [])
-        .filter(function (c) {
-          return c && str(c.enrollment_id);
-        })
-        .map(function (c) {
-          var k = c.course || {};
-          // toDo: how many pieces wait in that class, null when the server does not say.
-          return { enrollmentId: str(c.enrollment_id), name: str(k.name), block: str(k.block), toDo: count(c.to_do) };
-        }),
+      classes: classesFrom(res.classes),
     };
   }
 
@@ -453,39 +424,39 @@ export var StudentData = (function () {
   }
 
   /* Next Step on the card (Batch E, E9): the comment bank's two readers My
-     Learning uses (shared/student-view.js), over the class's own sentences
+     Learning uses (shared/student-view.ts), over the class's own sentences
      `page` sends (learning.next_steps), as shared/comment-bank/ answers
      them in Preview: bankEntry's steps, and nextStepOf's rule word for word
      (the lowest skill with 2 or more returned pieces, not among the
      strongest, never a sensitive set's), copied from shared/comment-bank/strengths.ts
      (strongestOf, nextStepOf, with its constants): change both together. */
-  var STRONGEST_PIECES = 3;
-  var NEXT_STEP_PIECES = 2;
-  var STRONGEST_GAP = 0.5;
+  const STRONGEST_PIECES = 3;
+  const NEXT_STEP_PIECES = 2;
+  const STRONGEST_GAP = 0.5;
   function atLeast(change: number | null, step: number) {
     return change != null && Math.round(change * 1000) >= Math.round(step * 1000);
   }
   function strongestOf(comps: SdComp[] | null | undefined) {
-    var xs = (comps || [])
+    const xs = (comps || [])
       .filter(function (c) {
         return c.level > 0;
       })
       .sort(function (a, b) {
         return b.level - a.level;
       });
-    for (var k = 1; k <= 2 && xs.length > k; k++) {
-      var top = xs.slice(0, k);
-      var enough = top.every(function (c) {
+    for (let k = 1; k <= 2 && xs.length > k; k++) {
+      const top = xs.slice(0, k);
+      const enough = top.every(function (c) {
         return (c.scores || []).length >= STRONGEST_PIECES;
       });
       if (enough && atLeast(top[k - 1].level - xs[k].level, STRONGEST_GAP)) return top;
     }
     return [];
   }
-  var CARD_BANK = {
+  const CARD_BANK = {
     bankEntry: function (bankId: string) {
-      var l = L();
-      var e = l && l.nextSteps ? l.nextSteps[bankId] : null;
+      const l = L();
+      const e = l && l.nextSteps ? l.nextSteps[bankId] : null;
       return e
         ? {
             key: 'bank.' + bankId,
@@ -495,12 +466,12 @@ export var StudentData = (function () {
         : null;
     },
     nextStepOf: function (comps: SdComp[] | null | undefined) {
-      var strong = strongestOf(comps);
-      var low: { level: number } | null = null;
+      const strong = strongestOf(comps);
+      let low: { level: number } | null = null;
       (comps || []).forEach(function (c) {
         if (!(c.level > 0) || (c.scores || []).length < NEXT_STEP_PIECES || strong.indexOf(c) >= 0) return;
-        var l = L();
-        var e = c.bankId && l && l.nextSteps ? l.nextSteps[c.bankId] : null;
+        const l = L();
+        const e = c.bankId && l && l.nextSteps ? l.nextSteps[c.bankId] : null;
         if (e && e.sensitive) return;
         if (!low || c.level < low.level) low = c;
       });
@@ -508,19 +479,19 @@ export var StudentData = (function () {
     },
   };
 
-  var LEARNING_READERS = {
+  const LEARNING_READERS = {
     CommentBank: CARD_BANK,
     getSubjects: function (cid: string) {
-      var l = page && page.course.id === cid ? page.learning : null;
+      const l = page && page.course.id === cid ? page.learning : null;
       return l ? l.subjects : [];
     },
     getGroupedSections: function (cid: string) {
-      var byId: Record<string, { group: SdGroup; sections: SdSection[] }> = {};
-      var l = page && page.course.id === cid ? page.learning : null;
-      var groups = (l ? l.groups : []).map(function (g) {
+      const byId: Record<string, { group: SdGroup; sections: SdSection[] }> = {};
+      const l = page && page.course.id === cid ? page.learning : null;
+      const groups = (l ? l.groups : []).map(function (g) {
         return (byId[g.id] = { group: g, sections: [] });
       });
-      var ungrouped: SdSection[] = [];
+      const ungrouped: SdSection[] = [];
       (l ? l.sections : []).forEach(function (sec) {
         if (sec.groupId && byId[sec.groupId]) byId[sec.groupId].sections.push(sec);
         else ungrouped.push(sec);
@@ -528,16 +499,16 @@ export var StudentData = (function () {
       return { groups: groups, ungrouped: ungrouped };
     },
     getCategories: function (cid: string) {
-      var l = page && page.course.id === cid ? page.learning : null;
+      const l = page && page.course.id === cid ? page.learning : null;
       return l ? l.categories : [];
     },
     // Today in the class's time zone (America/Vancouver unless the class says otherwise), YYYY-MM-DD.
     courseToday: function (cid: string) {
-      var l = page && page.course.id === cid ? page.learning : null;
-      var tz = (l && l.timezone) || 'America/Vancouver';
-      var at = new Date();
+      const l = page && page.course.id === cid ? page.learning : null;
+      const tz = (l && l.timezone) || 'America/Vancouver';
+      const at = new Date();
       try {
-        var parts = new Intl.DateTimeFormat('en-CA', {
+        const parts = new Intl.DateTimeFormat('en-CA', {
           timeZone: tz,
           year: 'numeric',
           month: '2-digit',
@@ -567,18 +538,18 @@ export var StudentData = (function () {
 
   /* Demo Mode only: the teacher's per-student options for the sample card's
      student, kept on this device by the teacher's Demo Mode
-     (shared/data-reflect.js, gb-student-page-options-<class>). The sample
+     (gb-student-page-options-<class>). The sample
      card is Cece's, st1 in the teacher's sample class sci8
-     (data-api/sampleClass.json). s/app.js hands over the device's store (this
+     (data-api/sampleClass.json). s/app.ts hands over the device's store (this
      file touches no storage itself) and honours them as student_submit
      does: Hide, no overall grade; Paused, the card and the page are refused
      as closed. { grade: 'class'|'show'|'hide', paused }. */
   function demoOwnOptions(store: SdStore | null | undefined) {
     try {
-      var all = JSON.parse((store && store.getItem('gb-student-page-options-sci8')) || 'null');
-      var own = all && typeof all === 'object' ? all.st1 : null;
+      const all = JSON.parse((store && store.getItem('gb-student-page-options-sci8')) || 'null');
+      const own = all && typeof all === 'object' ? all.st1 : null;
       if (!own || typeof own !== 'object') return { grade: 'class', paused: false };
-      var g = own.show_overall_grade;
+      const g = own.show_overall_grade;
       return { grade: g === 'show' || g === 'hide' ? g : 'class', paused: !!own.paused_at };
     } catch (e) {
       return { grade: 'class', paused: false };
@@ -587,34 +558,34 @@ export var StudentData = (function () {
 
   // Demo Mode: whether the sample page shows the overall grade (`classOn`, the class's switch), Cece's own first.
   function demoShowsGrade(classOn: unknown, otherClass: unknown, store: SdStore | null | undefined) {
-    var g = otherClass ? 'class' : demoOwnOptions(store).grade;
+    const g = otherClass ? 'class' : demoOwnOptions(store).grade;
     return g === 'show' ? true : g === 'hide' ? false : !!classOn;
   }
 
   /* Demo Mode only: the sample class's bulletins as the teacher's Demo Mode
-     keeps them on this device (shared/data-bulletins.js, gb-bulletins-sci8),
+     keeps them on this device (gb-bulletins-sci8),
      read here and never written, in the shape student_submit.bulletins
      sends a student (docs/plans/bulletins-plan.md B1d): Cece's (st1) own
      Seen and reaction, nothing about anyone else. Oldest first by the time
-     each was posted, parsed. null when the device holds none (s/bulletins.js
+     each was posted, parsed. null when the device holds none (s/bulletins.ts
      then shows the board's samples). */
   function demoBulletins(store: SdStore | null | undefined) {
-    var kept: SdKept | null;
+    let kept: SdKept | null;
     try {
       kept = JSON.parse((store && store.getItem('gb-bulletins-sci8')) || 'null');
     } catch (e) {
       return null;
     }
     if (!kept || typeof kept !== 'object' || !Array.isArray(kept.bulletins)) return null;
-    var seen = kept.seen && typeof kept.seen === 'object' ? kept.seen : {};
-    var reactions = kept.reactions && typeof kept.reactions === 'object' ? kept.reactions : {};
-    var now = new Date();
-    var today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-    var dayOf = function (ymd: unknown) {
-      var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(ymd || ''));
+    const seen = kept.seen && typeof kept.seen === 'object' ? kept.seen : {};
+    const reactions = kept.reactions && typeof kept.reactions === 'object' ? kept.reactions : {};
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const dayOf = function (ymd: unknown) {
+      const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(ymd || ''));
       return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).getTime() : null;
     };
-    var has = function (list: unknown) {
+    const has = function (list: unknown) {
       return Array.isArray(list) && list.indexOf('st1') >= 0;
     };
     return kept.bulletins
@@ -622,7 +593,7 @@ export var StudentData = (function () {
         return b && b.id && b.posted_at && !isNaN(Date.parse(b.posted_at));
       })
       .map(function (b) {
-        var until = dayOf(b.pinned_until);
+        const until = dayOf(b.pinned_until);
         const given = reactionIds(reactions[b.id]);
         return {
           id: String(b.id),

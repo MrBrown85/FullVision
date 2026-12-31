@@ -1,5 +1,5 @@
 // A student's own line in a group: words for them alone, beside the group's. They stay with that student and never go to the
-// others (docs/decisions/2026-12-29-a-comment-for-one-student-stays-theirs.md). A mark holds one text, the group's words
+// others (docs/decisions/topics/assignments-and-grader.md). A mark holds one text, the group's words
 // and then theirs as a new paragraph, so `wrote` keeps a note by that part's key: `put`, their own, and `from`, the group's.
 import { isSame, partKey } from './change.ts';
 import type { Held, Json, MarkEdit, MarkState } from './change.ts';

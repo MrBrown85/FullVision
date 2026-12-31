@@ -1,7 +1,6 @@
 /*
  * The student page's routes, run through the student-submit edge function's
  * own handler against the rebuilt database, as its login fv_student_submit.
- * See docs/database-rebuild.md, "The student routes".
  *
  * Dec 10 2026: students could not hand in revisions or typed work, because
  * fv_student_submit had no EXECUTE on four functions it calls. The security

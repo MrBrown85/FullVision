@@ -1,6 +1,6 @@
 /*
  * Functions with no fixed search_path, and why each must stay owner-only
- * (tests/db/run.mjs, "owner only"; docs/decisions/2026-12-10-security-advisor-accepted.md).
+ * (tests/db/run.mjs, "owner only"; docs/decisions/topics/data-and-saving.md).
  *
  * Supabase's security advisor flags a function whose search_path is not fixed
  * (lint 0011): a caller who sets their own search_path could make an unqualified

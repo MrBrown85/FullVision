@@ -42,19 +42,19 @@ const MIN_SENTENCES = 6;
    the steps in DRAFT_STEPS order and no verify. */
 export function draft(ctx: CbCtx, opts: CbOpts) {
   opts = opts || {};
-  var bank = opts.bank || (globalThis.COMMENT_BANK as CbBank);
-  var f = ctx._f || null;
-  var cid = (f && f.cid) as string;
-  var sid = (f && f.sid) as string;
+  const bank = opts.bank || (globalThis.COMMENT_BANK as CbBank);
+  const f = ctx._f || null;
+  const cid = (f && f.cid) as string;
+  const sid = (f && f.sid) as string;
   // quiet: a draft for a check (staleness()), not counted in the class.
-  var tally = cid != null && sid != null && !opts.quiet;
-  var story = f
+  const tally = cid != null && sid != null && !opts.quiet;
+  const story = f
     ? angle(f, ctx._picks!, {
         uses: opts.angleUses || (tally ? _usesFor(cid, sid) : {}),
       })
     : null;
-  var kept = _kept(opts.kept as Record<string, string>, bank);
-  var seq = _sequence(
+  const kept = _kept(opts.kept as Record<string, string>, bank);
+  const seq = _sequence(
     _withClassSteps(
       story ? story.order : _withHabitSteps(ANGLES[ANGLES.length - 1].order),
       !!story && story.id === 'ie',
@@ -62,25 +62,25 @@ export function draft(ctx: CbCtx, opts: CbOpts) {
     Object.keys(kept),
     _orderSteps(opts.order, bank),
   );
-  var previous = String(opts.previous == null ? '' : opts.previous).trim();
+  const previous = String(opts.previous == null ? '' : opts.previous).trim();
   // Another press: the sentences of the comment on screen count as used
   // once more, so each part takes another of its frames where one fits
   // (Colin, Nov 4: a second press should change more than a sentence).
-  var usage = classUsage(
+  const usage = classUsage(
     bank,
     (opts.comments || []).concat(previous ? [{ sid: '\u0000previous', text: previous }] : []),
     cid,
     sid,
     (ctx && ctx._extra) || [],
   );
-  var exclude: Record<string, boolean> = {};
+  const exclude: Record<string, boolean> = {};
   (opts.exclude || []).forEach(function (id) {
     exclude[id] = true;
   });
-  var base = Number(opts.seed) || 1;
-  var d!: CbDraft; // the loop below runs at least once (RETRIES)
-  var seed = base;
-  for (var k = 0; k < RETRIES; k++) {
+  const base = Number(opts.seed) || 1;
+  let d!: CbDraft; // the loop below runs at least once (RETRIES)
+  let seed = base;
+  for (let k = 0; k < RETRIES; k++) {
     seed = base + k * 7919;
     // Selection, then the realiser (each sentence filled for its place),
     // then verify.
@@ -95,15 +95,15 @@ export function draft(ctx: CbCtx, opts: CbOpts) {
   // named ({evenSkill}), for classmates' picks (topSkillOf, evenSkills):
   // the least-named skill of their tie or even results comes first.
   if (tally) {
-    var top = d.provenance.find(function (pv: CbProv) {
+    const top = d.provenance.find(function (pv: CbProv) {
       return !!(pv.values || {})['when.topSkill'];
     });
-    var named = (top ? top.values['when.topSkill'] : '') as string;
+    let named = (top ? top.values['when.topSkill'] : '') as string;
     if (!named) {
-      var ev = d.provenance.find(function (pv: CbProv) {
+      const ev = d.provenance.find(function (pv: CbProv) {
         return !!(pv.values || {}).evenSkill;
       });
-      var evSk =
+      const evSk =
         ev &&
         (ctx._evenSkills || []).find(function (x) {
           return x.skill === (ev as CbProv).values.evenSkill;
@@ -112,10 +112,10 @@ export function draft(ctx: CbCtx, opts: CbOpts) {
     }
     // The highest-marked skill named ({highestSkill}), on the same tally.
     if (!named) {
-      var hi = d.provenance.find(function (pv: CbProv) {
+      const hi = d.provenance.find(function (pv: CbProv) {
         return !!(pv.values || {}).highestSkill;
       });
-      var hiSk =
+      const hiSk =
         hi &&
         (ctx._highestSkills || []).find(function (x) {
           return x.skill === (hi as CbProv).values.highestSkill;
@@ -146,7 +146,7 @@ export function draft(ctx: CbCtx, opts: CbOpts) {
 
 /* A composed draft realised and verified. */
 function _finished(c: CbDraftParts, f: CbFacts | null, ctx: CbCtx, bank: CbBank) {
-  var d = _realised(c);
+  let d = _realised(c);
   if (f) d = verify(d, f, ctx._picks!, { bank: bank });
   else d.replaced = [];
   return d;
@@ -173,19 +173,19 @@ const HABIT_STEPS: Record<string, boolean> = {
 
 export function redrawHabits(ctx: CbCtx, prev: CbDraft | null | undefined, opts: CbOpts) {
   opts = opts || {};
-  var steps = opts.steps || HABIT_STEPS;
-  var old = (prev && prev.sentences) || [];
+  const steps = opts.steps || HABIT_STEPS;
+  const old = (prev && prev.sentences) || [];
   if (!prev || !old.length) return null;
-  var kept: Record<string, string> = {};
-  var order: string[] = [];
+  const kept: Record<string, string> = {};
+  const order: string[] = [];
   old.forEach(function (x) {
     if (!x.step) return;
     order.push(x.step);
     if (!steps[x.step]) kept[x.step] = x.text;
   });
-  var f = ctx._f || null;
-  var told = f && _told[f.cid] ? _told[f.cid][f.sid] : undefined;
-  var d = draft(ctx, {
+  const f = ctx._f || null;
+  const told = f && _told[f.cid] ? _told[f.cid][f.sid] : undefined;
+  const d = draft(ctx, {
     seed: prev.seed,
     comments: opts.comments,
     exclude: opts.exclude,
@@ -196,23 +196,23 @@ export function redrawHabits(ctx: CbCtx, prev: CbDraft | null | undefined, opts:
   // Only the redrawn steps' sentences are taken from the new draft (the
   // habits part is two or three of them, together), with how many of
   // the kept sentences come before the first.
-  var nu: { s: CbRaw; p: CbProv }[] = [];
-  var keptBefore = -1;
-  var seenKept = 0;
+  const nu: { s: CbRaw; p: CbProv }[] = [];
+  let keptBefore = -1;
+  let seenKept = 0;
   d.sentences.forEach(function (x: CbRaw, i: number) {
     if (steps[x.step as string]) {
       if (keptBefore < 0) keptBefore = seenKept;
       nu.push({ s: x, p: d.provenance[i] });
     } else if (x.kept) seenKept++;
   });
-  var was = old.filter(function (x) {
+  const was = old.filter(function (x) {
     return steps[x.step as string];
   });
-  var sentences: CbRaw[] = [];
-  var prov: CbProv[] = [];
-  var count = 0;
-  var placed = false;
-  var put = function () {
+  const sentences: CbRaw[] = [];
+  const prov: CbProv[] = [];
+  let count = 0;
+  let placed = false;
+  const put = function () {
     if (placed) return;
     placed = true;
     nu.forEach(function (n) {

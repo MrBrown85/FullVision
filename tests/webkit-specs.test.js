@@ -1,6 +1,6 @@
 /**
  * The WebKit projects' spec lists are one small file a spec in e2e/webkit/<project>/ (playwright.config.js,
- * webkitSpecs; docs/decisions/2026-12-01-conflict-proof-shared-files.md). Each file must name a spec that
+ * webkitSpecs; docs/decisions/topics/how-we-build.md). Each file must name a spec that
  * exists, so a renamed or deleted spec cannot leave an entry that quietly matches nothing.
  */
 import { describe, it, expect } from 'vitest';

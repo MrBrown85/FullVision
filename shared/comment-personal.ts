@@ -1,6 +1,6 @@
 // @ts-check
-/* comment-personal.js — the teacher's own comment sentences (plan PR 10,
-   "The personal bank"; migrations/20261031_comment_template.sql).
+/* comment-personal.ts — the teacher's own comment sentences (plan PR 10,
+   "The personal bank").
 
    After a comment is approved on the Term Questionnaire, each sentence the
    teacher wrote or changed is split out, the student's details are swapped
@@ -28,13 +28,14 @@
    table yet, offline, signed out) leaves the device copy, which is empty until something is kept. */
 import { commentSource } from './comment-source.ts';
 import { SkillWords } from './comment-skill-words.ts';
+import { ONES } from './number-words.ts';
 
 export const PersonalBank = (function () {
   'use strict';
 
-  var MIN_WORDS = 6;
-  var MAX_WORDS = 20;
-  var NEAR = 0.8;
+  const MIN_WORDS = 6;
+  const MAX_WORDS = 20;
+  const NEAR = 0.8;
 
   function _R() {
     return window.CommentRealiser;
@@ -47,8 +48,8 @@ export const PersonalBank = (function () {
 
   // Health, designation and support-service words: private to the student,
   // never in a sentence offered for others. With the BC designations' names
-  // (shared/constants.js) added below.
-  var PRIVATE = [
+  // (shared/constants.ts) added below.
+  const PRIVATE = [
     'counsellor',
     'counselor',
     'counselling',
@@ -122,7 +123,7 @@ export const PersonalBank = (function () {
     'social worker',
   ];
   function _privateWords() {
-    var out = PRIVATE.slice();
+    const out = PRIVATE.slice();
     if (typeof BC_DESIGNATIONS !== 'undefined') {
       Object.keys(BC_DESIGNATIONS).forEach(function (k) {
         String(BC_DESIGNATIONS[k].name || '')
@@ -137,29 +138,29 @@ export const PersonalBank = (function () {
   }
   // Codes and short forms match as written (ADHD, ELL); words in any case.
   function _privateHit(text: string): string {
-    var words = _privateWords();
-    for (var i = 0; i < words.length; i++) {
-      var w = words[i];
-      var flags = /^[A-Z]{2,5}$/.test(w) ? '' : 'i';
-      var m = String(text).match(new RegExp('(^|[^A-Za-zÀ-ɏ])(' + _reEsc(w) + ')(?![A-Za-zÀ-ɏ])', flags));
+    const words = _privateWords();
+    for (let i = 0; i < words.length; i++) {
+      const w = words[i];
+      const flags = /^[A-Z]{2,5}$/.test(w) ? '' : 'i';
+      const m = String(text).match(new RegExp('(^|[^A-Za-zÀ-ɏ])(' + _reEsc(w) + ')(?![A-Za-zÀ-ɏ])', flags));
       if (m) return m[2];
     }
     return '';
   }
 
-  var MONTHS = 'January|February|March|April|June|July|August|September|October|November|December';
-  var MONTHS_SHORT = 'Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|Oct|Nov|Dec';
-  var WEEKDAYS = 'Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday';
+  const MONTHS = 'January|February|March|April|June|July|August|September|October|November|December';
+  const MONTHS_SHORT = 'Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|Oct|Nov|Dec';
+  const WEEKDAYS = 'Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday';
   // One day or one week, not the term: "on Tuesday", "yesterday", "the
   // field trip", "on October 21".
-  var ONE_TIME = [
+  const ONE_TIME = [
     new RegExp('\\b(?:' + WEEKDAYS + ')s?\\b'),
     new RegExp('\\bon (?:the )?(?:' + MONTHS + '|May|' + MONTHS_SHORT + ')\\b'),
     /\b(?:yesterday|today|tomorrow|tonight)\b/i,
     /\b(?:this|last|next|that) (?:morning|afternoon|evening|week|weekend|month)\b/i,
     /\b(?:the other day|that day|field trip)\b/i,
   ];
-  var DATES = [
+  const DATES = [
     new RegExp('\\b(?:' + MONTHS + ')\\b'),
     /\bMay\.? \d/,
     new RegExp('\\b(?:' + MONTHS_SHORT + ')\\.? \\d{1,2}\\b'),
@@ -182,10 +183,10 @@ export const PersonalBank = (function () {
      (with its capital). One-letter entries are left to _initialIn: from a
      flat list there is no telling a first name "J" from a last initial. */
   function _nameIn(text: string, names: unknown[]): string {
-    for (var i = 0; i < names.length; i++) {
-      var n = String(names[i] || '').trim();
+    for (let i = 0; i < names.length; i++) {
+      const n = String(names[i] || '').trim();
       if (n.length < 2) continue;
-      var re = new RegExp('(^|[^A-Za-zÀ-ɏ])' + _reEsc(n) + '(?![A-Za-zÀ-ɏ])');
+      const re = new RegExp('(^|[^A-Za-zÀ-ɏ])' + _reEsc(n) + '(?![A-Za-zÀ-ɏ])');
       if (re.test(text)) return n;
     }
     return '';
@@ -199,23 +200,23 @@ export const PersonalBank = (function () {
      sentence that starts with "A" are not blocked. own: the student's own
      names. */
   function _initialIn(text: string, classmates: CpStudent[], own: string[]): string {
-    var letter = function (n: string) {
+    const letter = function (n: string) {
       return n.length === 1 && /^[A-ZÀ-Þ]$/.test(n) && own.indexOf(n) < 0;
     };
-    var alone = "(?![A-Za-zÀ-ɏ])(?![-'’](?!s(?![A-Za-zÀ-ɏ]))[A-Za-zÀ-ɏ])";
-    for (var i = 0; i < classmates.length; i++) {
-      var s = classmates[i] || {};
-      var firsts = [s.preferred, s.preferredName, s.firstName]
+    const alone = "(?![A-Za-zÀ-ɏ])(?![-'’](?!s(?![A-Za-zÀ-ɏ]))[A-Za-zÀ-ɏ])";
+    for (let i = 0; i < classmates.length; i++) {
+      const s = classmates[i] || {};
+      const firsts = [s.preferred, s.preferredName, s.firstName]
         .map(function (n) {
           return String(n || '').trim();
         })
         .filter(Boolean);
-      var last = String(s.lastName || '').trim();
-      for (var k = 0; k < firsts.length; k++) {
-        var n = firsts[k];
+      const last = String(s.lastName || '').trim();
+      for (let k = 0; k < firsts.length; k++) {
+        const n = firsts[k];
         if (letter(n) && new RegExp("(^|[^A-Za-zÀ-ɏ'’-])" + _reEsc(n) + alone).test(text)) return n;
         if (n.length > 1 && letter(last)) {
-          var re = new RegExp('(^|[^A-Za-zÀ-ɏ])' + _reEsc(n) + '\\s+' + _reEsc(last) + '\\.');
+          const re = new RegExp('(^|[^A-Za-zÀ-ɏ])' + _reEsc(n) + '\\s+' + _reEsc(last) + '\\.');
           if (re.test(text)) return n + ' ' + last + '.';
         }
       }
@@ -231,9 +232,9 @@ export const PersonalBank = (function () {
     opts: CpOpts,
   ): CpStudent[] {
     if (Array.isArray(opts.classmates)) return opts.classmates;
-    var cid = f && f.cid;
+    const cid = f && f.cid;
     if (!cid) return [];
-    var sid = student && student.id;
+    const sid = student && student.id;
     return (commentSource().classmates(cid) as CpStudent[]).filter(function (s) {
       return s && s.id !== sid;
     });
@@ -247,7 +248,7 @@ export const PersonalBank = (function () {
     student: CpStudent | null | undefined,
     opts: CpOpts,
   ): string {
-    var others = (opts.others || []).filter(function (n) {
+    const others = (opts.others || []).filter(function (n) {
       return own.indexOf(n) < 0;
     });
     return _nameIn(text, others) || _initialIn(text, _classmates(f, student, opts), own);
@@ -256,7 +257,7 @@ export const PersonalBank = (function () {
   /* ── The student's details as slots ────────────────────────────────── */
 
   // What each slot becomes for another student, on the chips.
-  var SLOT_LABEL: Record<string, string> = {
+  const SLOT_LABEL: Record<string, string> = {
     assignment: 'best piece',
     assignment2: 'lower-marked piece',
     seeWork: 'piece to show',
@@ -273,15 +274,15 @@ export const PersonalBank = (function () {
     missingCount: 'how many',
     absentCount: 'how many',
   };
-  var ROLE_LABEL: Record<string, string> = {
+  const ROLE_LABEL: Record<string, string> = {
     subj: 'he, she or they',
     obj: 'him, her or them',
     poss: 'his, her or their',
     refl: 'himself, herself or themselves',
   };
-  var ROLE_SLOT: Record<string, string> = { subj: 'he', obj: 'him', poss: 'his', refl: 'himself' };
+  const ROLE_SLOT: Record<string, string> = { subj: 'he', obj: 'him', poss: 'his', refl: 'himself' };
   // What each slot claims, for verify() (shared/comment-bank.js `claims`).
-  var SLOT_CLAIMS: Record<string, string> = {
+  const SLOT_CLAIMS: Record<string, string> = {
     assignment: 'bestPiece',
     assignment2: 'weakPiece',
     seeWork: 'focusWork',
@@ -298,38 +299,16 @@ export const PersonalBank = (function () {
     missingCount: 'notHandedIn',
     absentCount: 'attendance',
   };
-  var TITLE_SLOTS = ['assignment', 'assignment2', 'seeWork', 'aboutWork'];
-  var COMP_SLOTS = ['strengths', 'growthAreas', 'focusLow', 'rise', 'fall', 'focus', 'nextSkill'];
-  var NUMBER_WORDS = [
-    'zero',
-    'one',
-    'two',
-    'three',
-    'four',
-    'five',
-    'six',
-    'seven',
-    'eight',
-    'nine',
-    'ten',
-    'eleven',
-    'twelve',
-    'thirteen',
-    'fourteen',
-    'fifteen',
-    'sixteen',
-    'seventeen',
-    'eighteen',
-    'nineteen',
-    'twenty',
-  ];
-  var COUNT_NOUNS: Record<string, string> = {
+  const TITLE_SLOTS = ['assignment', 'assignment2', 'seeWork', 'aboutWork'];
+  const COMP_SLOTS = ['strengths', 'growthAreas', 'focusLow', 'rise', 'fall', 'focus', 'nextSkill'];
+  const NUMBER_WORDS = [...ONES, 'twenty'];
+  const COUNT_NOUNS: Record<string, string> = {
     missingCount: 'assignments?|pieces? of work|pieces?|tasks?|projects?',
     absentCount: 'class(?:es)?|days?',
   };
 
   // Words before the name that make it the subject ("and Gabriel explains").
-  var SUBJ_BEFORE = [
+  const SUBJ_BEFORE = [
     'and',
     'but',
     'so',
@@ -354,7 +333,7 @@ export const PersonalBank = (function () {
     'whether',
   ];
   // Words after "her" that make it him, not his ("ask her what", "her to").
-  var OBJ_NEXT = [
+  const OBJ_NEXT = [
     'what',
     'how',
     'why',
@@ -396,7 +375,7 @@ export const PersonalBank = (function () {
   ];
   // Verbs before "her" that take a person and a verb ("help her improve"),
   // and the verbs that follow there ("help her brother" stays his).
-  var OBJ_BEFORE = [
+  const OBJ_BEFORE = [
     'help',
     'helps',
     'let',
@@ -410,7 +389,7 @@ export const PersonalBank = (function () {
     'hear',
     'hears',
   ];
-  var BASE_VERBS = [
+  const BASE_VERBS = [
     'improve',
     'learn',
     'grow',
@@ -447,8 +426,8 @@ export const PersonalBank = (function () {
     'connect',
     'compare',
   ];
-  var MODALS = ['can', 'could', 'will', 'would', 'should', 'may', 'might', 'must', 'shall'];
-  var NOT_VERBS = [
+  const MODALS = ['can', 'could', 'will', 'would', 'should', 'may', 'might', 'must', 'shall'];
+  const NOT_VERBS = [
     'and',
     'or',
     'but',
@@ -474,9 +453,9 @@ export const PersonalBank = (function () {
     'as',
     'so',
   ];
-  var ONE_TO_MANY: Record<string, string> = { is: 'are', was: 'were', has: 'have', does: 'do', goes: 'go' };
-  var MANY_TO_ONE: Record<string, string> = { are: 'is', were: 'was', have: 'has', do: 'does', go: 'goes' };
-  var PAST = [
+  const ONE_TO_MANY: Record<string, string> = { is: 'are', was: 'were', has: 'have', does: 'do', goes: 'go' };
+  const MANY_TO_ONE: Record<string, string> = { are: 'is', were: 'was', have: 'has', do: 'does', go: 'goes' };
+  const PAST = [
     'made',
     'wrote',
     'took',
@@ -514,14 +493,14 @@ export const PersonalBank = (function () {
      [explains|explain]. null when the word is not a verb that changes
      (a modal, the past, or not a verb at all). */
   function verbPair(word: string | null | undefined, they: boolean): [string, string] | null {
-    var w = String(word || '');
-    var lw = w.toLowerCase();
+    const w = String(word || '');
+    const lw = w.toLowerCase();
     if (!/^[a-z]+$/.test(lw) || NOT_VERBS.indexOf(lw) >= 0 || MODALS.indexOf(lw) >= 0) return null;
     if (/ed$/.test(lw) || PAST.indexOf(lw) >= 0) return null;
     if (!they) {
       if (ONE_TO_MANY[lw]) return [w, ONE_TO_MANY[lw]];
       if (!/[^s]s$/.test(lw) || lw.length < 3) return null;
-      var many = /ies$/.test(lw)
+      const many = /ies$/.test(lw)
         ? lw.slice(0, -3) + 'y'
         : /(ches|shes|sses|xes|zes|oes)$/.test(lw)
           ? lw.slice(0, -2)
@@ -530,7 +509,7 @@ export const PersonalBank = (function () {
     }
     if (MANY_TO_ONE[lw]) return [MANY_TO_ONE[lw], w];
     if (/s$/.test(lw)) return null;
-    var one = /[^aeiou]y$/.test(lw) ? lw.slice(0, -1) + 'ies' : /(ch|sh|ss|x|z|o)$/.test(lw) ? lw + 'es' : lw + 's';
+    const one = /[^aeiou]y$/.test(lw) ? lw.slice(0, -1) + 'ies' : /(ch|sh|ss|x|z|o)$/.test(lw) ? lw + 'es' : lw + 's';
     return [one, w];
   }
 
@@ -538,7 +517,7 @@ export const PersonalBank = (function () {
      shares ideas"): their plain forms. A word after "and", "or", "but" or a
      comma is made to agree only when it is one of these, so a list of
      nouns ("books and articles") is left alone. */
-  var COORD_VERBS = BASE_VERBS.concat([
+  const COORD_VERBS = BASE_VERBS.concat([
     'add',
     'answer',
     'apply',
@@ -588,28 +567,28 @@ export const PersonalBank = (function () {
     'work',
   ]);
   // Words that start a clause of its own: the scan for more verbs stops.
-  var CLAUSE_WORDS =
+  const CLAUSE_WORDS =
     /\b(?:who|which|that|what|why|how|when|where|whether|because|while|if|until|before|after|since|although|though|once|unless)\b/i;
   /* The rest of a clause after its first verb, with each further verb of
      the same subject in both forms: "and shares" → "and [shares|share]".
      Stops at the end of the sentence, at the next subject or at a clause
      of its own. */
   function _moreVerbs(rest: string, they: boolean, subjects: { id: number }[] | undefined): string {
-    var end = rest.search(/[.;:!?]/);
+    let end = rest.search(/[.;:!?]/);
     if (end < 0) end = rest.length;
     (subjects || []).forEach(function (x) {
-      var at = rest.indexOf('\u0001' + x.id + '\u0002');
+      const at = rest.indexOf('\u0001' + x.id + '\u0002');
       if (at >= 0 && at < end) end = at;
     });
-    var sub = CLAUSE_WORDS.exec(rest.slice(0, end));
+    const sub = CLAUSE_WORDS.exec(rest.slice(0, end));
     if (sub) end = sub.index;
-    var seg = rest
+    const seg = rest
       .slice(0, end)
       .replace(
         /((?:,\s*|\s+)(?:(?:and|or|but)\s+)?)((?:(?:[a-z]+ly|also|then|always|often|still|sometimes)\s+)*)([A-Za-z]+)(?=\s+[A-Za-z\u0001“"])/g,
         function (m, lead, adv, w) {
           if (!/,|\b(?:and|or|but)\s+$/.test(lead)) return m;
-          var pair = verbPair(w, they);
+          const pair = verbPair(w, they);
           if (!pair || COORD_VERBS.indexOf(pair[1].toLowerCase()) < 0) return m;
           return lead + adv + '[' + pair[0] + '|' + pair[1] + ']';
         },
@@ -625,10 +604,10 @@ export const PersonalBank = (function () {
      the template, the slots it uses, the chips ("Gabriel → student’s
      name") and, per count slot, 'one' or 'many'. */
   function slotify(text: string, e: CpEnt): CpSlotified {
-    var marks: CpMark[] = [];
-    var chips: CpChip[] = [];
-    var counts: Record<string, string> = {};
-    var chip = function (from: string, to: string) {
+    const marks: CpMark[] = [];
+    const chips: CpChip[] = [];
+    const counts: Record<string, string> = {};
+    const chip = function (from: string, to: string) {
       if (
         !chips.some(function (c) {
           return c.from === from && c.to === to;
@@ -636,22 +615,22 @@ export const PersonalBank = (function () {
       )
         chips.push({ from: from, to: to });
     };
-    var mark = function (out: CpMark): string {
+    const mark = function (out: CpMark): string {
       marks.push(out);
       return '\u0001' + (marks.length - 1) + '\u0002';
     };
-    var s = String(text);
-    var v = e.values || {};
-    var R = _R();
+    let s = String(text);
+    const v = e.values || {};
+    const R = _R();
 
     // Assignment titles, as the realiser quotes them.
     TITLE_SLOTS.forEach(function (k) {
       if (!v[k]) return;
-      var t = R.workTitle(v[k]).replace(/\.+$/, '');
-      var full = String(v[k]).trim();
+      const t = R.workTitle(v[k]).replace(/\.+$/, '');
+      const full = String(v[k]).trim();
       [t, full].forEach(function (title) {
         if (!title) return;
-        var re = new RegExp('[“"]' + _reEsc(title) + '(\\.?)[”"]', 'g');
+        const re = new RegExp('[“"]' + _reEsc(title) + '(\\.?)[”"]', 'g');
         s = s.replace(re, function (m, dot) {
           chip('“' + t + '”', SLOT_LABEL[k]);
           return mark({ slot: k, text: '{' + k + '}' }) + dot;
@@ -663,7 +642,7 @@ export const PersonalBank = (function () {
       if (e.loose)
         [full, t].forEach(function (title) {
           if (!title || title.length < 4) return;
-          var bare = new RegExp('(^|[^A-Za-zÀ-ɏ0-9“"])' + _reEsc(title) + '(?![A-Za-zÀ-ɏ0-9”"])', 'g');
+          const bare = new RegExp('(^|[^A-Za-zÀ-ɏ0-9“"])' + _reEsc(title) + '(?![A-Za-zÀ-ɏ0-9”"])', 'g');
           s = s.replace(bare, function (m, lead) {
             chip(title, SLOT_LABEL[k]);
             return lead + mark({ slot: k, text: '{' + k + '}' });
@@ -676,9 +655,9 @@ export const PersonalBank = (function () {
       .concat(COMP_SLOTS)
       .concat(['standingWord'])
       .forEach(function (k) {
-        var val = String(v[k] || '').trim();
+        const val = String(v[k] || '').trim();
         if (val.length < 2) return;
-        var re = new RegExp('(^|[^A-Za-zÀ-ɏ])' + _reEsc(val) + '(?![A-Za-zÀ-ɏ])', 'g');
+        const re = new RegExp('(^|[^A-Za-zÀ-ɏ])' + _reEsc(val) + '(?![A-Za-zÀ-ɏ])', 'g');
         s = s.replace(re, function (m, lead) {
           chip(val, SLOT_LABEL[k]);
           return lead + mark({ slot: k, text: '{' + k + '}' });
@@ -689,7 +668,7 @@ export const PersonalBank = (function () {
       e.labels[k].forEach(function (val) {
         val = String(val || '').trim();
         if (val.length < 2) return;
-        var re = new RegExp('(^|[^A-Za-zÀ-ɏ])' + _reEsc(val) + '(?![A-Za-zÀ-ɏ])', 'g');
+        const re = new RegExp('(^|[^A-Za-zÀ-ɏ])' + _reEsc(val) + '(?![A-Za-zÀ-ɏ])', 'g');
         s = s.replace(re, function (m, lead) {
           chip(val, SLOT_LABEL[k]);
           return lead + mark({ slot: k, text: '{' + k + '}' });
@@ -698,11 +677,11 @@ export const PersonalBank = (function () {
     });
     // Counts: "One assignment", "three classes".
     Object.keys(COUNT_NOUNS).forEach(function (k) {
-      var n = Math.floor(Number(v[k])) || 0;
+      const n = Math.floor(Number(v[k])) || 0;
       if (n <= 0) return;
-      var re = new RegExp('(^|[^A-Za-zÀ-ɏ0-9])([A-Za-z]+|\\d+)(\\s+)(' + COUNT_NOUNS[k] + ')(?![A-Za-zÀ-ɏ])', 'g');
+      const re = new RegExp('(^|[^A-Za-zÀ-ɏ0-9])([A-Za-z]+|\\d+)(\\s+)(' + COUNT_NOUNS[k] + ')(?![A-Za-zÀ-ɏ])', 'g');
       s = s.replace(re, function (m, lead, num, sp, noun) {
-        var said = /^\d+$/.test(num) ? Number(num) : NUMBER_WORDS.indexOf(num.toLowerCase());
+        const said = /^\d+$/.test(num) ? Number(num) : NUMBER_WORDS.indexOf(num.toLowerCase());
         if (said !== n) return m;
         chip(num + ' ' + noun, SLOT_LABEL[k]);
         counts[k] = n === 1 ? 'one' : 'many';
@@ -711,29 +690,29 @@ export const PersonalBank = (function () {
     });
 
     // The student: the name, then the pronouns.
-    var subjects: { id: number; they: boolean }[] = [];
-    var role = function (at: number, possessive: boolean): string {
+    const subjects: { id: number; they: boolean }[] = [];
+    const role = function (at: number, possessive: boolean): string {
       if (possessive) return 'poss';
-      var before = s
+      const before = s
         .slice(0, at)
         .replace(/\u0001\d+\u0002/g, ' X ')
         .trim();
       if (!before || /[,;:]$/.test(before)) return 'subj';
-      var prev = (before.match(/([A-Za-z’']+)$/) || ['', ''])[1].toLowerCase();
+      const prev = (before.match(/([A-Za-z’']+)$/) || ['', ''])[1].toLowerCase();
       return SUBJ_BEFORE.indexOf(prev) >= 0 ? 'subj' : 'obj';
     };
-    var startsAt = function (str: string, at: number): boolean {
+    const startsAt = function (str: string, at: number): boolean {
       return !/[A-Za-z0-9\u0001]/.test(str.slice(0, at));
     };
     (e.names || []).forEach(function (name) {
       if (!name || name.length < 2) return;
-      var re = new RegExp('(^|[^A-Za-zÀ-ɏ])(' + _reEsc(name) + ")(’s|'s)?(?![A-Za-zÀ-ɏ])", 'g');
+      const re = new RegExp('(^|[^A-Za-zÀ-ɏ])(' + _reEsc(name) + ")(’s|'s)?(?![A-Za-zÀ-ɏ])", 'g');
       s = s.replace(re, function (m, lead, nm, poss, at, str) {
-        var r = role(at + lead.length, !!poss);
-        var cap = startsAt(str, at + lead.length);
-        var slot = ROLE_SLOT[r];
+        const r = role(at + lead.length, !!poss);
+        const cap = startsAt(str, at + lead.length);
+        const slot = ROLE_SLOT[r];
         chip(nm, 'student’s name');
-        var mk = mark({
+        const mk = mark({
           slot: cap ? slot.charAt(0).toUpperCase() + slot.slice(1) : slot,
           text: null,
           role: r,
@@ -743,20 +722,20 @@ export const PersonalBank = (function () {
         return lead + mk;
       });
     });
-    var p = e.p as CpPronouns;
+    const p = e.p as CpPronouns;
     if (p && p.subj) {
-      var they = p.subj === 'they';
-      var forms: { w: string; r: string }[] = [];
+      const they = p.subj === 'they';
+      const forms: { w: string; r: string }[] = [];
       (['subj', 'obj', 'poss', 'refl'] as Array<keyof CpPronouns>).forEach(function (r) {
         if (p[r] && !forms.some(f => f.w === p[r])) forms.push({ w: p[r], r: r });
       });
       // "her" is both him and his: decided by the words around it.
-      var both = forms.filter(function (f) {
+      const both = forms.filter(function (f) {
         return f.w === 'her';
       }).length
         ? 'her'
         : '';
-      var words = forms
+      const words = forms
         .map(function (f) {
           return f.w;
         })
@@ -767,14 +746,14 @@ export const PersonalBank = (function () {
           return b.length - a.length;
         });
       if (words.length) {
-        var re = new RegExp("(^|[^A-Za-zÀ-ɏ’'])(" + words.map(_reEsc).join('|') + ")(?![A-Za-zÀ-ɏ’'])", 'gi');
+        const re = new RegExp("(^|[^A-Za-zÀ-ɏ’'])(" + words.map(_reEsc).join('|') + ")(?![A-Za-zÀ-ɏ’'])", 'gi');
         s = s.replace(re, function (m, lead, w, at, str) {
-          var lw = w.toLowerCase();
-          var r;
+          const lw = w.toLowerCase();
+          let r;
           if (lw === both) {
-            var after = str.slice(at + m.length);
-            var next = (after.match(/^\s+([A-Za-z]+)/) || ['', ''])[1].toLowerCase();
-            var prevWord = (str.slice(0, at + lead.length).match(/([A-Za-z]+)\s*$/) || ['', ''])[1].toLowerCase();
+            const after = str.slice(at + m.length);
+            const next = (after.match(/^\s+([A-Za-z]+)/) || ['', ''])[1].toLowerCase();
+            const prevWord = (str.slice(0, at + lead.length).match(/([A-Za-z]+)\s*$/) || ['', ''])[1].toLowerCase();
             r =
               !next ||
               /^\s*[.,;:!?)”]/.test(after) ||
@@ -789,10 +768,10 @@ export const PersonalBank = (function () {
               }) as { w: string; r: string }
             ).r;
           }
-          var cap = startsAt(str, at + lead.length);
-          var slot = ROLE_SLOT[r];
+          const cap = startsAt(str, at + lead.length);
+          const slot = ROLE_SLOT[r];
           chip(w, ROLE_LABEL[r]);
-          var mk = mark({ slot: cap ? slot.charAt(0).toUpperCase() + slot.slice(1) : slot, text: null, role: r });
+          const mk = mark({ slot: cap ? slot.charAt(0).toUpperCase() + slot.slice(1) : slot, text: null, role: r });
           if (r === 'subj') subjects.push({ id: marks.length - 1, they: they });
           return lead + mk;
         });
@@ -800,24 +779,24 @@ export const PersonalBank = (function () {
     }
     // The verb after each subject agrees for one person and for they.
     subjects.forEach(function (sub) {
-      var tag = '\u0001' + sub.id + '\u0002';
-      var at = s.indexOf(tag);
+      const tag = '\u0001' + sub.id + '\u0002';
+      const at = s.indexOf(tag);
       if (at < 0) return;
-      var rest = s.slice(at + tag.length);
-      var m = rest.match(
+      const rest = s.slice(at + tag.length);
+      const m = rest.match(
         /^(\s+)((?:(?:[a-z]+ly|always|often|also|still|now|never|sometimes|already|just|even)\s+)*)([A-Za-z]+)/,
       );
       if (!m) return;
-      var pair = verbPair(m[3], sub.they);
+      const pair = verbPair(m[3], sub.they);
       if (!pair) return;
-      var verb = '[' + pair[0] + '|' + pair[1] + ']';
-      var head = s.slice(0, at + tag.length) + m[1] + m[2] + verb;
+      const verb = '[' + pair[0] + '|' + pair[1] + ']';
+      const head = s.slice(0, at + tag.length) + m[1] + m[2] + verb;
       s = head + _moreVerbs(rest.slice(m[0].length), sub.they, subjects);
     });
 
-    var slots: string[] = [];
-    var out = s.replace(/\u0001(\d+)\u0002/g, function (m, i) {
-      var x = marks[Number(i)];
+    const slots: string[] = [];
+    const out = s.replace(/\u0001(\d+)\u0002/g, function (m, i) {
+      const x = marks[Number(i)];
       if (slots.indexOf(x.slot) < 0) slots.push(x.slot);
       return x.text || '{' + x.slot + '}';
     });
@@ -828,17 +807,17 @@ export const PersonalBank = (function () {
      a capitalised word FullVision does not know, or a number. '' when
      nothing. */
   function _leftover(template: string): string {
-    var t = String(template)
+    const t = String(template)
       .replace(/\{\w+\}/g, ' ')
       .replace(/\[[^\]]*\]/g, ' ');
     if (/[“”"]|‘[^’]+’/.test(t)) return 'a quotation';
-    var first = true;
-    var re = /[A-Za-zÀ-ɏ][A-Za-zÀ-ɏ’'-]*/g;
-    var m;
-    var lead = String(template).replace(/^[\s“"(‘]+/, '');
-    var starts = /^\{/.test(lead);
+    let first = true;
+    const re = /[A-Za-zÀ-ɏ][A-Za-zÀ-ɏ’'-]*/g;
+    let m;
+    const lead = String(template).replace(/^[\s“"(‘]+/, '');
+    const starts = /^\{/.test(lead);
     while ((m = re.exec(t))) {
-      var w = m[0];
+      const w = m[0];
       if (first && !starts) {
         first = false;
         continue;
@@ -872,12 +851,12 @@ export const PersonalBank = (function () {
      not a class line (support, closing, late work), not the IE comment's
      Required parts. */
   function stepAllowed(step: string | null | undefined): boolean {
-    var def = _stepDef(step);
+    const def = _stepDef(step);
     return !!def && !def.line && !def.ie && def.key !== 'grade';
   }
 
   function _union(a: string[] | undefined, b: string[] | undefined): string[] {
-    var out = (a || []).slice();
+    const out = (a || []).slice();
     (b || []).forEach(function (x) {
       if (out.indexOf(x) < 0) out.push(x);
     });
@@ -893,13 +872,13 @@ export const PersonalBank = (function () {
     student: CpStudent | null | undefined,
     text: string,
   ): CpEnt {
-    var names: string[] = [];
-    var add = function (n: string | null | undefined) {
+    const names: string[] = [];
+    const add = function (n: string | null | undefined) {
       n = String(n || '').trim();
       if (n && names.indexOf(n) < 0) names.push(n);
     };
-    var st = student || {};
-    var first = st.preferred || st.preferredName || st.firstName || (f && f.name) || '';
+    const st = student || {};
+    const first = st.preferred || st.preferredName || st.firstName || (f && f.name) || '';
     if (first && st.lastName) add(first + ' ' + st.lastName);
     if (st.firstName && st.lastName) add(st.firstName + ' ' + st.lastName);
     add(f && f.name);
@@ -907,25 +886,25 @@ export const PersonalBank = (function () {
     add(st.preferredName);
     add(st.firstName);
     names.sort((a, b) => b.length - a.length);
-    var p = null as CpPronouns | null;
+    let p = null as CpPronouns | null;
     if (f && f.pronounsOnFile && f.pronouns) p = f.pronouns;
     else {
-      var he = /\b(?:he|him|his|himself)\b/i.test(text || '');
-      var she = /\b(?:she|her|hers|herself)\b/i.test(text || '');
+      const he = /\b(?:he|him|his|himself)\b/i.test(text || '');
+      const she = /\b(?:she|her|hers|herself)\b/i.test(text || '');
       if (he && !she) p = { subj: 'he', obj: 'him', poss: 'his', refl: 'himself' };
       else if (she && !he) p = { subj: 'she', obj: 'her', poss: 'her', refl: 'herself' };
     }
-    var values: Record<string, string> = {};
+    const values: Record<string, string> = {};
     TITLE_SLOTS.concat(COMP_SLOTS, ['course', 'standingWord', 'missingCount', 'absentCount']).forEach(function (k) {
-      var v = ctx ? (ctx as Slots<CbCtx>)[k] : '';
+      const v = ctx ? (ctx as Slots<CbCtx>)[k] : '';
       if (v) values[k] = SkillWords.isSkill(k) ? SkillWords.say(v, f && f.pronouns) : v;
     });
     // {strengths} fills with the strongest competencies' skills (the plan's
     // part 3), but the teacher may have named the competency itself; its
     // label is slotted the same way, from the facts behind the slot.
-    var labels: Record<string, string[]> = { strengths: [] as string[] };
+    const labels: Record<string, string[]> = { strengths: [] as string[] };
     ((ctx && ctx._facts && ctx._facts.strengths) || []).forEach(function (key) {
-      var c = ((f && f.comps) || []).find(function (x) {
+      const c = ((f && f.comps) || []).find(function (x) {
         return 'comp:' + x.id === key;
       });
       if (c && c.name) labels.strengths.push(String(c.name));
@@ -947,27 +926,27 @@ export const PersonalBank = (function () {
     opts: CpOpts | undefined,
   ): CpSuggestion {
     opts = opts || {};
-    var R = _R();
+    const R = _R();
     text = String(text || '').trim();
-    var out = { text: text };
-    var hit = _privateHit(text);
+    const out = { text: text };
+    const hit = _privateHit(text);
     if (hit) return Object.assign(out, { reason: 'private: ' + hit });
-    var own = entities(ctx, f, student, text).names;
-    var other = _classmateIn(text, own, f, student, opts);
+    const own = entities(ctx, f, student, text).names;
+    const other = _classmateIn(text, own, f, student, opts);
     if (other) return Object.assign(out, { reason: 'another student: ' + other });
     if (_oneTime(text)) return Object.assign(out, { reason: 'about one day' });
     if (_date(text)) return Object.assign(out, { reason: 'a date' });
-    var n = R.wordCount(text);
+    const n = R.wordCount(text);
     if (n < MIN_WORDS) return Object.assign(out, { reason: 'under six words' });
     if (n > MAX_WORDS) return Object.assign(out, { reason: 'over 20 words' });
-    var sl = slotify(text, entities(ctx, f, student, text));
-    var left = _leftover(sl.text);
+    const sl = slotify(text, entities(ctx, f, student, text));
+    const left = _leftover(sl.text);
     if (left) return Object.assign(out, { reason: left });
-    var lint = window.CommentLint ? CommentLint.findings(sl.text) : [];
+    const lint = window.CommentLint ? CommentLint.findings(sl.text) : [];
     if (lint.length) return Object.assign(out, { reason: _lintReason(lint[0]) });
 
-    var condition = _condition(sl, { row: row }, ctx, f, opts);
-    var template = { text: sl.text, slots: sl.slots, condition: condition };
+    const condition = _condition(sl, { row: row }, ctx, f, opts);
+    const template = { text: sl.text, slots: sl.slots, condition: condition };
     return Object.assign(out, {
       template: template,
       chips: sl.chips,
@@ -991,33 +970,33 @@ export const PersonalBank = (function () {
     opts: CpOpts | undefined,
   ): CpCondition {
     opts = opts || {};
-    var row = bind.row || null;
-    var def = _stepDef(row ? row.step : bind.step) as Required<CbStepDef>;
-    var base = row ? row.s || null : null;
-    var dataSlots = sl.slots.filter(function (k) {
+    const row = bind.row || null;
+    const def = _stepDef(row ? row.step : bind.step) as Required<CbStepDef>;
+    const base = row ? row.s || null : null;
+    const dataSlots = sl.slots.filter(function (k) {
       return !/^(he|He|him|his|His|himself)$/.test(k);
     });
-    var comps: Record<string, string[]> = {};
+    const comps: Record<string, string[]> = {};
     if (row) {
-      var was = (row.prov && row.prov.values) || {};
-      var baseSlots = Object.keys(was).filter(function (k) {
+      const was = (row.prov && row.prov.values) || {};
+      const baseSlots = Object.keys(was).filter(function (k) {
         return !/^when\./.test(k);
       });
       COMP_SLOTS.forEach(function (k) {
         if (baseSlots.indexOf(k) < 0 || dataSlots.indexOf(k) >= 0) return;
-        var names = ((ctx && ctx._compNames) || {})[k] || [];
+        const names = ((ctx && ctx._compNames) || {})[k] || [];
         if (names.length) comps[k] = names.slice();
       });
     }
-    var caseNeeds = row ? (base ? base.needs : []) : bind.needs || [];
-    var needs = _union(caseNeeds, dataSlots);
+    const caseNeeds = row ? (base ? base.needs : []) : bind.needs || [];
+    let needs = _union(caseNeeds, dataSlots);
     needs = _union(needs, Object.keys(comps));
-    var claims = (row ? base && base.claims : bind.claims) || [];
+    let claims = (row ? base && base.claims : bind.claims) || [];
     dataSlots.concat(Object.keys(comps)).forEach(function (k) {
       if (SLOT_CLAIMS[k]) claims = _union(claims, [SLOT_CLAIMS[k]]);
     });
-    var when = Object.assign({}, (row ? base && base.when : bind.when) || {});
-    var condition: CpCondition = {
+    const when = Object.assign({}, (row ? base && base.when : bind.when) || {});
+    const condition: CpCondition = {
       step: def.key,
       part: def.part,
       group: (row ? base && base.group : bind.group) || def.groups[0],
@@ -1043,7 +1022,7 @@ export const PersonalBank = (function () {
      save, since the sentence would be used for other students. */
 
   // A plain one-word verb for a few phrasal verbs the lint flags.
-  var TRY: Record<string, string> = {
+  const TRY: Record<string, string> = {
     'keep up': 'continue',
     'find out': 'learn',
     'figure out': 'solve',
@@ -1060,7 +1039,7 @@ export const PersonalBank = (function () {
     return '“' + w + '”';
   }
   function _reOf(str: unknown): RegExp | null {
-    var m = /^\/([\s\S]*)\/([a-z]*)$/.exec(String(str || ''));
+    const m = /^\/([\s\S]*)\/([a-z]*)$/.exec(String(str || ''));
     try {
       return m ? new RegExp(m[1], m[2]) : null;
     } catch (e) {
@@ -1068,15 +1047,15 @@ export const PersonalBank = (function () {
     }
   }
   function _matchOf(reStr: unknown, text: string): string {
-    var re = _reOf(reStr);
-    var m = re && String(text).match(re);
+    const re = _reOf(reStr);
+    const m = re && String(text).match(re);
     return m ? m[0].trim() : '';
   }
   /* One lint finding as advice. */
   function _adviceFor(finding: string, text: string): string {
-    var m = /^([a-z ]+): ([\s\S]*)$/.exec(finding);
-    var kind = m ? m[1] : finding;
-    var what = m ? m[2] : '';
+    const m = /^([a-z ]+): ([\s\S]*)$/.exec(finding);
+    const kind = m ? m[1] : finding;
+    const what = m ? m[2] : '';
     switch (kind) {
       case 'phrasal verb':
         return (
@@ -1086,13 +1065,13 @@ export const PersonalBank = (function () {
           '.'
         );
       case 'idiom': {
-        var hit = _matchOf(what, text);
+        const hit = _matchOf(what, text);
         return (hit ? _q(hit) + ' is a saying' : 'This has a saying') + ' families may not know; try plain words.';
       }
       case 'person praise':
         return _q(what) + ' praises the person; say what the work or the habit showed instead.';
       case 'comparison': {
-        var c = _matchOf(what, text);
+        const c = _matchOf(what, text);
         return (c ? _q(c) + ' compares' : 'This compares') + ' with classmates; a report describes only this student.';
       }
       case 'evaluative word':
@@ -1104,7 +1083,7 @@ export const PersonalBank = (function () {
   function _leftoverAdvice(left: string): string {
     if (left === 'a quotation') return 'A quotation fits this student only; leave it out of a bank sentence.';
     if (left === 'a number') return 'A number fits this student only, so every student’s comment would say it.';
-    var w = left.replace(/^unknown word: /, '');
+    const w = left.replace(/^unknown word: /, '');
     return _q(w) + ' is a name FullVision cannot turn into a slot, so every student’s comment would say it.';
   }
 
@@ -1112,7 +1091,7 @@ export const PersonalBank = (function () {
      [Name] uses feedback on one piece before the final version."): a
      name or pronoun slot in brackets, a data slot by its label, a verb in
      its one-person form. No slot syntax is shown. */
-  var PLAIN: Record<string, string> = {
+  const PLAIN: Record<string, string> = {
     He: '[Name]',
     His: '[Name]’s',
     he: '[he/she/they]',
@@ -1143,11 +1122,11 @@ export const PersonalBank = (function () {
     opts: CpOpts | undefined,
   ): CpCompose {
     opts = opts || {};
-    var R = _R();
+    const R = _R();
     text = String(text || '')
       .replace(/\s+/g, ' ')
       .trim();
-    var out = {
+    const out = {
       text: text,
       template: null as CpTemplate | null,
       chips: [] as CpChip[],
@@ -1157,26 +1136,26 @@ export const PersonalBank = (function () {
       blocked: '',
     };
     if (!text) return out;
-    var hit = _privateHit(text);
+    const hit = _privateHit(text);
     if (hit) out.blocked = _q(hit) + ' is a health or designation word; a bank sentence cannot hold one.';
-    var e = entities(ctx, f, student, text);
-    var other = _classmateIn(text, e.names, f, student, opts);
+    const e = entities(ctx, f, student, text);
+    const other = _classmateIn(text, e.names, f, student, opts);
     if (!out.blocked && other)
       out.blocked = _q(other) + ' is a classmate’s name; a bank sentence cannot name another student.';
-    var oneDay = _oneTime(text);
-    var date = _date(text);
+    const oneDay = _oneTime(text);
+    const date = _date(text);
     if (oneDay) out.advice.push('This is about one day; a bank sentence is used every term.');
     if (date) out.advice.push('A date fits one report only; a bank sentence is used every term.');
     e.loose = true;
-    var sl = slotify(text, e);
-    var left = _leftover(sl.text);
+    const sl = slotify(text, e);
+    const left = _leftover(sl.text);
     // A weekday or month is already the one-day or date advice.
     if (left && !((oneDay || date) && /^unknown word/.test(left))) out.advice.push(_leftoverAdvice(left));
     ((window.CommentLint ? CommentLint.findings(sl.text) : []) as string[]).forEach(function (fd) {
       if (/^over 20 words/.test(fd)) return;
       out.advice.push(_adviceFor(fd, text));
     });
-    var condition = _condition(sl, bind || {}, ctx, f, opts);
+    const condition = _condition(sl, bind || {}, ctx, f, opts);
     condition.own = true;
     out.template = { text: sl.text, slots: sl.slots, condition: condition };
     out.chips = sl.chips;
@@ -1194,10 +1173,10 @@ export const PersonalBank = (function () {
     student: CpStudent | null | undefined,
     opts: CpOpts | undefined,
   ): CpSuggestion[] {
-    var out: CpSuggestion[] = [];
+    const out: CpSuggestion[] = [];
     (rows || []).forEach(function (row) {
       if (!row || !row.edited || row.classLine || !stepAllowed(row.step)) return;
-      var parts = [row.text] as string[];
+      const parts = [row.text] as string[];
       parts.forEach(function (t) {
         out.push(suggest(t, row, ctx, f, student, opts));
       });
@@ -1207,7 +1186,7 @@ export const PersonalBank = (function () {
 
   /* ── "Offered when …" ──────────────────────────────────────────────── */
 
-  var FAMILY_LABEL: Record<string, string> = {
+  const FAMILY_LABEL: Record<string, string> = {
     adst: 'ADST',
     arts: 'Arts',
     career: 'Career Education',
@@ -1218,7 +1197,7 @@ export const PersonalBank = (function () {
     science: 'Science',
     socials: 'Socials',
   };
-  var COMP_SAYS: Record<string, string[]> = {
+  const COMP_SAYS: Record<string, string[]> = {
     strengths: ['is a strength'],
     growthAreas: ['is an area to grow'],
     focusLow: ['is an area to grow'],
@@ -1232,22 +1211,22 @@ export const PersonalBank = (function () {
     return xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') + ' or ' + xs[xs.length - 1];
   }
   function _habitName(k: string): string {
-    var h = window.CommentBank && CommentBank.HABITS.find(x => x.key === k);
+    const h = window.CommentBank && CommentBank.HABITS.find(x => x.key === k);
     return h ? h.name : k;
   }
   /* When a template is offered, in plain words: "Offered when Evidence is
      a strength, in Socials classes". */
   function offeredWhen(c: Partial<CpCondition> | null | undefined): string {
     c = c || {};
-    var bits: string[] = [];
-    var comps = c.comps || {};
+    const bits: string[] = [];
+    const comps = c.comps || {};
     Object.keys(comps).forEach(function (k) {
-      var says = (COMP_SAYS[k] || ['is a competency'])[0];
-      var who = _or(comps[k]);
+      const says = (COMP_SAYS[k] || ['is a competency'])[0];
+      const who = _or(comps[k]);
       bits.push(/^the /.test(says) ? says + ' ' + who : who + ' ' + says);
     });
-    var counts = c.counts || {};
-    var needs = c.needs || [];
+    const counts = c.counts || {};
+    const needs = c.needs || [];
     if (counts.missingCount === 'one') bits.push('one assignment is not handed in');
     else if (counts.missingCount === 'many') bits.push('two or more assignments are not handed in');
     else if (needs.indexOf('missingWork') >= 0) bits.push('work is not handed in');
@@ -1257,16 +1236,16 @@ export const PersonalBank = (function () {
     if (needs.indexOf('habitsGood') >= 0) bits.push('every habit is rated Usually or Consistently');
     if (needs.indexOf('habitToBuild') >= 0) bits.push('one habit is rated Sometimes or Rarely');
     if (needs.indexOf('habitsToBuild') >= 0) bits.push('two habits are rated Sometimes or Rarely');
-    var when = c.when || {};
-    var scale = (window.CommentBank && CommentBank.SCALE) || [];
+    const when = c.when || {};
+    const scale = (window.CommentBank && CommentBank.SCALE) || [];
     Object.keys(when).forEach(function (k) {
       if (k === 'picture') bits.push('the term’s picture is ' + when[k]);
       else if (k === 'standing') bits.push('overall is ' + when[k]);
       else if (['grade', 'path', 'ieProblem'].indexOf(k) < 0 && scale[(when[k] as number) - 1])
         bits.push(_habitName(k) + ' is rated ' + scale[(when[k] as number) - 1]);
     });
-    var fam = FAMILY_LABEL[c.family as string] || '';
-    var list = _R().list(bits);
+    const fam = FAMILY_LABEL[c.family as string] || '';
+    const list = _R().list(bits);
     if (list) return 'Offered when ' + list + (fam ? ', in ' + fam + ' classes' : '');
     // A part with no case: Generate puts it in a draft whenever nothing
     // more specific fits, so the preview says so (Nov 3 sweep).
@@ -1280,8 +1259,8 @@ export const PersonalBank = (function () {
   /* ── Near-duplicates ───────────────────────────────────────────────── */
 
   function _wordSet(text: string): Record<string, boolean> {
-    var ws = (window.CommentLint ? CommentLint.words(text) : String(text).toLowerCase().split(/\W+/)) as string[];
-    var out: Record<string, boolean> = {};
+    const ws = (window.CommentLint ? CommentLint.words(text) : String(text).toLowerCase().split(/\W+/)) as string[];
+    const out: Record<string, boolean> = {};
     ws.forEach(function (w) {
       if (w) out[w] = true;
     });
@@ -1291,12 +1270,12 @@ export const PersonalBank = (function () {
      (a slot counts as one word): shared words over the longer one's, 0.8 or
      more. */
   function near(a: string, b: string): boolean {
-    var x = _wordSet(a);
-    var y = _wordSet(b);
-    var kx = Object.keys(x);
-    var ky = Object.keys(y);
+    const x = _wordSet(a);
+    const y = _wordSet(b);
+    const kx = Object.keys(x);
+    const ky = Object.keys(y);
     if (!kx.length || !ky.length) return false;
-    var both = kx.filter(function (w) {
+    const both = kx.filter(function (w) {
       return y[w];
     }).length;
     return both / Math.max(kx.length, ky.length) >= NEAR;
@@ -1313,8 +1292,8 @@ export const PersonalBank = (function () {
      `general`. */
   function toSentence(row: CpKept | null | undefined): CbSentence | null {
     if (!row || !row.text) return null;
-    var c = row.condition || {};
-    var s: CbSentence = {
+    const c = row.condition || {};
+    const s: CbSentence = {
       id: 'mine:' + row.id,
       part: c.part,
       group: c.group as string,
@@ -1349,7 +1328,7 @@ export const PersonalBank = (function () {
   function install(bank?: ({ sentences: CbSentence[] } | null) | undefined): void {
     bank = bank || (typeof COMMENT_BANK !== 'undefined' ? COMMENT_BANK : null);
     if (!bank || !Array.isArray(bank.sentences)) return;
-    for (var i = bank.sentences.length - 1; i >= 0; i--) if (bank.sentences[i].mine) bank.sentences.splice(i, 1);
+    for (let i = bank.sentences.length - 1; i >= 0; i--) if (bank.sentences[i].mine) bank.sentences.splice(i, 1);
     sentences().forEach(function (s) {
       bank.sentences.push(s);
     });
@@ -1361,9 +1340,9 @@ export const PersonalBank = (function () {
   /* A sentence's bank id after its save landed: the server's id in place
      of the one it was kept under, so a row drawn before then (Browse
      Sentences' Use) still finds it (Nov 3 sweep). */
-  var _alias: Record<string, string> = {};
+  const _alias: Record<string, string> = {};
   function currentId(id: string): string {
-    var seen: Record<string, boolean> = {};
+    const seen: Record<string, boolean> = {};
     while (_alias[id] && !seen[id]) {
       seen[id] = true;
       id = _alias[id];
@@ -1386,29 +1365,29 @@ export const PersonalBank = (function () {
      bank, the teacher's bank or an earlier suggestion left out; and every
      sentence left out, with why. */
   function review(cid: string, termId: string, order: Array<string | number> | undefined): CpReview {
-    var st = _state(cid, termId);
-    var sids = (order || []).map(String).filter(function (sid) {
+    const st = _state(cid, termId);
+    const sids = (order || []).map(String).filter(function (sid) {
       return !!st.by[sid];
     });
     Object.keys(st.by).forEach(function (sid) {
       if (sids.indexOf(sid) < 0) sids.push(sid);
     });
-    var shared = (typeof COMMENT_BANK !== 'undefined' ? COMMENT_BANK.sentences : []).filter(function (s) {
+    const shared = (typeof COMMENT_BANK !== 'undefined' ? COMMENT_BANK.sentences : []).filter(function (s) {
       return !s.mine;
     });
-    var mine = sentences();
-    var pending: CpPending[] = [];
-    var left: { text: string; reason: string }[] = [];
+    const mine = sentences();
+    const pending: CpPending[] = [];
+    const left: { text: string; reason: string }[] = [];
     sids.forEach(function (sid) {
-      var by = st.by[sid];
+      const by = st.by[sid];
       (by.items || []).forEach(function (it, i) {
-        var key = sid + ':' + i;
+        const key = sid + ':' + i;
         if (!it.template) {
           left.push({ text: it.text, reason: it.reason as string });
           return;
         }
         if (st.decided[key]) return;
-        var t = it.template.text;
+        const t = it.template.text;
         if (
           shared.some(function (s) {
             return near(s.text, t);
@@ -1439,14 +1418,14 @@ export const PersonalBank = (function () {
 
   /* ── The sheet ─────────────────────────────────────────────────────── */
 
-  var _shownNow: Record<string, boolean> = {};
+  const _shownNow: Record<string, boolean> = {};
 
   /* Whether the sheet should open now for a class's report. after: the
      class's last comment was just approved (it opens unless the teacher
      chose Done); otherwise only when the teacher chose Later before, once
      a page. */
   function shouldOffer(cid: string, termId: string, after: boolean | undefined): boolean {
-    var st = _state(cid, termId);
+    const st = _state(cid, termId);
     if (st.done) return false;
     if (after) return true;
     return st.status === 'later' && !_shownNow[cid + '|' + termId];

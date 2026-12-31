@@ -1,5 +1,5 @@
 // The calendar's rules for where a bar goes: a month's six weeks, the rows in each, and the parts of a bar in a week. A
-// copy of today's (teacher/assign-calendar-layout.ts), which has no home in shared/.
+// copy of today's, which has no home in shared/.
 //
 // A week shows three rows, and the rest wait behind "+ 4 More". What is assigned, due or closing that week comes first, by
 // day, then what is passing through, then what has no due date. Late work past a week after the due date is drawn one day

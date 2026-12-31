@@ -1,4 +1,4 @@
-// One place works out a grade: layer/grades/ (docs/decisions/2026-12-30-one-place-for-grade-math.md). This finds every other
+// One place works out a grade: layer/grades/ (docs/decisions/topics/grades.md). This finds every other
 // place a live file does. tests/one-grade-place.test.js holds what it finds to the list in tests/one-grade-place.json,
 // which only gets shorter.
 //

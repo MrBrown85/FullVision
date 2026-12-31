@@ -1,5 +1,5 @@
 // What the rebuilt Assignments page brings from another class (features/assignments/), in Demo Mode with a second class
-// beside its own. It names the lines of docs/plans/assignments-parity.md it covers.
+// beside its own. It names the lines of assignments-parity.md (git tag before-lean) it covers.
 import { expect, test } from '@playwright/test';
 import { NEW_APP } from './new-app.js';
 import { openDemo } from './new-app-demo.js';

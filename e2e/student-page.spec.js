@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-/* The student phone page, /s/ (docs/STUDENT-VOICE-PLAN.md, PR 7), at
+/* The student phone page, /s/, at
    phone size against the built site. The student-submit function is
    mocked. Demo Mode answers a questionnaire with taps and typing and makes
    no request at all. */

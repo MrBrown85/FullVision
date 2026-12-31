@@ -1,5 +1,5 @@
 // Change Groups: the pairs or groups as columns, moved about before they are saved. The words and the arithmetic are
-// today's (teacher/team-teacher-model.ts). A graded student stays where they are.
+// today's. A graded student stays where they are.
 import type { OwnWork, Teams, TeamWay, TeamWork } from '../../../data-api/changeGroups.ts';
 import { readJoined } from '../../../data-api/changeGroups.ts';
 import type { StudentId } from '../../../data-api/ids.ts';

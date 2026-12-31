@@ -1,5 +1,5 @@
 // The rebuilt Assignments page (features/assignments/): the list. Each test names the lines of
-// docs/plans/assignments-parity.md it holds. Grading in a card, Bulk Edit and the rest have specs of their own.
+// assignments-parity.md (git tag before-lean) it holds. Grading in a card, Bulk Edit and the rest have specs of their own.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { mockAuth, TEST_COURSE, TEST_STUDENTS } from './helpers.js';

@@ -1,5 +1,5 @@
 // Pair and group work is graded once: what is given to one member reaches everyone still graded with the group
-// (docs/decisions/2026-12-02-group-rows-and-student-rows.md). Each member keeps a mark of their own, so a grade reads
+// (docs/decisions/topics/assignments-and-grader.md). Each member keeps a mark of their own, so a grade reads
 // like anyone's. Their own are a status, the Note for the Report and the line for one student.
 import {
   asGroups,
@@ -93,7 +93,7 @@ export class GroupPress {
   }
 
   /** Whether at least two of the others have the same grade, and more of them than have this student's: a mark on this one is
-      then theirs alone (docs/decisions/2026-12-29-a-mark-on-one-who-joined-a-group.md). */
+      then theirs alone (docs/decisions/topics/grades.md). */
   #isOutnumbered(was: MarkState): boolean {
     const here = this.#receivers();
     const isWith = (one: StudentId, other: StudentId): boolean => {

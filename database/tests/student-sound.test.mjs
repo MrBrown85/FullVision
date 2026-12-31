@@ -1,5 +1,5 @@
 // Saves, and who can see what: recordings students make alone or in a group. The new database only. The rules are from
-// docs/plans/audio-submissions-plan.md and student_submit's rec_ functions in migrations/.
+// docs/decisions/topics/student-page.md and student_submit's rec_ functions in migrations/.
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, before, test } from 'node:test';

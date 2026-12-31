@@ -4,7 +4,7 @@
  *
  *   StickerPages.unit()                  the unit tests' pages (tests/scan-label-read.test.js), as raw pixels
  *   StickerPages.small()                 small JPEG pages: rotated, damaged, two stickers, upside down, none
- *   StickerPages.scan()                  the 12 pages of e2e/add-work-stickers.spec.js's scan
+ *   StickerPages.scan()                  a class's scan of 12 pages
  *   StickerPages.trial(size, dpi, n)     scripts/sticker-read-trial.mjs's pages, its six cases, n of each
  *   StickerPages.two(kind)               ('small' or 'letter', or both) two different stickers on a page (and each alone); one sticker on overlaps
  * Each answers [{ name, picture }]; JPEG pages go through PhotoShrink.prepare, as the app's pages do. */
@@ -253,7 +253,7 @@ export async function installStickerPages(page) {
       return out;
     }
 
-    // e2e/add-work-stickers.spec.js's 12 pages, drawn the same way, its stickers on pages 1, 2, 3, 7 (upside down) and 9.
+    // The 12-page scan: stickers on pages 1, 2, 3, 7 (upside down) and 9.
     async function scan() {
       const on = { 1: [code12()], 2: [code12()], 3: [code12()], 7: [code12(), true], 9: [code12()] };
       const out = [];

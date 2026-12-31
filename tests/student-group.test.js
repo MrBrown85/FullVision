@@ -1,5 +1,5 @@
 /**
- * The student's group card, with Add a Page (S12-F1; s/feedback.ts,
+ * The student's group card, with Add a Page (s/feedback.ts,
  * s/page-view.ts, shared/student-view.ts): a piece sent as One per Group.
  *
  * Counts only. The rule forbids another student's name on a student's

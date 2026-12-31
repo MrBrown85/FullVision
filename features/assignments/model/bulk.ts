@@ -1,5 +1,5 @@
 // Bulk Edit: every assessment as a row to change in place, with filters, a sort and ticks of its own. The rules and the
-// words are today's (teacher/assign-list.ts), but that a change reaches only the ticked rows that are shown (Colin,
+// words are today's, but that a change reaches only the ticked rows that are shown (Colin,
 // 2026-12-23, Assignments 4).
 import type { Category } from '../../../data-api/assessments.ts';
 import { readCategories } from '../../../data-api/assessments.ts';

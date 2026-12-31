@@ -1,25 +1,25 @@
 // @ts-check
-/* rec-feedback.js — a returned recording in Your Feedback (artboard 32): the "Listen to Recording" card
-   and, beside each criterion's level, its ▶ moment (docs/plans/audio-submissions-plan.md, slice A4).
+/* rec-feedback.ts — a returned recording in Your Feedback (artboard 32): the "Listen to Recording" card
+   and, beside each criterion's level, its ▶ moment.
    Behind the build flag `recordings`; with it off every call answers '' and nothing is touched.
 
-   s/page-view.js asks `RecFeedback.listenHtml(piece)` where Your Feedback draws its first card. The
+   s/page-view.ts asks `RecFeedback.listenHtml(piece)` where Your Feedback draws its first card. The
    moments are added after the page is drawn (the page's own rows, found by the criterion's name), so
    Your Result stays the page's own level display and calc.js's words. A criterion's moment is the
    teacher's level-click mark on it (a comment whose id starts mk- with no text), else its first comment.
-   A press on a moment opens Listen to Recording (s/rec-feedback-play.js) and plays from there. */
+   A press on a moment opens Listen to Recording (s/rec-feedback-play.ts) and plays from there. */
 import { esc } from '../shared/html.ts';
 
 import type { StudentPageState } from './student.ts';
 export const RecFeedback = (function () {
   'use strict';
-  var S: StudentPageState | null = null;
-  var fbs: Record<
+  let S: StudentPageState | null = null;
+  let fbs: Record<
     string,
     { gen: number; criteria: RecCriterion[]; split: { comments: RecComment[]; marks: RecComment[] } }
   > = {};
-  var asking: Record<string, boolean> = {};
-  var HEADPHONES =
+  const asking: Record<string, boolean> = {};
+  const HEADPHONES =
     '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6"></path><path d="M21 19a2 2 0 0 1-2 2h-1v-6h3z"></path><path d="M3 19a2 2 0 0 0 2 2h1v-6H3z"></path></svg>';
 
   function on() {
@@ -28,14 +28,14 @@ export const RecFeedback = (function () {
 
   /** The recording of a piece that came back, or null.*/
   function recOf(aid: string) {
-    var rec = window.RecCard.store.recs[aid];
+    const rec = window.RecCard.store.recs[aid];
     return rec && (rec.status === 'returned' || rec.status === 'revise') ? rec : null;
   }
 
   /** The teacher's comments and the criteria for a piece; asks for them once per read of the recordings.*/
   function feedbackOf(aid: string) {
-    var gen = window.RecCard.gen();
-    var had = fbs[aid];
+    const gen = window.RecCard.gen();
+    const had = fbs[aid];
     if ((!had || had.gen !== gen) && !asking[aid]) {
       asking[aid] = true;
       window.RecData.feedback(aid).then(
@@ -56,12 +56,12 @@ export const RecFeedback = (function () {
   function listenHtml(p: SvPiece) {
     if (!on() || !p) return '';
     window.RecCard.warm();
-    var rec = recOf(p.id);
+    const rec = recOf(p.id);
     if (!rec) return '';
-    var f = feedbackOf(p.id);
-    var M = window.RecordingModel;
-    var U = window.RecUi;
-    var bits = [U.plural(rec.parts.length, 'Part', 'Parts'), M.fmt(M.total(rec.parts))];
+    const f = feedbackOf(p.id);
+    const M = window.RecordingModel;
+    const U = window.RecUi;
+    const bits = [U.plural(rec.parts.length, 'Part', 'Parts'), M.fmt(M.total(rec.parts))];
     if (f) bits.push(window.RecCardModel.countWords(f.split.comments.length));
     return (
       '<button type="button" class="sp-rcf-card" data-act="rc-listen" data-piece="' +
@@ -80,7 +80,7 @@ export const RecFeedback = (function () {
    * The ▶ button beside a level.
    **/
   function momentHtml(at: number, name: string) {
-    var t = window.RecordingModel.fmt(at);
+    const t = window.RecordingModel.fmt(at);
     return (
       '<button type="button" class="sp-rcf-moment" data-act="rc-moment" data-at="' +
       Math.round(at) +
@@ -95,17 +95,17 @@ export const RecFeedback = (function () {
 
   /** Puts a ▶ moment before the level of each criterion that has one, in the rows the page drew.*/
   function decorate(root: Element) {
-    var aid = S && S.feedback;
-    var f = aid && recOf(aid) ? feedbackOf(aid) : null;
+    const aid = S && S.feedback;
+    const f = aid && recOf(aid) ? feedbackOf(aid) : null;
     if (!f || S!.screen !== 'assignments') return;
-    var found = f;
-    var rows = root.querySelectorAll('.sp-fb-row, .sp-fb-criterion');
+    const found = f;
+    const rows = root.querySelectorAll('.sp-fb-row, .sp-fb-criterion');
     rows.forEach(function (row) {
-      var nameEl = row.querySelector('.sp-fb-row-name, .sp-fb-crit-name');
-      var chip = row.querySelector('.sp-level');
-      var name = nameEl ? String(nameEl.textContent || '').trim() : '';
-      var crit = found.criteria.filter(c => String(c.name).trim() === name)[0];
-      var at = crit ? window.RecCardModel.momentOf(crit.id, found.split) : null;
+      const nameEl = row.querySelector('.sp-fb-row-name, .sp-fb-crit-name');
+      const chip = row.querySelector('.sp-level');
+      const name = nameEl ? String(nameEl.textContent || '').trim() : '';
+      const crit = found.criteria.filter(c => String(c.name).trim() === name)[0];
+      const at = crit ? window.RecCardModel.momentOf(crit.id, found.split) : null;
       if (at === null || !chip || row.querySelector('.sp-rcf-moment')) return;
       // html-safe: momentHtml escapes the label and the time; the number is a rounded millisecond count.
       chip.insertAdjacentHTML('beforebegin', momentHtml(at, name));
@@ -117,7 +117,7 @@ export const RecFeedback = (function () {
    **/
   function click(act: string, el: Element) {
     if (!S || S.screen !== 'assignments' || !on()) return;
-    var aid = S.feedback || '';
+    const aid = S.feedback || '';
     if (act === 'rc-listen') return window.RecHear.open(aid, null);
     if (act === 'rc-moment') return window.RecHear.open(aid, Number(el.getAttribute('data-at')) || 0);
   }

@@ -215,7 +215,7 @@ test('Phone grade tab', async ({ page }, testInfo) => {
   ).jsonValue();
   // The tap is timed on a screen at rest. Timed during the slide, Playwright
   // waits for the button to stop moving before it taps, so the slide was
-  // counted as the tap (it read about 395 ms; S19-C10). A finger does not
+  // counted as the tap (it read about 395 ms). A finger does not
   // wait: a tap during the slide scores at once.
   // The first student has a 2 on Task 30 (levelOf), so tapping 3 changes the mark, and
   // the 3 itself must light up (any lit level was already there).
@@ -263,7 +263,7 @@ test('Phone grade tab', async ({ page }, testInfo) => {
 
 /* The student page, from a printed card: load to the card screen drawn (readyMs, the number perf-ab compares), then
    Yes to the Assignments tab drawn. Demo Mode's sample card; nothing is asked of a server. Added with the
-   student page's move to modules (docs/plans/es-modules-plan.md, slice 8), which perf-ab could not see before. */
+   student page's move to modules, which perf-ab could not see before. */
 test('Student page', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await watchInputs(page);

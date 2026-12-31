@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// A reaction to a bulletin: one of the six Messages has, by the word the server keeps (shared/data-bulletins.ts,
-/// BULLETIN_REACTIONS; migrations/2026121902).
+/// A reaction to a bulletin: one of the six Messages has, by the word the server keeps (migrations/2026121902).
 public enum Tapback: String, CaseIterable, Identifiable, Sendable {
   case heart
   case thumbsUp = "thumbs_up"

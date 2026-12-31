@@ -1,7 +1,7 @@
 // @ts-check
 /* preview-page.ts: Preview as Student for the new FullVision (data-api/preview.ts), fetched the first time it is opened. It
    is the preview the desktop app has (shared/preview-student.ts), which draws the student's page with the student's own
-   code (s/), so the two can't differ. The files are in teacher/entry.js's order, and the styles in teacher/app.html's. */
+   code (s/), so the two can't differ. The files and the styles are in the order they run. */
 import './motion-safety.js'; // the picture arrows ask it
 import './student-view.ts';
 import './website-ask.ts';
@@ -60,7 +60,7 @@ import { StudentPageView } from '../s/page-view.ts';
 
 export { PreviewStudent };
 
-/** Where the student's page would show a piece of work, by the page's own presses (teacher/view-as-student.ts): its card
+/** Where the student's page would show a piece of work, by the page's own presses: its card
  * while it is to do, their feedback once it is returned. Work the student has none of leaves the page as it opens. */
 function startOn(cid: string, sid: string, aid: string): SvUi {
   const start: SvUi = { tab: 'assignments' };

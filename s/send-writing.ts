@@ -1,12 +1,11 @@
 // @ts-check
-/* send-writing.js — Write Your Work on Check and Send (W4;
-   docs/plans/student-writing-plan.md, "The student: Write Your Work").
-   Behind the build flag studentWriting; with it off, send.js draws and
+/* send-writing.ts — Write Your Work on Check and Send (W4).
+   Behind the build flag studentWriting; with it off, send.ts draws and
    sends exactly as before.
 
    - A third way in, Write in FullVision, under Use Camera and Choose File,
-     where Text Editor is ticked (s/send-ways.js draws the ways in and the
-     line under them): a Word file chosen becomes writing (s/send-word.js).
+     where Text Editor is ticked (s/send-ways.ts draws the ways in and the
+     line under them): a Word file chosen becomes writing (s/send-word.ts).
    - Once there is writing, its card shows its first line as a title and
      the lines after it, with Edit; photos show below as now.
    - The hand-in button says Hand In (Hand In Late), with an upload icon. It waits while the writing's last save is
@@ -19,7 +18,7 @@
    Replace first makes the writing that was handed in the draft (WritingDrafts.keepSent), and Hand In waits for it:
    whatever goes in, a photo alone too, takes the place of what was in, and the server deletes that.
 
-   send.js calls these at its own steps (this file loads before it); it
+   send.ts calls these at its own steps (this file loads before it); it
    keeps nothing of its own but the send it drew last. */
 import { esc } from '../shared/html.ts';
 import type { StudentPageState } from './student.ts';
@@ -27,16 +26,16 @@ import type { DraftKey } from './writing-drafts.ts';
 
 export const SendWriting = (function () {
   'use strict';
-  var W = null as typeof Writing | null;
-  var S = null as StudentPageState | null;
-  var shown = null as { send: StudentSendJob; piece: SvPiece } | null; // the send and piece Check and Send drew last
+  let W = null as typeof Writing | null;
+  let S = null as StudentPageState | null;
+  let shown = null as { send: StudentSendJob; piece: SvPiece } | null; // the send and piece Check and Send drew last
   function writing() {
     W = W || window.Writing;
     return W;
   }
 
   /** Whether writing can go with this piece: the flag on, the piece takes work, and Text Editor is on
-      (s/send-ways.js).*/
+      (s/send-ways.ts).*/
   function on(p: SvPiece) {
     return !!(
       writing() &&
@@ -52,7 +51,7 @@ export const SendWriting = (function () {
       piece whose Text Editor was turned off stays the student's draft; it does not go with a send.
      */
   function draft(send: StudentSendJob) {
-    var d = writing() && (!window.SendWays || window.SendWays.sendTakes(send, 'writing')) ? W!.draftOf(send) : null;
+    const d = writing() && (!window.SendWays || window.SendWays.sendTakes(send, 'writing')) ? W!.draftOf(send) : null;
     return d && d.chars > 0 ? d : null;
   }
 
@@ -60,8 +59,8 @@ export const SendWriting = (function () {
     return !!draft(send);
   }
 
-  var RETRY_MS = 5000;
-  var NOT_KEPT = {
+  const RETRY_MS = 5000;
+  const NOT_KEPT = {
     unread: 'The writing did not load. Check the internet connection, then try again.',
     unsaved: 'Your writing could not be saved. Check the internet connection, then try again.',
   } as Record<string, string>;
@@ -105,7 +104,7 @@ export const SendWriting = (function () {
 
   /** Replace: the writing handed in made the draft, asked for until it is, while the student is here. */
   function keep(send: StudentSendJob) {
-    var was = (send.writingHeld = send.writingHeld || 'reading');
+    const was = (send.writingHeld = send.writingHeld || 'reading');
     read(send).then(function (no) {
       send.writingHeld = no;
       if (no !== was) W!.repaintSend(send);
@@ -118,7 +117,7 @@ export const SendWriting = (function () {
   }
 
   function notKeptHtml(send: StudentSendJob) {
-    var words = NOT_KEPT[send.writingHeld || ''];
+    const words = NOT_KEPT[send.writingHeld || ''];
     return words ? '<p class="sp-send-msg sp-msg" role="alert">' + esc(words) + '</p>' : '';
   }
 
@@ -153,17 +152,17 @@ export const SendWriting = (function () {
     if (!on(p)) return heldHtml(send, p);
     shown = { send: send, piece: p };
     askOnce(send, p);
-    var d = draft(send);
+    const d = draft(send);
     if (!d) return notKeptHtml(send);
     // Asked for now: this file loads before the writing model does.
-    var lines = window.WritingModel.plainText(d.doc as WmDoc)
+    const lines = window.WritingModel.plainText(d.doc as WmDoc)
       .split('\n')
       .map(function (l: string) {
         return l.replace(/\t/g, ' ').trim();
       })
       .filter(Boolean);
-    var title = lines[0] || '';
-    var rest = lines.slice(1, 4).join(' ');
+    const title = lines[0] || '';
+    const rest = lines.slice(1, 4).join(' ');
     return (
       '<section class="sp-wr-card" aria-label="Writing">' +
       '<div class="sp-wr-card-words"><p class="sp-wr-card-title">' +
@@ -180,12 +179,12 @@ export const SendWriting = (function () {
   }
 
   /** Text Editor turned off while the student has writing for this piece: the writing stays their draft, and one
-      line says it won't be sent (s/send-ways-held.js). The draft is asked for once, as cardHtml does.
+      line says it won't be sent (s/send-ways-held.ts). The draft is asked for once, as cardHtml does.
      */
   function heldHtml(send: StudentSendJob, p: SvPiece) {
     if (!writing() || !W!.on() || !p || !p.send || !p.send.takes) return '';
     askOnce(send, p);
-    var d = W!.draftOf(send);
+    const d = W!.draftOf(send);
     if (!d || !(d.chars > 0)) return notKeptHtml(send);
     return (
       '<p class="sp-send-hint sp-ways-held-line sp-wr-held" role="status">' +
@@ -217,7 +216,7 @@ export const SendWriting = (function () {
    * The start's route and body for a send with writing; '' when there is none.
    **/
   function route(send: StudentSendJob, body: StudentRouteBody) {
-    var d = draft(send);
+    const d = draft(send);
     if (!d) return '';
     body.intent = send.revision ? 'revision' : send.replace ? 'replace' : 'new';
     body.draft_rev = d.rev;
@@ -227,11 +226,11 @@ export const SendWriting = (function () {
   /** Whether the writing has a save still to go in.*/
   function waiting(send: StudentSendJob) {
     if (send.writingHeld) return true;
-    var d = writing() ? W!.draftOf(send) : null;
+    const d = writing() ? W!.draftOf(send) : null;
     return !!(d && d.waiting);
   }
 
-  /** The words for a refusal about the writing, or '' for send.js's own. The draft is asked for again.
+  /** The words for a refusal about the writing, or '' for send.ts's own. The draft is asked for again.
    */
   function refusal(send: StudentSendJob, e: string) {
     if (e !== 'draft_changed' && e !== 'no_writing') return '';
@@ -245,7 +244,7 @@ export const SendWriting = (function () {
 
   /** Demo Mode: the writing that goes with the work sent, taken from the drafts.*/
   function demoTake(send: StudentSendJob) {
-    var d = draft(send);
+    const d = draft(send);
     if (!d) return null;
     if (writing()) W!.sent(send);
     return { doc: d.doc, chars: d.chars };
@@ -257,15 +256,15 @@ export const SendWriting = (function () {
   function demoUnsent(S: StudentPageState, student: string, id: string, rec: StudentDemoSent | undefined) {
     if (!rec || !rec.writing) return;
     S.demoWriting = S.demoWriting || {};
-    var key = student + ':' + id;
+    const key = student + ':' + id;
     if (!S.demoWriting[key]) S.demoWriting[key] = { doc: rec.writing.doc, rev: 1 };
   }
 
   /** Handed in: the draft is not this device's to show any more; a Word file it came from is kept for the
-      teacher (s/send-word.js).*/
+      teacher (s/send-word.ts).*/
   function sent(send: StudentSendJob) {
     if (writing()) W!.sent(send);
-    var word = window.SendWord;
+    const word = window.SendWord;
     if (word) word.handedIn(send);
   }
 

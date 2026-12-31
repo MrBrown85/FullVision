@@ -1,5 +1,6 @@
-// Deleting on the rebuilt Assignments page, in Demo Mode. It names the lines of docs/plans/assignments-parity.md it
-// covers. What each delete takes and what it leaves is tests/deletes-take-only-their-own.test.js.
+// Deleting on the rebuilt Assignments page, in Demo Mode. It names the lines of assignments-parity.md (git tag
+// before-lean) it
+// covers.
 import { expect, test } from '@playwright/test';
 import { openDemo } from './new-app-demo.js';
 

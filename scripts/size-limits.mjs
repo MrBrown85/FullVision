@@ -8,11 +8,11 @@
 // hold the code to them.
 //
 // The baseline is one small file per source file, in tests/size-baseline/ at
-// the source's own path plus .json (tests/size-baseline/layer/changes.ts.json):
+// the source's own path plus .json:
 // { "lines": the file's limit, "functions": { name: limit } }, either part
 // left out when it has none. Two pull requests that change limits in two
 // different source files never touch the same file here
-// (docs/decisions/2026-12-01-conflict-proof-shared-files.md).
+// (docs/decisions/topics/how-we-build.md).
 //
 // Lines are counted as ESLint's max-lines and max-lines-per-function count
 // them: every line, comments and blank lines included. A function invoked
@@ -260,7 +260,7 @@ const fmt = n => n.toLocaleString('en-US');
 export function fileProblems(now, fileBase) {
   const out = [];
   /* A page's entry, as scripts/modules/entry.mjs writes it, is a list of import lines, one per file the page runs,
-     not code: it has no line limit (docs/plans/es-modules-plan.md, slice 10). A file with anything else in it is
+     not code: it has no line limit. A file with anything else in it is
      not one, and is held to the limit like any other. */
   const generated = new Set(now.generated || []);
   for (const [rel, lines] of Object.entries(now.files)) {

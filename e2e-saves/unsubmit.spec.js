@@ -1,4 +1,4 @@
-// Unsubmit on a student's typed writing (docs/plans/grader-parity.md, B18): the student has it back as their draft, and the
+// Unsubmit on a student's typed writing: the student has it back as their draft, and the
 // level and Overall Comment stay. Comments pinned to the writing go for good, and the question says so.
 import { comment, grader, level, openGrader } from '../e2e/new-grader.js';
 import { ask, quoted } from './local-database.js';

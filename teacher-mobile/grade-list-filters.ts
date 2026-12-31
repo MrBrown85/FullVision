@@ -24,7 +24,7 @@ export const ListState = {
  * '__none' sentinel in either array matches assessments with no
  * categoryId / moduleId. `dateRange` and `gradedStatus` are single-
  * value selectors. Defaults are the "no filter applied" state. */
-export var _FILTER_DEFAULTS = {
+export const _FILTER_DEFAULTS = {
   category: [],
   module: [],
   dateRange: 'all', //  'all' | 'week' | '30d' | 'term:<ordinal>' (a reporting term)
@@ -56,7 +56,7 @@ function _validDateRange(cid: string, value: string) {
 }
 /* This device's own, under the name it has always had. */
 export function _loadFilters(cid: string) {
-  var raw = null;
+  let raw = null;
   try {
     raw = JSON.parse(localStorage.getItem('gb-grade-filters-' + cid) || 'null');
   } catch (e) {
@@ -78,7 +78,7 @@ export function _saveFilters(cid: string) {
   }
 }
 export function _activeFilterCount() {
-  var n = 0;
+  let n = 0;
   if (ListState._filters.category.length > 0) n++;
   if (ListState._filters.module.length > 0) n++;
   if (ListState._filters.dateRange !== 'all') n++;
@@ -86,9 +86,9 @@ export function _activeFilterCount() {
   return n;
 }
 export function _updateFilterBadge() {
-  var badge = document.querySelector('.m-grade-filter-badge') as HTMLElement | null;
+  const badge = document.querySelector('.m-grade-filter-badge') as HTMLElement | null;
   if (!badge) return;
-  var n = _activeFilterCount();
+  const n = _activeFilterCount();
   if (n > 0) {
     badge.textContent = String(n);
     badge.hidden = false;
@@ -113,9 +113,9 @@ export function _dayText(day: string) {
 }
 /* The name on a piece's category badge. '' where it shows none: a piece with no category, in a class with none. */
 export function _categoryName(classId: ClassId, a: Assessment) {
-  var all = readCategories(classId);
+  const all = readCategories(classId);
   if (!a.categoryId) return all.length ? 'No Category' : '';
-  var own = all.find(category => category.id === a.categoryId);
+  const own = all.find(category => category.id === a.categoryId);
   return (own && own.name) || 'Unknown Category';
 }
 /* The whole class, by last name: the phone's lists hide nobody. */
@@ -137,8 +137,8 @@ export function _listsWork(classId: ClassId) {
 }
 /* All the work waiting in a class that lists it. */
 export function _classToGrade(classId: ClassId) {
-  var ids = readAssessments(classId).map(({ id }) => id);
-  var sent = readWaiting(classId, _rosterIds(classId), ids).toGrade;
+  const ids = readAssessments(classId).map(({ id }) => id);
+  const sent = readWaiting(classId, _rosterIds(classId), ids).toGrade;
   return sent ? sent.total : ids.reduce((sum, id) => sum + readQuizToGrade(classId, id), 0);
 }
 
@@ -155,17 +155,17 @@ export function _matchesAllFilters(a: Assessment, ctx: ListContext) {
   if (ListState._segmentMode === 'recent') {
     if (!a.assigned || _day(a.assigned) < ctx.recentCutoff) return false;
   }
-  // To Grade: only the pieces with work waiting (S7-F1).
+  // To Grade: only the pieces with work waiting.
   if (ListState._segmentMode === 'tograde' && !_sentToGrade(ctx.classId, a.id) && !readQuizToGrade(ctx.classId, a.id))
     return false;
   // Category: '__none' sentinel matches assessments with no categoryId.
   if (ListState._filters.category.length > 0) {
-    var cat = a.categoryId || '__none';
+    const cat = a.categoryId || '__none';
     if (ListState._filters.category.indexOf(cat) === -1) return false;
   }
   // Module: same sentinel pattern.
   if (ListState._filters.module.length > 0) {
-    var mod = a.moduleId || '__none';
+    const mod = a.moduleId || '__none';
     if (ListState._filters.module.indexOf(mod) === -1) return false;
   }
   // Date range: segment === 'recent' already applied above, don't double-cut.
@@ -175,16 +175,16 @@ export function _matchesAllFilters(a: Assessment, ctx: ListContext) {
       // undated assessment is in no term (docs/DECISIONS.md, "Reporting
       // periods" item 2).
       if (!a.assigned) return false;
-      var day = _day(a.assigned);
+      const day = _day(a.assigned);
       if (day < _day(ctx.term.starts) || day > _day(ctx.term.ends)) return false;
     } else {
-      var cutoff = ctx.dateCutoffs[ListState._filters.dateRange];
+      const cutoff = ctx.dateCutoffs[ListState._filters.dateRange];
       if (cutoff && (!a.assigned || _day(a.assigned) < cutoff)) return false;
     }
   }
   // Graded status.
   if (ListState._filters.gradedStatus !== 'all') {
-    var graded = ctx.graded[a.id].length;
+    const graded = ctx.graded[a.id].length;
     if (ListState._filters.gradedStatus === 'has-ungraded' && graded >= ctx.total) return false;
     if (ListState._filters.gradedStatus === 'fully-graded' && graded < ctx.total) return false;
   }
@@ -192,7 +192,7 @@ export function _matchesAllFilters(a: Assessment, ctx: ListContext) {
 }
 /* ── Filter assessment list ─────────────────────────────────── */
 export function _filterCtx(classId: ClassId) {
-  var now = new Date();
+  const now = new Date();
   return {
     classId: classId,
     total: _rosterIds(classId).length,

@@ -13,18 +13,18 @@ interface Draft {
   files: readonly { pages: number }[];
 }
 
-export var BULLETIN_WORDS_MAX = 2000;
+export const BULLETIN_WORDS_MAX = 2000;
 
-var BULLETIN_LINK_MAX = 2000;
+const BULLETIN_LINK_MAX = 2000;
 
-export var BULLETIN_NAME_MAX = 200;
+export const BULLETIN_NAME_MAX = 200;
 
-export var BULLETIN_PAGES_MAX = 20;
+export const BULLETIN_PAGES_MAX = 20;
 
-export var BULLETIN_REFRESH_MS = 15000;
+export const BULLETIN_REFRESH_MS = 15000;
 
 /* Characters that show nothing or turn the text round: a link holding one can read as another address. */
-var _BLT_HIDDEN = /[­͏؜ᅟᅠ឴឵᠋-᠎​-‏‪-‮⁠-⁯ㅤ︀-️﻿ﾠ]/;
+const _BLT_HIDDEN = /[­͏؜ᅟᅠ឴឵᠋-᠎​-‏‪-‮⁠-⁯ㅤ︀-️﻿ﾠ]/;
 
 /**
  * The address as a URL when it is http or https with a host and no spaces, else null.
@@ -34,7 +34,7 @@ function _bltParse(url: string): URL | null {
   if (/[\s\u0000-\u001f]/.test(url)) return null;
   if (!/^https?:\/\/[^/?#\s]+/i.test(url)) return null;
   try {
-    var parsed = new URL(url);
+    const parsed = new URL(url);
     if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
     return parsed.hostname ? parsed : null;
   } catch (e) {
@@ -48,10 +48,10 @@ function _bltParse(url: string): URL | null {
  * host, nor a character that shows nothing or turns the text round.
  **/
 function bulletinLinkProblem(value: unknown) {
-  var url = String(value == null ? '' : value).trim();
+  const url = String(value == null ? '' : value).trim();
   if (!url) return '';
   if (_BLT_HIDDEN.test(url)) return 'A link cannot hold hidden characters.';
-  var parsed = _bltParse(url);
+  const parsed = _bltParse(url);
   if (!parsed) return 'A link must start with http:// or https://.';
   if (parsed.username || parsed.password) return 'A link cannot hold a user name or a password.';
   return '';
@@ -62,9 +62,9 @@ function bulletinLinkProblem(value: unknown) {
  * name or password dropped, or null (not http or https, or hidden characters).
  **/
 export function bulletinLinkShown(value: unknown): { href: string; host: string } | null {
-  var url = String(value == null ? '' : value).trim();
+  const url = String(value == null ? '' : value).trim();
   if (!url || _BLT_HIDDEN.test(url)) return null;
-  var parsed = _bltParse(url);
+  const parsed = _bltParse(url);
   if (!parsed) return null;
   parsed.username = '';
   parsed.password = '';
@@ -75,7 +75,7 @@ export function bulletinLinkShown(value: unknown): { href: string; host: string 
  *@returns 'YYYY-MM-DD' or ''
  */
 function _bltDay(value: unknown): string {
-  var s = String(value == null ? '' : value);
+  const s = String(value == null ? '' : value);
   return /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : '';
 }
 
@@ -84,23 +84,23 @@ function _bltDay(value: unknown): string {
  * draft: { kind, body, link_url, link_title, pinned_until, today, files: [{ pages }] }.
  **/
 export function bulletinDraftProblem(draft: Draft) {
-  var d = draft;
-  var body = String(d.body == null ? '' : d.body).trim();
-  var link = String(d.link_url == null ? '' : d.link_url).trim();
-  var files = d.files;
+  const d = draft;
+  const body = String(d.body == null ? '' : d.body).trim();
+  const link = String(d.link_url == null ? '' : d.link_url).trim();
+  const files = d.files;
   if (d.kind !== 'announcement' && d.kind !== 'reminder') return 'Choose Announcement or Reminder.';
   if (body.length > BULLETIN_WORDS_MAX) return 'Words can be up to ' + BULLETIN_WORDS_MAX + ' characters.';
   if (link && bulletinLinkProblem(link)) return bulletinLinkProblem(link);
-  var name = String(d.link_title == null ? '' : d.link_title).trim();
+  const name = String(d.link_title == null ? '' : d.link_title).trim();
   if (name.length > BULLETIN_NAME_MAX) return 'A link name can be up to ' + BULLETIN_NAME_MAX + ' characters.';
-  var pages = 0;
+  let pages = 0;
   files.forEach(function (f) {
     pages += Math.max(1, Number(f && f.pages) || 1);
   });
   if (pages > BULLETIN_PAGES_MAX) return 'A bulletin can hold up to ' + BULLETIN_PAGES_MAX + ' pages in all.';
   if (d.pinned_until) {
     if (d.kind !== 'reminder') return 'Only a reminder can stay pinned until a date.';
-    var day = _bltDay(d.pinned_until);
+    const day = _bltDay(d.pinned_until);
     if (!day) return 'Choose a date for Stays Pinned Until.';
     if (day < d.today) return 'Stays Pinned Until cannot be before today.';
   }
@@ -113,8 +113,8 @@ export function bulletinDraftProblem(draft: Draft) {
  * All 26" or "Not Seen Yet".
  **/
 export function bulletinSeenText(seen: number, canSee: number) {
-  var s = Math.max(0, Number(seen) || 0);
-  var m = Math.max(0, Number(canSee) || 0);
+  const s = Math.max(0, Number(seen) || 0);
+  const m = Math.max(0, Number(canSee) || 0);
   if (s <= 0) return 'Not Seen Yet';
   if (m > 0 && s >= m) return 'Seen by All ' + m;
   return 'Seen by ' + s + ' of ' + m + ' · ' + Math.max(0, m - s) + ' Not Seen';
@@ -123,7 +123,7 @@ export function bulletinSeenText(seen: number, canSee: number) {
 /** "👍 14 · ❓ 2", '' when none or Reactions is off.*/
 export function bulletinReactionText(b: { reactions_on?: boolean; reactions?: Partial<Record<string, number>> }) {
   if (!b || !b.reactions_on) return '';
-  var r = b.reactions || {};
+  const r = b.reactions || {};
   return BULLETIN_REACTIONS.filter(function (x) {
     return Number(r[x.id]) > 0;
   })

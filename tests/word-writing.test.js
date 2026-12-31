@@ -1,5 +1,5 @@
 /**
- * Word files become writing (shared/word-writing.ts; docs/status/word-files.md).
+ * Word files become writing (shared/word-writing.ts).
  *
  * The fixtures are real Word files: tests/fixtures/docx/mac-word-*.docx were saved by Word 16 for Mac
  * (Nov 30 2026, the author scrubbed to "A Student"), and tests/fixtures/docx/windows/ are mammoth's own

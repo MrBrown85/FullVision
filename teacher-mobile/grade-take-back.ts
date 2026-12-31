@@ -1,8 +1,8 @@
 // @ts-check
-/* grade-take-back.js — Take Back a returned grade on the phone (docs/decisions/2026-12-16-take-back-a-return.md;
+/* grade-take-back.ts — Take Back a returned grade on the phone (docs/decisions/topics/assignments-and-grader.md;
    Colin's answer 6: one student at a time). On a grading card whose student has the piece back, the bar under it
    says "Returned Nov 3" and offers Take Back. A press shows the toast with Undo for six seconds; the grade is taken
-   back when it closes without Undo (shared/data-take-back.js). Group cards, a class that does not hold grades, and a
+   back when it closes without Undo. Group cards, a class that does not hold grades, and a
    piece with a revision open (its own Take Back is there) offer none. */
 import { onChange } from '../data-api/changes.ts';
 import { toAssessmentId, toClassId, toStudentId } from '../data-api/ids.ts';

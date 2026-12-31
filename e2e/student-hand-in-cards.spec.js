@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { resolve } from 'node:path';
 import { fits, named, contrast } from './student-card-fake.js';
 
-/* Hand In My Work, and work handed in staying on Assignments (docs/decisions/2026-12-04-handed-in-stays.md; the
+/* Hand In My Work, and work handed in staying on Assignments (docs/decisions/topics/student-page.md; the
    board "Student Assignments: Hand In, Handed In and Motion", artboards Main and Chromebook). Demo Mode with Send
    Work on (#demo-card-send). On a phone (390 wide) and a Chromebook (1366 × 657), each in the page's own font and
    in a wide stand-in font; in WebKit too (e2e/webkit/student/). */

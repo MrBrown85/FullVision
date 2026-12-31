@@ -1,9 +1,9 @@
 // @ts-check
-/* tab-bulletins.js — Bulletins on the phone (docs/plans/bulletins-plan.md,
+/* tab-bulletins.ts — Bulletins on the phone (docs/plans/bulletins-plan.md,
    slice B1f; boards T1 to T4).
 
    The fourth tab, last in the bar, only while the build flag `bulletins` is
-   on (teacher-mobile/tab-bar.js). Bulletins is a one-way class feed: the
+   on (teacher-mobile/tab-bar.ts). Bulletins is a one-way class feed: the
    teacher posts, students read, the teacher sees who has seen each one.
 
    T1 the feed: Post a Photo (the main use) and Write a Bulletin, then the
@@ -19,7 +19,7 @@
      Until and Linked To for a reminder, a link, a photo or a PDF, Let
      Students React.
    ⋯ under a sent bulletin: Edit (the same sheet, on that bulletin) and
-     Delete This Bulletin (bulletins-edit.js).
+     Delete This Bulletin (bulletins-edit.ts).
 
    Every read and write goes through data-api/ (teacher-mobile/redraw.ts says
    how), the iPhone app's own. A post with a photo or a file waits on the phone
@@ -84,33 +84,33 @@ interface BulletinSeenState {
 export const MBulletins = (function () {
   'use strict';
 
-  var W = window;
-  var MC = W.MComponents;
+  const W = window;
+  const MC = W.MComponents;
 
-  var CAMERA_SVG =
+  const CAMERA_SVG =
     '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="3"/><circle cx="12" cy="13" r="3.5"/><path d="M9 6l1.5-2h3L15 6"/></svg>';
 
-  var _cid: ClassId | null = null; // the class on screen, while the tab shows
-  var _drawnHead = ''; // what the head shows now, so a read that changed nothing draws nothing
-  var _following = 0; // the door's ticket: it reads the class every 15 seconds while the tab shows
-  var _stopHearing = function () {};
-  var _bound = false;
-  var _booted = false;
-  var _drafts: Record<string, BulletinDraft> = {}; // cid → Write a Bulletin's words, kept while the app is open
-  var _cam: BulletinCamera | null = null; // Post a Photo, while it is open
-  var _seen: BulletinSeenState | null = null; // the Seen sheet, while it is open
+  let _cid: ClassId | null = null; // the class on screen, while the tab shows
+  let _drawnHead = ''; // what the head shows now, so a read that changed nothing draws nothing
+  let _following = 0; // the door's ticket: it reads the class every 15 seconds while the tab shows
+  let _stopHearing = function () {};
+  let _bound = false;
+  let _booted = false;
+  const _drafts: Record<string, BulletinDraft> = {}; // cid → Write a Bulletin's words, kept while the app is open
+  let _cam: BulletinCamera | null = null; // Post a Photo, while it is open
+  let _seen: BulletinSeenState | null = null; // the Seen sheet, while it is open
 
   function on() {
     return !!(W.BuildFlags && typeof W.BuildFlags.on === 'function' && W.BuildFlags.on('bulletins'));
   }
 
-  /* The model: pure, in teacher-mobile/bulletins-model.js (loaded first). */
-  var MM = W.MBulletinsModel;
-  var dayText = MM.dayText;
-  var dayLabel = MM.dayLabel;
-  var kindLabel = MM.kindLabel;
-  var seenLine = MM.seenLine;
-  var feedModel = MM.feedModel;
+  /* The model: pure, in teacher-mobile/bulletins-model.ts (loaded first). */
+  const MM = W.MBulletinsModel;
+  const dayText = MM.dayText;
+  const dayLabel = MM.dayLabel;
+  const kindLabel = MM.kindLabel;
+  const seenLine = MM.seenLine;
+  const feedModel = MM.feedModel;
 
   /* ── Small helpers ──────────────────────────────────────────── */
 
@@ -134,7 +134,7 @@ export const MBulletins = (function () {
   function render(cid: ClassId) {
     _cid = cid;
     _drawnHead = _headHtml(cid);
-    var nav = MC.tabBar(cid, { id: 'bulletins' });
+    const nav = MC.tabBar(cid, { id: 'bulletins' });
     return (
       '<div class="m-screen" id="m-screen-bulletins">' +
       nav +
@@ -153,7 +153,7 @@ export const MBulletins = (function () {
     if (readBulletinsState(cid) === 'missing')
       return '<p class="m-bulletin-note">Bulletins are not ready for this class yet.</p>';
     if (!_offered(cid)) return '<p class="m-bulletin-note">Loading Bulletins…</p>';
-    var note = readReaders(cid).isPageOn
+    const note = readReaders(cid).isPageOn
       ? ''
       : '<p class="m-bulletin-note">Students cannot see Bulletins until the Student Page is turned on in Class Settings.</p>';
     return (
@@ -173,17 +173,17 @@ export const MBulletins = (function () {
     letGoOfPictures();
   }
 
-  /* The feed, drawn again in place as the students' bubbles (teacher-mobile/bulletins-bubbles.js). */
+  /* The feed, drawn again in place as the students' bubbles (teacher-mobile/bulletins-bubbles.ts). */
   function _drawFeed() {
     if (!_cid) return;
-    var head = document.getElementById('m-bulletin-head');
-    var headHtml = _headHtml(_cid);
+    const head = document.getElementById('m-bulletin-head');
+    const headHtml = _headHtml(_cid);
     // html-safe: _headHtml is fixed markup and one fixed sentence.
     if (head && _drawnHead !== headHtml) {
       head.innerHTML = headHtml;
       _drawnHead = headHtml;
     }
-    var cid = _cid;
+    const cid = _cid;
     _noteRefusedDeletes(cid);
     W.MBulletinBubbles.draw({
       cid: cid,
@@ -226,10 +226,10 @@ export const MBulletins = (function () {
     _drawnHead = '';
   }
 
-  var _drawSeq = 0; // goes up with each tab draw, so a late shown() never follows a newer draw
+  let _drawSeq = 0; // goes up with each tab draw, so a late shown() never follows a newer draw
 
   /**
-   * The shell's one call (teacher-mobile/shell.js, _renderTab): whatever tab
+   * The shell's one call (teacher-mobile/shell.ts, _renderTab): whatever tab
    * is drawn, Bulletins stops reading while it is not showing; with the flag
    * on, the first draw takes up posts waiting on this phone; and the
    * Bulletins tab's screen is drawn here, then read when it is in the page.
@@ -240,8 +240,8 @@ export const MBulletins = (function () {
     if (!on()) return html;
     boot();
     if (name !== 'bulletins') return html;
-    var seq = ++_drawSeq;
-    var out = render(cid);
+    const seq = ++_drawSeq;
+    const out = render(cid);
     Promise.resolve().then(function () {
       if (seq === _drawSeq && document.getElementById('m-screen-bulletins')) shown(cid);
     });
@@ -259,12 +259,12 @@ export const MBulletins = (function () {
   /* ── T2: who has seen it ────────────────────────────────────── */
 
   function openSeen(id: string) {
-    var cid = _cid;
-    var b = _bulletinOf(cid, id);
+    const cid = _cid;
+    const b = _bulletinOf(cid, id);
     if (!cid || !b || b.waiting) return;
     const seen: BulletinSeenState = (_seen = { cid: cid, id: b.id, data: null, again: false, open: false });
     const draw = (d: BulletinSeenData | null) => _seen === seen && ((seen.data = d), _drawSeen());
-    // The sheet opens with the names in, not a Loading line (bulletins-seen.js whenRead).
+    // The sheet opens with the names in, not a Loading line (bulletins-seen.ts whenRead).
     W.MBulletinsSeen.whenRead(
       cid,
       b.id,
@@ -276,10 +276,10 @@ export const MBulletins = (function () {
     );
   }
 
-  /** The Seen sheet, drawn from teacher-mobile/bulletins-seen.js. */
+  /** The Seen sheet, drawn from teacher-mobile/bulletins-seen.ts. */
   function _drawSeen() {
-    var box = document.getElementById('m-bulletin-seen-sheet');
-    var b = _seen && _bulletinOf(_seen.cid, _seen.id);
+    const box = document.getElementById('m-bulletin-seen-sheet');
+    const b = _seen && _bulletinOf(_seen.cid, _seen.id);
     if (!box || !_seen || !b) return;
     box.setAttribute('role', 'dialog');
     box.setAttribute('aria-labelledby', 'm-bulletin-seen-title');
@@ -295,10 +295,10 @@ export const MBulletins = (function () {
 
   /** An observation started on the students who have not seen it. */
   function _observeThese() {
-    var d = _seen && _seen.data;
+    const d = _seen && _seen.data;
     if (!d || d === 'failed' || !d.notSeen.length || !W.MObserve) return;
-    var cid = _seen!.cid;
-    var ids = d.notSeen.map(p => p.id);
+    const cid = _seen!.cid;
+    const ids = d.notSeen.map(p => p.id);
     _seen = null;
     W.MObserve.presentNewObsSheet(cid, ids);
   }
@@ -316,7 +316,7 @@ export const MBulletins = (function () {
     if (!_cid) return;
     closeCamera();
     _cam = { cid: _cid, photo: null, url: '', busy: false, msg: '', caption: '' };
-    var root = document.createElement('div');
+    const root = document.createElement('div');
     root.id = 'm-bulletin-camera';
     root.className = 'm-addwork m-bulletin-camera';
     root.setAttribute('role', 'dialog');
@@ -327,12 +327,12 @@ export const MBulletins = (function () {
     root.addEventListener('change', _onCameraChange);
     document.addEventListener('keydown', _onCameraKey);
     _drawCamera();
-    var shutter = root.querySelector('.m-addwork-shutter') as HTMLElement | null;
+    const shutter = root.querySelector('.m-addwork-shutter') as HTMLElement | null;
     if (shutter) shutter.focus();
   }
 
   function closeCamera() {
-    var root = document.getElementById('m-bulletin-camera');
+    const root = document.getElementById('m-bulletin-camera');
     if (root) root.remove();
     document.removeEventListener('keydown', _onCameraKey);
     if (_cam) _letGoOfPhoto(_cam);
@@ -346,12 +346,12 @@ export const MBulletins = (function () {
 
   /** html-safe: the class name, the caption and messages go through esc; the picture is a blob: address made here. */
   function _drawCamera() {
-    var root = document.getElementById('m-bulletin-camera');
+    const root = document.getElementById('m-bulletin-camera');
     if (!root || !_cam) return;
-    var top =
+    const top =
       '<div class="m-addwork-top"><button type="button" class="m-addwork-close" data-m-bulletin-cam="close">Done</button>' +
       '<div class="m-addwork-title" id="m-bulletin-camera-title">Post a Photo</div></div>';
-    var msg = '<div class="m-addwork-msg" role="status">' + esc(_cam.msg) + '</div>';
+    const msg = '<div class="m-addwork-msg" role="status">' + esc(_cam.msg) + '</div>';
     if (!_cam.photo) {
       root.innerHTML =
         top +
@@ -389,23 +389,23 @@ export const MBulletins = (function () {
   }
 
   function _onCameraChange(e: Event) {
-    var input = e.target as HTMLInputElement | null;
+    const input = e.target as HTMLInputElement | null;
     if (!_cam || !input || !input.classList || !input.classList.contains('m-addwork-input')) return;
-    var file = input.files && input.files[0];
+    const file = input.files && input.files[0];
     input.value = '';
     if (file && !_cam.busy) takePhoto(file);
   }
 
   /** The file as Post a Photo sends it: called Photo, whatever the phone's camera called it. */
   function _asPhoto(file: File) {
-    var ending = /\.[A-Za-z0-9]{1,5}$/.exec(file.name);
+    const ending = /\.[A-Za-z0-9]{1,5}$/.exec(file.name);
     return new File([file], 'Photo' + (ending ? ending[0] : ''), { type: file.type });
   }
 
   /** The photo taken: made smaller, its location removed (data-api/bulletinFiles.ts), and shown.*/
   function takePhoto(file: File) {
     if (!_cam) return Promise.resolve();
-    var cam = _cam;
+    const cam = _cam;
     _readCaption();
     cam.busy = true;
     cam.msg = '';
@@ -434,18 +434,18 @@ export const MBulletins = (function () {
   }
 
   function _readCaption() {
-    var input = document.getElementById('m-bulletin-caption') as HTMLInputElement | null;
+    const input = document.getElementById('m-bulletin-caption') as HTMLInputElement | null;
     if (input && _cam) _cam.caption = input.value;
   }
 
   function postPhoto() {
     if (!_cam || _cam.busy || !_cam.photo) return Promise.resolve();
     _readCaption();
-    var cam = _cam;
+    const cam = _cam;
     cam.busy = true;
     cam.msg = '';
     _drawCamera();
-    var words = asWords(Object.assign(_blank(), { body: cam.caption }));
+    const words = asWords(Object.assign(_blank(), { body: cam.caption }));
     return phoneBulletinPosted(cam.cid, words, [_cam.photo]).then(function (out) {
       if (_cam !== cam) return;
       if (out.isDone) {
@@ -461,12 +461,12 @@ export const MBulletins = (function () {
   }
 
   function _onCameraClick(e: Event) {
-    var btn =
+    const btn =
       e.target && (e.target as Element).closest
         ? (e.target as Element).closest<HTMLButtonElement>('[data-m-bulletin-cam]')
         : null;
     if (!btn || btn.disabled) return;
-    var what = btn.getAttribute('data-m-bulletin-cam');
+    const what = btn.getAttribute('data-m-bulletin-cam');
     if (what === 'close') closeCamera();
     else if (what === 'post') postPhoto();
   }
@@ -479,7 +479,7 @@ export const MBulletins = (function () {
       return;
     }
     // The shutter and Retake are labels: Enter and Space open the camera from the keyboard.
-    var t = e.target as HTMLElement | null;
+    const t = e.target as HTMLElement | null;
     if (
       (e.key === 'Enter' || e.key === ' ') &&
       t &&
@@ -487,7 +487,7 @@ export const MBulletins = (function () {
       (t.classList.contains('m-addwork-shutter') || t.classList.contains('m-bulletin-retake'))
     ) {
       e.preventDefault();
-      var input = t.querySelector('input') as HTMLInputElement | null;
+      const input = t.querySelector('input') as HTMLInputElement | null;
       if (input && !input.disabled) input.click();
     }
   }
@@ -512,7 +512,7 @@ export const MBulletins = (function () {
 
   /** The draft the sheet shows: the bulletin's while Edit is open, else the new bulletin's.*/
   function _draft(cid: ClassId) {
-    var ed = W.MBulletinsEdit.current(cid);
+    const ed = W.MBulletinsEdit.current(cid);
     if (ed) return ed.d;
     return (_drafts[cid] = _drafts[cid] || _blank());
   }
@@ -539,24 +539,24 @@ export const MBulletins = (function () {
     const cid = _cid;
     if (!cid) return;
     W.MBulletinsEdit.stop();
-    var d = _draft(cid);
+    const d = _draft(cid);
     // A bulletin that was not posted comes back into an empty box, with one plain sentence;
     // into a box that holds words it is only offered (Put It Back in the Box, which asks first).
-    var list = readNotPosted(cid);
+    const list = readNotPosted(cid);
     if (list.length && !d.busy && _draftEmpty(d)) {
-      var e = list[list.length - 1];
+      const e = list[list.length - 1];
       _loadReturned(d, e);
       dropReturned(cid, e.key);
       d.msg = 'This bulletin was not posted, so its words are back in the box.' + (e.why ? ' ' + e.why : '');
     }
     MC.presentSheet('<div class="m-bulletin-sheet m-bulletin-write" id="m-bulletin-write"></div>', {
       onClose: function () {
-        var cur = _drafts[cid];
+        const cur = _drafts[cid];
         if (cur) cur.msg = '';
       },
     });
     _drawWrite();
-    var words = document.getElementById('m-bulletin-words') as HTMLElement | null;
+    const words = document.getElementById('m-bulletin-words') as HTMLElement | null;
     if (words) words.focus({ preventScroll: true });
   }
 
@@ -564,7 +564,7 @@ export const MBulletins = (function () {
   function _returnedHtml(cid: ClassId) {
     return readNotPosted(cid)
       .map(function (e) {
-        var words = e.words.text.trim();
+        const words = e.words.text.trim();
         return (
           '<div class="m-bulletin-returned" role="status"><span>' +
           esc('Not posted: “' + (words.length > 60 ? words.slice(0, 59) + '…' : words) + '”') +
@@ -580,8 +580,8 @@ export const MBulletins = (function () {
   }
 
   function _putBack(key: string, tap: { x: number; y: number } | null) {
-    var cid = _cid;
-    var e =
+    const cid = _cid;
+    const e =
       cid &&
       readNotPosted(cid).filter(function (x) {
         return x.key === key;
@@ -590,8 +590,8 @@ export const MBulletins = (function () {
     const back = e;
     const at = cid;
     _readWrite();
-    var go = function () {
-      var d = _draft(at);
+    const go = function () {
+      const d = _draft(at);
       _loadReturned(d, back);
       d.msg = '';
       dropReturned(at, key);
@@ -610,35 +610,35 @@ export const MBulletins = (function () {
   }
 
   function _readWrite() {
-    var box = document.getElementById('m-bulletin-write');
+    const box = document.getElementById('m-bulletin-write');
     if (!box || !_cid) return;
-    var d = _draft(_cid);
-    var val = function (id: string) {
-      var el = document.getElementById(id) as HTMLInputElement | null;
+    const d = _draft(_cid);
+    const val = function (id: string) {
+      const el = document.getElementById(id) as HTMLInputElement | null;
       return el ? el.value : null;
     };
-    var words = val('m-bulletin-words');
+    const words = val('m-bulletin-words');
     if (words != null) d.body = words;
-    var until = val('m-bulletin-until');
+    const until = val('m-bulletin-until');
     if (until != null) d.until = until;
-    var linked = val('m-bulletin-linked');
+    const linked = val('m-bulletin-linked');
     if (linked != null) d.assessmentId = linked;
-    var url = val('m-bulletin-link-url');
+    const url = val('m-bulletin-link-url');
     if (url != null) d.linkUrl = url;
-    var name = val('m-bulletin-link-name');
+    const name = val('m-bulletin-link-name');
     if (name != null) d.linkTitle = name;
-    var react = document.getElementById('m-bulletin-react') as HTMLInputElement | null;
+    const react = document.getElementById('m-bulletin-react') as HTMLInputElement | null;
     if (react) d.reactions = !!react.checked;
   }
 
-  /** The sheet, drawn again from teacher-mobile/bulletins-write.js: a new bulletin, or the one Edit is open on. */
+  /** The sheet, drawn again from teacher-mobile/bulletins-write.ts: a new bulletin, or the one Edit is open on. */
   function _drawWrite() {
-    var box = document.getElementById('m-bulletin-write');
+    const box = document.getElementById('m-bulletin-write');
     if (!box || !_cid) return;
-    var cid = _cid;
-    var d = _draft(cid);
-    var ed = W.MBulletinsEdit.current(cid);
-    var eb = ed ? _bulletinOf(cid, ed.id) : null;
+    const cid = _cid;
+    const d = _draft(cid);
+    const ed = W.MBulletinsEdit.current(cid);
+    const eb = ed ? _bulletinOf(cid, ed.id) : null;
     // Deleted (from another device) while Edit was open: nothing left to edit.
     if (ed && (!eb || eb.waiting)) return W.MBulletinsEdit.stop(true);
     box.setAttribute('role', 'dialog');
@@ -663,9 +663,9 @@ export const MBulletins = (function () {
 
   /** A photo or a PDF from the phone, made into pages (data-api/bulletinFiles.ts).*/
   function addFile(file: File) {
-    var cid = _cid;
+    const cid = _cid;
     if (!cid || !file) return Promise.resolve();
-    var d = _draft(cid);
+    const d = _draft(cid);
     _readWrite();
     d.busy = true;
     d.msg = 'Getting the file ready…';
@@ -684,14 +684,14 @@ export const MBulletins = (function () {
   }
 
   function postWritten() {
-    var cid = _cid;
+    const cid = _cid;
     if (!cid) return Promise.resolve();
     _readWrite();
-    var d = _draft(cid);
+    const d = _draft(cid);
     if (d.busy) return Promise.resolve();
-    var words = asWords(d);
-    var files = d.files.slice();
-    var problem = problemWith(
+    const words = asWords(d);
+    const files = d.files.slice();
+    const problem = problemWith(
       cid,
       words,
       files.map(f => f.pages),
@@ -701,7 +701,7 @@ export const MBulletins = (function () {
       _drawWrite();
       return Promise.resolve();
     }
-    var at = cid;
+    const at = cid;
     if (files.length) {
       d.busy = true;
       d.msg = '';
@@ -768,25 +768,25 @@ export const MBulletins = (function () {
         '</button></div></div>',
       { half: true },
     );
-    var sheet = document.querySelector('#m-sheet-container .m-sheet') as HTMLElement | null;
-    var acts = document.querySelector('#m-sheet-container .m-bulletin-confirm-acts');
-    var ok = document.querySelector('#m-sheet-container .m-bulletin-confirm-ok') as HTMLButtonElement | null;
-    var cancel = document.querySelector('#m-sheet-container .m-bulletin-confirm-cancel') as HTMLButtonElement | null;
+    const sheet = document.querySelector('#m-sheet-container .m-sheet') as HTMLElement | null;
+    const acts = document.querySelector('#m-sheet-container .m-bulletin-confirm-acts');
+    const ok = document.querySelector('#m-sheet-container .m-bulletin-confirm-ok') as HTMLButtonElement | null;
+    const cancel = document.querySelector('#m-sheet-container .m-bulletin-confirm-cancel') as HTMLButtonElement | null;
     if (!sheet || !ok || !cancel || !acts) return;
-    var box = sheet;
-    var main = ok;
+    const box = sheet;
+    const main = ok;
     // Where the main button rests once the sheet has slid up: the sheet sits on the bottom edge (its slide is not counted).
-    var under = function () {
+    const under = function () {
       if (!tap) return false;
-      var r = main.getBoundingClientRect();
-      var top = window.innerHeight - box.offsetHeight + (r.top - box.getBoundingClientRect().top);
+      const r = main.getBoundingClientRect();
+      const top = window.innerHeight - box.offsetHeight + (r.top - box.getBoundingClientRect().top);
       return tap.y >= top - 4 && tap.y <= top + r.height + 4 && tap.x >= r.left - 4 && tap.x <= r.right + 4;
     };
     if (under()) {
       acts.appendChild(ok); // the main button last: the two never overlap, so the tap is now off it
       if (under()) acts.insertBefore(ok, cancel);
     }
-    var done = false;
+    let done = false;
     ok.onclick = function (ev: MouseEvent) {
       if (done) return;
       done = true;
@@ -805,8 +805,8 @@ export const MBulletins = (function () {
    * words before anything is done.
    **/
   function _askTakeBack(cid: ClassId, key: string, tap: { x: number; y: number } | null) {
-    var state = readTakeBack(cid, key);
-    var sent = state === 'sent';
+    const state = readTakeBack(cid, key);
+    const sent = state === 'sent';
     _confirm(
       'Take It Back?',
       sent
@@ -814,7 +814,7 @@ export const MBulletins = (function () {
         : 'It will not be posted, and students will never see it.',
       sent ? 'Delete It' : 'Take It Back',
       function (okTap) {
-        var now = readTakeBack(cid, key);
+        const now = readTakeBack(cid, key);
         // Moved on while the question was open: ask again in words that are true now (after this sheet has gone),
         // its main button kept off the place the first OK was tapped.
         if ((now === 'sent') !== sent && now !== 'none') return void setTimeout(_askTakeBack, 380, cid, key, okTap);
@@ -830,7 +830,7 @@ export const MBulletins = (function () {
     if (takeBack(cid, key)) return _drawFeed();
     if (!retry) {
       // Said on its card, as a refused delete is.
-      var card = readPhoneBulletins(cid).filter(b => b.key === key)[0];
+      const card = readPhoneBulletins(cid).filter(b => b.key === key)[0];
       if (card) _notes[card.id] = 'It could not be taken back. Open it and choose Delete This Bulletin.';
       return _drawFeed();
     }
@@ -840,7 +840,7 @@ export const MBulletins = (function () {
       .catch(reportError);
   }
 
-  var _notes: Record<string, string> = {}; // bulletin id → the plain sentence of a refused delete (or a Take It Back that could not be done), on its card
+  const _notes: Record<string, string> = {}; // bulletin id → the plain sentence of a refused delete (or a Take It Back that could not be done), on its card
 
   /**
    * Delete a sent bulletin: gone from the feed at once (and while it waits in the outbox); a refusal brings it back with its sentence.
@@ -871,7 +871,7 @@ export const MBulletins = (function () {
     document.addEventListener('click', _onClick);
     document.addEventListener('click', _onBubbleTap);
     document.addEventListener('change', _onChange);
-    // ⋯, Edit and Save (bulletins-edit.js) use the sheet and the feed through these.
+    // ⋯, Edit and Save (bulletins-edit.ts) use the sheet and the feed through these.
     W.MBulletinsEdit.use({
       cid: () => _cid,
       bulletinOf: _bulletinOf,
@@ -883,12 +883,12 @@ export const MBulletins = (function () {
   }
 
   function _onClick(e: MouseEvent) {
-    var el =
+    const el =
       e.target && (e.target as Element).closest
         ? (e.target as Element).closest<HTMLButtonElement>('[data-m-bulletin]')
         : null;
     if (!el || el.disabled) return;
-    var what = el.getAttribute('data-m-bulletin');
+    const what = el.getAttribute('data-m-bulletin');
     if (what === 'photo') return openCamera();
     if (what === 'write') return openWrite();
     if (what === 'seen') return openSeen(el.getAttribute('data-id') || '');
@@ -907,7 +907,7 @@ export const MBulletins = (function () {
       _readWrite();
       _draft(cid).linkOn = true;
       _drawWrite();
-      var url = document.getElementById('m-bulletin-link-url');
+      const url = document.getElementById('m-bulletin-link-url');
       if (url) url.focus();
       return;
     }
@@ -917,7 +917,7 @@ export const MBulletins = (function () {
       return _drawWrite();
     }
     if (what === 'post') return postWritten();
-    var tap = typeof e.clientX === 'number' && (e.clientX || e.clientY) ? { x: e.clientX, y: e.clientY } : null;
+    const tap = typeof e.clientX === 'number' && (e.clientX || e.clientY) ? { x: e.clientX, y: e.clientY } : null;
     if (what === 'put-back') return _putBack(el.getAttribute('data-key') || '', tap);
     if (what === 'drop-returned') {
       _readWrite();
@@ -926,7 +926,7 @@ export const MBulletins = (function () {
     }
     if (what === 'take-back') return _askTakeBack(cid, el.getAttribute('data-key') || '', tap);
     if (what === 'delete') {
-      var id = toBulletinId(el.getAttribute('data-id'));
+      const id = toBulletinId(el.getAttribute('data-id'));
       return _confirm(
         'Delete This Bulletin?',
         'It is removed from every student’s phone, with who has seen it. This cannot be undone.',
@@ -941,9 +941,9 @@ export const MBulletins = (function () {
     }
   }
 
-  /** A tap on a bubble or its full-size page: the reminder's bar, a page, a link (bulletins-bubbles.js).*/
+  /** A tap on a bubble or its full-size page: the reminder's bar, a page, a link (bulletins-bubbles.ts).*/
   function _onBubbleTap(e: Event) {
-    var el =
+    const el =
       e.target && (e.target as Element).closest
         ? (e.target as Element).closest<HTMLButtonElement>('.m-bubbles [data-act]')
         : null;
@@ -951,9 +951,9 @@ export const MBulletins = (function () {
   }
 
   function _onChange(e: Event) {
-    var input = e.target as HTMLInputElement | null;
+    const input = e.target as HTMLInputElement | null;
     if (!input || !input.classList || !input.classList.contains('m-bulletin-file-input')) return;
-    var file = input.files && input.files[0];
+    const file = input.files && input.files[0];
     input.value = '';
     if (file) addFile(file);
   }

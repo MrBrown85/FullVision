@@ -1,5 +1,4 @@
-// A read-only check of how a FullVision site caches files and protects pages
-// (docs/plans/caching-plan.md, step 1).
+// A read-only check of how a FullVision site caches files and protects pages.
 //
 //   node scripts/check-live-caching.mjs                    # https://fullvision.ca
 //   node scripts/check-live-caching.mjs http://localhost:8347
@@ -11,8 +10,8 @@
 // changes per request, whether the HTML's script tags carry it, whether the
 // Supabase placeholders were replaced, and the four security headers. A page
 // the worker saves must also name the release /sw.js names.
-// Hashed files: every file in bundle/ a page loads by a tag (the Vite build,
-// docs/plans/vite-plan.md) must answer 200 and be kept for a year, immutable.
+// Hashed files: every file in bundle/ a page loads by a tag (the Vite build) must answer 200 and be kept for a year,
+// immutable.
 //
 // A missing address in bundle/ must answer 404 and not carry the year.
 //

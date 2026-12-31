@@ -1,7 +1,7 @@
 /**
  * With Reduce Motion off, the phone app and the student page move exactly as they did before Reduce Motion learned to fade
  * (Colin, Dec 5 2026: reduced motion fades; everything else is untouched;
- * docs/decisions/2026-12-05-reduce-motion-fades.md). The fingerprint in e2e/fixtures/reduce-motion-off.json was taken
+ * docs/decisions/topics/student-page.md). The fingerprint in e2e/fixtures/reduce-motion-off.json was taken
  * from the code before that change: every element's computed transition and animation, and, for a tab opened, each
  * animation's timing and its look at five points along it. Any difference fails. Retaken once on purpose, Dec 6 2026, for
  * one line: the student page's redesigned tab bar (#2408) gives the lit tab a 0.22 s transform transition in place of the

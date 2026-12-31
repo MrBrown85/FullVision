@@ -1,5 +1,5 @@
-// The contract between the server and the Swift teacher iPhone app (docs/plans/swift-teacher-app-plan.md,
-// Stage 1): every database call the teacher phone page makes, written down as an OpenAPI 3.1 file.
+// The contract between the server and the Swift teacher iPhone app: every database call the teacher phone page makes,
+// written down as an OpenAPI 3.1 file.
 //
 // The list of calls comes from the feature inventory (scripts/feature-inventory-teacher.mjs): each call the
 // phone page reaches, plus seven it cannot see (below). Each call's arguments and answer come from

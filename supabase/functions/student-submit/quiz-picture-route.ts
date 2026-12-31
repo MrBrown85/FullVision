@@ -1,5 +1,5 @@
 // A picture on a quiz question, opened on the student's page (Picture on a Question, slice T6 of the Quiz Answers
-// Board build; migrations/2026120804_quiz_pictures.sql). quiz-routes.ts sends the route here.
+// Board build). quiz-routes.ts sends the route here.
 //
 //   {route: 'quiz-picture', session, enrollment_id, assessment_id, picture_id}
 //        -> student_submit.quiz_picture: the one file of a ready picture a question of that quiz names, for a quiz

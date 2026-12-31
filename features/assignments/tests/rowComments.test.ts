@@ -26,8 +26,7 @@ const rowIn = (work: AssessmentId) => {
 };
 const lines = () => rowIn(talk)?.line?.alone ?? [];
 
-// Who can see what: "it prints on their sheet and shows on their page, and the group's grade is never copied over it"
-// (teacher/crit-comment.ts, Line for One Student).
+// Who can see what: "it prints on their sheet and shows on their page, and the group's grade is never copied over it".
 it('a line for one student is stored for them alone, and the group’s comment leaves it be (G43)', () => {
   expect(lines().map(({ studentId }) => studentId)).toEqual(['s1', 's2']);
   rowCommentLeft(cell('s2'), row, 'own', 'Speak up.');

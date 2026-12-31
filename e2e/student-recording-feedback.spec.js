@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { chromiumArgs } from './chromium-args.js';
 import { fits, named, contrast } from './student-card-fake.js';
 
-/* The student's recording cards, feedback and revision (docs/plans/audio-submissions-plan.md, slice A4): Demo
+/* The student's recording cards, feedback and revision: Demo
    Mode with the `recordings` flag on, against the built site with the live site's CSP. Each state of the
    Assignments card (artboards 18, 20, 23, 24, 25), Your Feedback with its ▶ moments (32), Listen to Your Work
    (33) and Returned for Revision (22), at 320, 390 and 430 px, in the page's font and in a wide one. What moves

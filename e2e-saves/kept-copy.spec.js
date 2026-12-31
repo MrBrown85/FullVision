@@ -1,6 +1,5 @@
 // A printed report's copy is kept as HTML, and opened again from the database. Whatever is in it can't load from another site
-// or run, so nobody learns from it who was read about, and when (ui/RawHtml.tsx). Every kind of thing that could is in
-// e2e/new-kept-copy-safe.spec.js, on today's layer. The new layer only.
+// or run, so nobody learns from it who was read about, and when (ui/RawHtml.tsx).  The new layer only.
 import { ask, quoted } from './local-database.js';
 import { expect, signInAs, signOut, test } from './saves.js';
 import { TEACHER } from './where.js';

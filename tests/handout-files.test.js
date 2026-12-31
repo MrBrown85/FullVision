@@ -5,7 +5,7 @@
  * - shared/handout-files.ts: what a picked file is; a web page's pictures,
  *   picked beside it, put inside it as data: addresses, and the ones it
  *   names that were not picked said by name; text kept as UTF-8; 20 MB.
- * - shared/data.ts: Demo Mode keeps a file in the photo queue with its own
+ * - Demo Mode keeps a file in the photo queue with its own
  *   type and opens it from there; signed in, start_handout_file with a key,
  *   the file to its one path in the bucket handout-files with its type,
  *   finish_handout_file under the batch's key, and a 300-second link to

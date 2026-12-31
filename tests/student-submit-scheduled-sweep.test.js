@@ -1,6 +1,6 @@
 /**
  * scheduled-sweep: the student-submit edge function's route for the
- * database's own timer (migrations/2026111140_photo_lifecycle.sql, section 6:
+ * database's own timer (2026111140_photo_lifecycle.sql, git tag before-lean, section 6:
  * pg_cron calls public.photo_removal_call every ten minutes, which posts
  * { route: 'scheduled-sweep', secret } through pg_net when a queued file is
  * due). The route runs the removal worker, and nothing else, for a caller

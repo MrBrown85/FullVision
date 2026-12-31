@@ -6,7 +6,7 @@ import { openDemo } from './student-screens.js';
    every button 44 px and inside the card, at each Text Size in the page's font and a wide one, at 390 px and the 246
    px the largest Text Size lays out at; a move by the keyboard keeps the focus on the button pressed, says the new
    place and makes the answer; an untouched order is no answer; then sent, returned, and read back place by place. In
-   WebKit too (e2e/webkit/student/quiz-order.txt). The Quiz Creator's side: e2e/quiz-creator-order.spec.js.
+   WebKit too (e2e/webkit/student/quiz-order.txt).
    QUIZ_SHOTS=<folder> keeps a picture of each. */
 
 const WIDE =

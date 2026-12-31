@@ -1,5 +1,5 @@
-// A card's ⋯ menu: what it offers for a piece of work, in groups. The order and the words are today's
-// (teacher/assign-grader-queue.ts), but for Move Up, Move Down and Move To… (Colin, 2026-12-23, Assignments 2).
+// A card's ⋯ menu: what it offers for a piece of work, in groups. The order and the words are today's,
+// but for Move Up, Move Down and Move To… (Colin, 2026-12-23, Assignments 2).
 import type { Scoring } from '../../../data-api/assessments.ts';
 import { readReceivers } from '../../../data-api/addWork.ts';
 import { readBlocks, readGivenTo, readRowLines } from '../../../data-api/blocks.ts';
@@ -72,7 +72,7 @@ function printName(scoring: Scoring): string {
   return scoring === 'levels' ? LABELS.printRubrics : LABELS.printScores;
 }
 
-/** What its Print item prints. The words are today's (teacher/assign-grader-queue.ts). */
+/** What its Print item prints. The words are today's. */
 function printTip(classId: ClassId, assessmentId: AssessmentId, scoring: Scoring): string {
   if (scoring === 'dibels') return 'Print this window’s scores for the class';
   if (scoring !== 'levels') return `Print each student’s ${scoring === 'complete' ? 'mark' : 'score'} and feedback`;

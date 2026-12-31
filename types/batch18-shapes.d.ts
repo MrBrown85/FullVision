@@ -1,7 +1,4 @@
-// Shapes for shared/obs-capture.ts, shared/data-revisions.ts, s/question-kinds.ts, s/bulletins.ts,
-// s/bulletins-view.ts and s/handouts.ts, written so those files pass `tsc --strict`. Types only; no running code reads this.
-
-/* ── shared/data-revisions.ts ───────────────────────────────── */
+// Shapes for s/question-kinds.ts, s/bulletins.ts, s/bulletins-view.ts and s/handouts.ts. Types only: nothing here runs.
 
 /* ── s/question-kinds.ts ────────────────────────────────────── */
 

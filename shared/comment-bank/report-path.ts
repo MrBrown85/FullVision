@@ -7,15 +7,15 @@ import { _missingCount } from './not-handed-in.ts';
    beside it unless the teacher rated Completes Work. */
 export function _unmarkedIe(f: CbFacts) {
   if (!f || reportPath(f) !== 'ie') return false;
-  var m = (f.grade && f.grade.marked) || {};
+  const m = (f.grade && f.grade.marked) || {};
   return m.all > 0 && (m.mine || 0) < m.all;
 }
 
 /* The teacher may choose IE when the student has marks on fewer than half
    the work the class has marks on (a Letter or Both class, grades 10–12). */
 export function ieOffered(f: CbFacts) {
-  var g = (f && f.grade) || {};
-  var m = g.marked || {};
+  const g = (f && f.grade) || {};
+  const m = g.marked || {};
   return g.ieAllowed !== false && (g.mode === 'letter' || g.mode === 'both') && m.all > 0 && m.mine * 2 < m.all;
 }
 
@@ -23,9 +23,9 @@ export function ieOffered(f: CbFacts) {
    ELL designation offers language goals, an IEP designation IEP goals.
    Only where there is a letter to replace (a Letter or Both class). */
 export function goalsOffered(f: CbFacts) {
-  var g = (f && f.grade) || {};
+  const g = (f && f.grade) || {};
   if (g.mode !== 'letter' && g.mode !== 'both') return [];
-  var out = [];
+  const out = [];
   if (g.ell) out.push('language_goals');
   if (g.iep) out.push('iep_goals');
   return out;
@@ -35,7 +35,7 @@ export function goalsOffered(f: CbFacts) {
    teacher chose goals; 'ie' when the teacher chose IE, or the mark is
    IE (under 50% before the course ends); '' for the grade sentence. */
 export function reportPath(f: CbFacts) {
-  var g = (f && f.grade) || {};
+  const g = (f && f.grade) || {};
   if (g.mode !== 'letter' && g.mode !== 'both') return '';
   if (g.basis === 'language_goals' || g.basis === 'iep_goals') return g.basis;
   if (g.ieAllowed !== false && (g.basis === 'ie' || g.letter === 'IE')) return 'ie';
@@ -53,7 +53,7 @@ export function ieSource(f: CbFacts) {
 export function ieProblemOf(f: CbFacts) {
   if (reportPath(f) !== 'ie') return '';
   if (_missingCount(f) > 0) return 'missing';
-  var m = (f.grade && f.grade.marked) || {};
+  const m = (f.grade && f.grade.marked) || {};
   if (m.all > 0 && !m.mine) return 'noMarks';
   if (m.all > 0 && m.mine < m.all) return 'marks';
   if (f.grade.pct != null && isUnderPass(Number(f.grade.pct))) return 'low';

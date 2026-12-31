@@ -7,8 +7,8 @@
  * data-fv-words="student"). Its screen is its own, over the first frame: s/student.ts draws over #app, and a file
  * after it that throws must not leave the half-loaded page on top. A file blocked, a file that throws as it runs,
  * and a file that never arrives (45 s with nothing); Try Again reloads, and with the file back the page opens. The
- * timer's other cases are in tests/entry-guard.test.js. The student page loads no Sentry
- * (docs/plans/student-page-build-plan.md), so nothing is sent anywhere.
+ * timer's other cases are in tests/entry-guard.test.js. The student page loads no Sentry,
+ * so nothing is sent anywhere.
  * Served through the production edge function, so the nonce policy applies. In Chromium and WebKit
  * (e2e/webkit/student/entry-student.txt).
  */

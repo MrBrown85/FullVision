@@ -404,8 +404,8 @@ describe('what a press changes is decided in one place, for the page and the pre
   });
 });
 
-/* S4-W1: what the server also sends about each piece and class, in Demo
-   Mode's sample (which sends it as the database does since S4-M1). */
+/* What the server also sends about each piece and class, in Demo
+   Mode's sample (which sends it as the database does since November 11 2026). */
 describe('what the server also tells, in Demo Mode (S4-W1)', () => {
   it('a card still to do: its band, its unit in plain grey, the title and the Description; nothing more about grading', async () => {
     const page = await demo();

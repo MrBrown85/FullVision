@@ -1,30 +1,29 @@
 // @ts-check
 import type { RecScreen } from './rec.ts';
 import type { RecTake } from './rec-flow.ts';
-/* rec-file.js — Choose Audio File (docs/plans/audio-submissions-plan.md,
-   slice A3; artboards 27, 29, 6, 9, 51 and 52). Any audio a phone or a
+/* rec-file.ts — Choose Audio File (artboards 27, 29, 6, 9, 51 and 52). Any audio a phone or a
    computer makes goes up as a part, as it is: its length and bars from
-   s/rec-file-read.js, the upload and its row on Your Recording the same as a
-   take's (s/rec-flow.js, artboard 9). A file that cannot be used says why in
-   a plain sentence with the way out (s/rec-file-kind.js), and a GarageBand
+   s/rec-file-read.ts, the upload and its row on Your Recording the same as a
+   take's (s/rec-flow.ts, artboard 9). A file that cannot be used says why in
+   a plain sentence with the way out (s/rec-file-kind.ts), and a GarageBand
    project gets the steps to export it.
 
    The three places s/rec*.js asks (types/rec-student.d.ts): `choiceHtml` on
    Send Your Work, `homeHtml` on Your Recording, `insteadHtml` on the
    microphone screen; and `noticeHtml` where a refusal is said, `accept` and
    `fromSend` for the Choose File button of a piece that takes a recording.
-   A file arrives by a chooser's change, by a drop (s/rec-wide.js) or from
+   A file arrives by a chooser's change, by a drop (s/rec-wide.ts) or from
    Send Your Work; all three end in `take`. */
 import { esc } from '../shared/html.ts';
 
 import type { StudentPageState } from './student.ts';
 export const RecFile = (function () {
   'use strict';
-  var S: StudentPageState | null = null;
-  var seq = 0;
+  let S: StudentPageState | null = null;
+  let seq = 0;
 
   /**
-   * A button that opens the device's file chooser: a label around a file input, as s/send.js does.
+   * A button that opens the device's file chooser: a label around a file input, as s/send.ts does.
    **/
   function pick(cls: string, aid: string, ic: string, size: number, label: string) {
     return (
@@ -63,10 +62,10 @@ export const RecFile = (function () {
 
   /** The refusal, in the card of a warning.*/
   function noticeHtml(R: RecScreen) {
-    var n = R && R.fileNote;
+    const n = R && R.fileNote;
     if (!n) return '';
-    var w = window.RecFileKind.words(n.kind, n.size);
-    var link = window.RecLink && window.RecLink.allowed(R.aid) ? window.RecLink.openBtn() : '';
+    const w = window.RecFileKind.words(n.kind, n.size);
+    const link = window.RecLink && window.RecLink.allowed(R.aid) ? window.RecLink.openBtn() : '';
     return (
       '<div class="sp-rec-warn sp-rec-file-note" role="alert">' +
       window.RecIcons.icon('warn', 22, 2) +
@@ -93,8 +92,8 @@ export const RecFile = (function () {
    * Reads the file, then sends it up as the next part.
    **/
   function take(R: RecScreen, file: File) {
-    var K = window.RecFileKind;
-    var c = window.RecFileSqueeze ? window.RecFileSqueeze.classify(file) : K.classify(file);
+    const K = window.RecFileKind;
+    const c = window.RecFileSqueeze ? window.RecFileSqueeze.classify(file) : K.classify(file);
     if (['other', 'project', 'big', 'empty'].indexOf(c.kind) >= 0) return refuse(R, c.kind, file);
     if (!window.RecHome.open(R.rec)) {
       R.msg = 'This recording is already handed in. Withdraw it to add a part.';
@@ -102,7 +101,7 @@ export const RecFile = (function () {
     }
     R.fileNote = null;
     R.msg = '';
-    var up = {
+    const up = {
       id: 'fu' + Date.now().toString(36) + seq++,
       n: window.RecRecord.numberOf(R),
       progress: 0,
@@ -113,7 +112,7 @@ export const RecFile = (function () {
     };
     R.uploads = (R.uploads || []).concat([up]);
     window.RecStudent.paint();
-    var Q = window.RecFileSqueeze;
+    const Q = window.RecFileSqueeze;
     return (Q ? Q.read(up, file, c.kind) : window.RecFileRead.read(file, c.kind)).then(
       function (info) {
         up.what = file.name + ' · ' + K.sizeText(file.size);
@@ -131,7 +130,7 @@ export const RecFile = (function () {
       },
       function (err: Error) {
         R.uploads = (R.uploads || []).filter(u => u !== up);
-        var why = String((err && err.message) || '');
+        const why = String((err && err.message) || '');
         refuse(R, ['big', 'video', 'long', 'phone', 'ipad'].indexOf(why) >= 0 ? why : 'unreadable', file);
       },
     );
@@ -141,7 +140,7 @@ export const RecFile = (function () {
    * A file arrived for a piece: onto Your Recording, wherever the student was.
    **/
   function route(aid: string, file: File) {
-    var R = S && S.screen === 'rec' && S.rec && S.rec.aid === aid && S.rec.rec ? S.rec : null;
+    const R = S && S.screen === 'rec' && S.rec && S.rec.aid === aid && S.rec.rec ? S.rec : null;
     if (R) {
       if (R.step !== 'home') {
         R.step = 'home';
@@ -160,8 +159,8 @@ export const RecFile = (function () {
    * The Choose File button of Send Your Work: audio goes to the recording, and true says it was taken.
    **/
   function fromSend(send: StudentSendJob, files: File[]) {
-    var audio = files.filter(f => /^audio\//i.test(f.type) || window.RecFileKind.classify(f).kind === 'audio');
-    var p = window.SendWays ? window.SendWays.piece(send) : null; // the tick, where the read carries it
+    const audio = files.filter(f => /^audio\//i.test(f.type) || window.RecFileKind.classify(f).kind === 'audio');
+    const p = window.SendWays ? window.SendWays.piece(send) : null; // the tick, where the read carries it
     if (
       !audio.length ||
       !window.RecStudent ||
@@ -175,15 +174,15 @@ export const RecFile = (function () {
   StudentPage.addScreens({
     file: 'rec-file',
     click: function (act: string) {
-      var R = S && S.screen === 'rec' && S.rec;
+      const R = S && S.screen === 'rec' && S.rec;
       if (act !== 'rec-file-ok' || !R) return;
       R.fileNote = null;
       window.RecStudent.paint();
     },
     change: function (el: HTMLInputElement) {
       if (!el || !el.hasAttribute || !el.hasAttribute('data-rec-file') || !S) return;
-      var file = el.files && el.files[0];
-      var aid = el.getAttribute('data-aid') || '';
+      const file = el.files && el.files[0];
+      const aid = el.getAttribute('data-aid') || '';
       el.value = '';
       if (file && aid) route(aid, file);
     },

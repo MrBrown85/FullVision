@@ -1,5 +1,5 @@
 // Opening the rebuilt Grader (features/grader/) from the Gradebook, going from student to student, and closing it.
-// Each test names the lines of docs/plans/grader-parity.md it holds.
+// Each test names the lines of grader-parity.md (git tag before-lean) it holds.
 import { expect, test } from '@playwright/test';
 import { NEW_APP } from './new-app.js';
 import { openDemo } from './new-app-demo.js';

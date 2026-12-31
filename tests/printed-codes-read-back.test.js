@@ -2,8 +2,7 @@
  * Who can see what: a printed QR code, read back off the paper as a phone's camera reads it, opens the page of the student
  * whose name is beside it and no one else's. A student's card, a sticker on their paper, and the Student Page code on a
  * report, which names nobody. The cards and the stickers are the live site's (data-api/). The old computer app's tests did the
- * same until Dec 29, 2026 (student-cards.test.js "the QR opens the student page", scan-labels-sheet.test.js,
- * e2e/one-report-student-page.spec.js).
+ * same until Dec 29, 2026 (student-cards.test.js "the QR opens the student page", scan-labels-sheet.test.js).
  */
 import './setup.js';
 import { createRequire } from 'node:module';

@@ -21,7 +21,7 @@ import {
   logOut,
 } from './student-card-fake.js';
 
-/* The card session's rules in a real browser (S0-W1, after PR 998's review
+/* The card session's rules in a real browser (after PR 998's review
    and the owner's rulings of Nov 10): who is signed out by a scanned card,
    what the page says before it knows whether a code is a card or a slip,
    replies that arrive too late, the session's end (Sign Out, or an end a

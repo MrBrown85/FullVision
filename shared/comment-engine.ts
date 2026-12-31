@@ -1,7 +1,7 @@
 /// <reference path="../types/comment-bank-shapes.d.ts" />
 /// <reference path="../types/batch17-shapes.d.ts" />
 /* comment-engine.ts: the way the rebuilt Reporting page (data-api/commentEngine.ts) reaches today's comment engine.
-   Everything it reads is loaded here, in the order teacher/entry.js has it: the
+   Everything it reads is loaded here, in the order it runs: the
    engine, its words and the teacher's own sentences.
 
    All of the wording is loaded before any is handed over. Today's page starts without the course sets, and until they land
@@ -35,7 +35,7 @@ export const knowsSensitive = (): boolean => Boolean(window.BANK_SETS);
 
 /** The engine's own type for a context is looser than what context() is inferred to give. */
 export const contextOf = (facts: CbFacts, picks: CbPicks): CbCtx => CommentBank.context(facts, picks);
-const bank = () => window.COMMENT_BANK as unknown as CbBank; // the file's own type is each sentence's, one by one
+const bank = () => window.COMMENT_BANK as CbBank; // the file's own type is each sentence's, one by one
 export const bankSentences = (): CbSentence[] => bank().sentences;
 /** Sentences a saved comment may still hold. They are never offered. */
 export const retiredSentences = (): CbSentence[] => bank().retired || [];

@@ -1,7 +1,6 @@
 // @ts-check
-/* ── add-work-stage.js — Add Work for the Class: the staging model and the run ──
-   Moved out of teacher/add-work-class.js (the screen) on 2026-11-17 so the
-   screen has room for later slices. No HTML and no DOM here: the model is
+/* ── add-work-stage.ts — Add Work for the Class: the staging model and the run ──
+   Apart from the screen, so the screen has room for later slices. No HTML and no DOM here: the model is
    handed pages, however they arrived (a file chosen, Split the Scan, a
    folder matched by name), and answers the writes to run; run() makes them
    one at a time through the data layer's calls, passed in.
@@ -36,7 +35,7 @@ export const AddWorkStage = (function () {
      choice: for had 'work', 'add' (the default), 'replace' or 'skip'; for
      had 'paper', 'replace' (the default) or 'skip'; null for had 'none',
      or when the student must be decided again (work came in meanwhile). */
-  var _pieceSeq = 0;
+  let _pieceSeq = 0;
 
   function _defaultChoice(had: string) {
     return had === 'work' ? 'add' : had === 'paper' ? 'replace' : null;
@@ -49,7 +48,7 @@ export const AddWorkStage = (function () {
   // Each page a copy, named by where it sits: no file name is kept.
   function _renamed(pages: WorkPage[] | undefined, from: number) {
     return (pages || []).map(function (p, i) {
-      var copy = Object.assign({}, p);
+      const copy = Object.assign({}, p);
       copy.name = 'page-' + (from + i + 1) + '.jpg';
       return copy;
     });
@@ -62,12 +61,12 @@ export const AddWorkStage = (function () {
   }
 
   function stage(list: StageListed[] | undefined) {
-    var rows: StagedRow[] = [];
-    var byId: Record<string, StagedRow> = {};
+    const rows: StagedRow[] = [];
+    const byId: Record<string, StagedRow> = {};
     (list || []).forEach(function (st) {
       if (!st || !st.id || byId[st.id]) return;
-      var had = st.had === 'work' || st.had === 'paper' ? st.had : 'none';
-      var row = { sid: st.id, had: had, pieces: [], choice: _defaultChoice(had), onPaper: false, note: '' };
+      const had = st.had === 'work' || st.had === 'paper' ? st.had : 'none';
+      const row = { sid: st.id, had: had, pieces: [], choice: _defaultChoice(had), onPaper: false, note: '' };
       rows.push(row);
       byId[st.id] = row;
     });
@@ -84,12 +83,12 @@ export const AddWorkStage = (function () {
        → { ok: true, piece } or { ok: false, reason: 'not_found' | 'empty'
        | 'too_many_pages' }. */
     function place(sid: string, given: { from?: string; pages?: WorkPage[] }): StagePlaced {
-      var r = row(sid);
+      const r = row(sid);
       if (!r) return { ok: false, reason: 'not_found' };
-      var pages = (given && given.pages) || [];
+      const pages = (given && given.pages) || [];
       if (!pages.length) return { ok: false, reason: 'empty' };
       if (_pageCount(r) + pages.length > _maxPages()) return { ok: false, reason: 'too_many_pages' };
-      var piece = { id: 'p' + ++_pieceSeq, from: String((given && given.from) || ''), pages: _renamed(pages, 0) };
+      const piece = { id: 'p' + ++_pieceSeq, from: String((given && given.from) || ''), pages: _renamed(pages, 0) };
       if (!r.pieces.length) r.choice = _defaultChoice(r.had);
       r.pieces.push(piece);
       r.onPaper = false;
@@ -98,26 +97,26 @@ export const AddWorkStage = (function () {
     }
 
     function _find(sid: string, pid: string) {
-      var r = row(sid);
+      const r = row(sid);
       if (!r) return -1;
-      for (var i = 0; i < r.pieces.length; i++) if (r.pieces[i].id === pid) return i;
+      for (let i = 0; i < r.pieces.length; i++) if (r.pieces[i].id === pid) return i;
       return -1;
     }
 
     /* One piece (pid), or every piece, from one student to another, after
        what waits there. → { ok, moved: [pieces] } or { ok: false, reason }. */
     function move(fromSid: string, toSid: string, pid: string): StageMoved {
-      var from = row(fromSid);
-      var to = row(toSid);
+      const from = row(fromSid);
+      const to = row(toSid);
       if (!from || !to) return { ok: false, reason: 'not_found' };
       if (from === to) return { ok: false, reason: 'same' };
-      var moving = pid
+      const moving = pid
         ? from.pieces.filter(function (p) {
             return p.id === pid;
           })
         : from.pieces.slice();
       if (!moving.length) return { ok: false, reason: 'empty' };
-      var n = moving.reduce(function (k, p) {
+      const n = moving.reduce(function (k, p) {
         return k + p.pages.length;
       }, 0);
       if (_pageCount(to) + n > _maxPages()) return { ok: false, reason: 'too_many_pages' };
@@ -135,17 +134,17 @@ export const AddWorkStage = (function () {
 
     /* One piece, or all of a student's, taken off. → the pieces taken. */
     function takeOff(sid: string, pid?: string) {
-      var r = row(sid);
+      const r = row(sid);
       if (!r) return [];
-      var at = pid ? _find(sid, pid) : -1;
-      var gone = pid ? (at < 0 ? [] : r.pieces.splice(at, 1)) : r.pieces.splice(0, r.pieces.length);
+      const at = pid ? _find(sid, pid) : -1;
+      const gone = pid ? (at < 0 ? [] : r.pieces.splice(at, 1)) : r.pieces.splice(0, r.pieces.length);
       if (gone.length) r.note = '';
       _settle(r);
       return gone;
     }
 
     function choose(sid: string, choice: string | null) {
-      var r = row(sid);
+      const r = row(sid);
       if (!r) return false;
       if (choice !== null && _choices(r.had).indexOf(choice) < 0) return false;
       r.choice = choice;
@@ -155,7 +154,7 @@ export const AddWorkStage = (function () {
 
     // On Paper: only a student with nothing in and nothing placed.
     function setOnPaper(sid: string, on: boolean) {
-      var r = row(sid);
+      const r = row(sid);
       if (!r) return false;
       if (on && (r.had !== 'none' || r.pieces.length)) return false;
       r.onPaper = !!on;
@@ -164,7 +163,7 @@ export const AddWorkStage = (function () {
 
     // What is in for the student now (an answer from the data layer).
     function setHad(sid: string, had: string, choice: string | null) {
-      var r = row(sid);
+      const r = row(sid);
       if (!r) return;
       r.had = had === 'work' || had === 'paper' ? had : 'none';
       r.choice = choice === undefined ? _defaultChoice(r.had) : choice;
@@ -172,13 +171,13 @@ export const AddWorkStage = (function () {
     }
 
     function note(sid: string, text: unknown) {
-      var r = row(sid);
+      const r = row(sid);
       if (r) r.note = String(text || '');
     }
 
     // The student leaves the page (no longer in the class). → their pieces.
     function drop(sid: string) {
-      var r = row(sid);
+      const r = row(sid);
       if (!r) return [];
       rows.splice(rows.indexOf(r), 1);
       delete byId[sid];
@@ -195,7 +194,7 @@ export const AddWorkStage = (function () {
     }
 
     function counts() {
-      var out = { ready: 0, decide: 0, notIn: 0, files: 0, pages: 0, paper: 0, replace: 0 };
+      const out = { ready: 0, decide: 0, notIn: 0, files: 0, pages: 0, paper: 0, replace: 0 };
       rows.forEach(function (r) {
         out.files += r.pieces.length;
         out.pages += _pageCount(r);
@@ -209,14 +208,14 @@ export const AddWorkStage = (function () {
     }
 
     function buttonLabel() {
-      var n = counts().ready;
+      const n = counts().ready;
       return 'Add Work for ' + n + (n === 1 ? ' Student' : ' Students');
     }
 
     // "N ready to add · M to decide · K students with nothing to add stay Not In"
     function footerText() {
-      var c = counts();
-      var parts = [];
+      const c = counts();
+      const parts = [];
       if (c.ready) parts.push(c.ready + ' ready to add');
       if (c.decide) parts.push(c.decide + ' to decide');
       if (c.notIn)
@@ -232,18 +231,18 @@ export const AddWorkStage = (function () {
        for the On Paper students. Each student's pages are numbered in
        order across their pieces. */
     function writes() {
-      var out: StageWrite[] = [];
-      var paper: string[] = [];
+      const out: StageWrite[] = [];
+      const paper: string[] = [];
       rows.forEach(function (r) {
         if (r.onPaper) paper.push(r.sid);
         if (!_ready(r) || !r.pieces.length) return;
-        var pages: WorkPage[] = [];
+        let pages: WorkPage[] = [];
         // The pieces in this write: only these leave the student when it is added.
-        var ids = r.pieces.map(function (piece) {
+        const ids = r.pieces.map(function (piece) {
           pages = pages.concat(_renamed(piece.pages, pages.length));
           return piece.id;
         });
-        var w: StageWriteStudent = { kind: 'replace', sid: r.sid, pages: pages, pieces: ids };
+        const w: StageWriteStudent = { kind: 'replace', sid: r.sid, pages: pages, pieces: ids };
         if (r.had === 'none' || r.choice === 'add') {
           w.kind = 'add';
           w.mode = r.had === 'none' ? 'new' : 'add';
@@ -260,7 +259,7 @@ export const AddWorkStage = (function () {
       },
       row: row,
       choices: function (sid: string) {
-        var r = row(sid);
+        const r = row(sid);
         return r ? _choices(r.had) : [];
       },
       place: place,
@@ -297,19 +296,19 @@ export const AddWorkStage = (function () {
     opts: StageRunOpts,
   ): Promise<StageRunOut> {
     opts = opts || {};
-    var alive =
+    const alive =
       opts.alive ||
       function () {
         return true;
       };
-    var release = opts.release || function () {};
-    var list = s.writes();
-    var total = list.reduce(function (n, w) {
+    const release = opts.release || function () {};
+    const list = s.writes();
+    const total = list.reduce(function (n, w) {
       return n + (w.kind === 'paper' ? w.sids.length : 1);
     }, 0);
-    var out: StageRunOut = { added: 0, paper: 0, stopped: null, said: '', closed: false, total: total };
-    var done = 0;
-    var at = 0;
+    const out: StageRunOut = { added: 0, paper: 0, stopped: null, said: '', closed: false, total: total };
+    let done = 0;
+    let at = 0;
 
     function answerOf(p: () => Promise<StageAnswer | null | undefined> | StageAnswer | null | undefined) {
       return Promise.resolve()
@@ -323,11 +322,11 @@ export const AddWorkStage = (function () {
     }
 
     function student(w: StageWriteStudent, res: StageAnswer) {
-      var r = res.result;
-      var sub = res.submission || null;
+      const r = res.result;
+      const sub = res.submission || null;
       if (r === 'sent') {
         // Only the pieces that were written: one placed since stays, waiting.
-        var gone: StagedPiece[] = [];
+        let gone: StagedPiece[] = [];
         (w.pieces || []).forEach(function (pid) {
           gone = gone.concat(s.takeOff(w.sid, pid));
         });
@@ -364,7 +363,7 @@ export const AddWorkStage = (function () {
         out.said = _say(res);
         return;
       }
-      var made: Record<string, boolean> = {};
+      const made: Record<string, boolean> = {};
       (res.submissions || []).forEach(function (sub) {
         if (sub && sub.enrollment_id) made[sub.enrollment_id] = true;
       });
@@ -382,9 +381,9 @@ export const AddWorkStage = (function () {
         return Promise.resolve(out);
       }
       if (out.stopped || at >= list.length) return Promise.resolve(out);
-      var w = list[at++];
+      const w = list[at++];
       if (opts.progress) opts.progress(Math.min(done + 1, total), total);
-      var call =
+      const call =
         w.kind === 'paper'
           ? function () {
               return api.paper((w as import('../types/strict/L0-05').StageWritePaper).sids);

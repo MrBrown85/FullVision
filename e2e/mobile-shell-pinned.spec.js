@@ -1,7 +1,7 @@
 /**
  * The phone app stays put like an app: the page itself never scrolls (only
  * each screen's content does), the tab bar floats its gap above the screen's
- * bottom edge (docs/decisions/2026-12-06-teacher-tab-bar-glass.md), a scrolled page (as iOS leaves it after a reload or
+ * bottom edge (docs/decisions/topics/phone-and-iphone-apps.md), a scrolled page (as iOS leaves it after a reload or
  * the keyboard) goes back to the top, and the large title scrolls away with
  * the content instead of collapsing. Runs in Demo Mode.
  *

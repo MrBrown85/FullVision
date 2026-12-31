@@ -1,5 +1,5 @@
 /**
- * Sending work from a real card (S5-W1; s/send.ts): `work` beside `page`,
+ * Sending work from a real card (s/send.ts): `work` beside `page`,
  * then send-start or replace, each page and thumbnail put to its upload
  * link, send-finish, unsend and file-links.
  *

@@ -20,21 +20,21 @@ import { Grading, pieceAt } from './grade-shared.ts';
 
 /* ── Swiper scroll tracking ─────────────────────────────────── */
 export function setupSwiper(cid: string, aid: string) {
-  var swiper = document.getElementById('m-swiper');
+  const swiper = document.getElementById('m-swiper');
   if (!swiper) return;
   // A bank competency's wording, ready for the level sheet.
-  var piece = pieceAt(cid, aid);
-  var isShort = ({ id }: { id: string }) => readLevelMeaning(toClassId(cid), toLinkedTagId(id), 1)?.isAll === false;
+  const piece = pieceAt(cid, aid);
+  const isShort = ({ id }: { id: string }) => readLevelMeaning(toClassId(cid), toLinkedTagId(id), 1)?.isAll === false;
   if (piece && _tagRows(cid, piece).some(isShort)) askForWording();
   _fitCritComments(swiper);
   _noteReturnBar(cid, aid);
-  // The work's pages, the pinned strip and the page dots (S7-F2).
+  // The work's pages, the pinned strip and the page dots.
   MGradePhotos.wire(swiper, cid);
 
   // Points field: tapping selects the number so typing replaces it; Done
   // or tapping away saves. The tap's mouseup would put the caret back, so
   // that one mouseup is cancelled.
-  var selectOnUp: EventTarget | null = null;
+  let selectOnUp: EventTarget | null = null;
   swiper.addEventListener('focusin', function (e) {
     if (!(e.target as HTMLInputElement).classList.contains('m-pts-input')) return;
     (e.target as HTMLInputElement).setSelectionRange(0, (e.target as HTMLInputElement).value.length);
@@ -45,7 +45,7 @@ export function setupSwiper(cid: string, aid: string) {
     selectOnUp = null;
   });
   _installArrowKeys();
-  var lastCard =
+  const lastCard =
     typeof swiper.querySelector === 'function' ? swiper.querySelector('.m-swiper-card:last-child .m-pts-input') : null;
   if (lastCard) lastCard.setAttribute('enterkeyhint', 'done');
   // Enter saves and moves to the next student's points, as Enter does in
@@ -59,16 +59,16 @@ export function setupSwiper(cid: string, aid: string) {
     }
     if (e.key === 'Enter') {
       e.preventDefault();
-      var inp = e.target as HTMLInputElement;
+      const inp = e.target as HTMLInputElement;
       inp.blur();
       _nextStudentPoints(swiper as HTMLElement, inp);
     }
   });
   // The % follows the typing, as on the desktop.
   swiper.addEventListener('input', function (e) {
-    var inp = e.target as HTMLInputElement;
+    const inp = e.target as HTMLInputElement;
     if (!inp.classList.contains('m-pts-input')) return;
-    var max = parseFloat(inp.dataset.max as string) || 100;
+    const max = parseFloat(inp.dataset.max as string) || 100;
     _updatePointsPct(cid, inp.dataset.sid as string, inp.dataset.aid as string, parsePointsInput(inp.value, max), max);
   });
   swiper.addEventListener('focusout', function (e) {
@@ -91,9 +91,9 @@ export function setupSwiper(cid: string, aid: string) {
     if ((e.target as HTMLInputElement).classList.contains('m-crit-own-input'))
       return MCritOwn.input(cid, e.target as HTMLTextAreaElement);
     if ((e.target as HTMLInputElement).classList.contains('m-crit-comment')) {
-      var box = e.target as HTMLTextAreaElement;
+      const box = e.target as HTMLTextAreaElement;
       _fitCritComment(box);
-      var ckey = box.dataset.sid + ':' + box.dataset.aid + ':' + box.dataset.critid;
+      const ckey = box.dataset.sid + ':' + box.dataset.aid + ':' + box.dataset.critid;
       clearTimeout(Grading._commentTimers[ckey]);
       Grading._commentTimers[ckey] = setTimeout(function () {
         _saveCritComment(cid, box);
@@ -101,8 +101,8 @@ export function setupSwiper(cid: string, aid: string) {
       return;
     }
     if (!(e.target as HTMLInputElement).classList.contains('m-overall-comment')) return;
-    var el = e.target as HTMLTextAreaElement;
-    var key = el.dataset.sid + ':' + el.dataset.aid;
+    const el = e.target as HTMLTextAreaElement;
+    const key = el.dataset.sid + ':' + el.dataset.aid;
     clearTimeout(Grading._commentTimers[key]);
     Grading._commentTimers[key] = setTimeout(function () {
       _saveOverallComment(cid, el);
@@ -124,33 +124,33 @@ export function setupSwiper(cid: string, aid: string) {
 // ← and → move between students on the grading screen, unless the
 // cursor is in a text field. Installed once; it acts only while the
 // grading screen is the open one and no sheet is up.
-var _arrowKeysOn = false;
+let _arrowKeysOn = false;
 function _installArrowKeys() {
   if (_arrowKeysOn) return;
   _arrowKeysOn = true;
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-    var screen = document.getElementById('m-screen-grade-swiper');
+    const screen = document.getElementById('m-screen-grade-swiper');
     if (!screen || screen.offsetParent === null || screen.nextElementSibling) return;
-    var backdrop = document.getElementById('m-sheet-backdrop');
+    const backdrop = document.getElementById('m-sheet-backdrop');
     if (backdrop && !backdrop.classList.contains('u-hidden')) return;
     if (
       (e.target as HTMLInputElement).closest &&
       (e.target as HTMLInputElement).closest('input, textarea, select, [contenteditable]')
     )
       return;
-    var total = document.querySelectorAll('#m-grade-progress .m-prog-seg').length;
-    var next = Grading._currentIdx + (e.key === 'ArrowRight' ? 1 : -1);
+    const total = document.querySelectorAll('#m-grade-progress .m-prog-seg').length;
+    const next = Grading._currentIdx + (e.key === 'ArrowRight' ? 1 : -1);
     if (next < 0 || next >= total) return;
     e.preventDefault();
     jumpToStudent(next);
   });
 }
 function _nextStudentPoints(swiper: HTMLElement, inp: HTMLInputElement) {
-  var cards = Array.prototype.slice.call(swiper.querySelectorAll('.m-swiper-card'));
-  var idx = cards.indexOf(inp.closest('.m-swiper-card'));
+  const cards = Array.prototype.slice.call(swiper.querySelectorAll('.m-swiper-card'));
+  const idx = cards.indexOf(inp.closest('.m-swiper-card'));
   if (idx < 0 || idx >= cards.length - 1) return;
   jumpToStudent(idx + 1);
-  var next = cards[idx + 1].querySelector('.m-pts-input');
+  const next = cards[idx + 1].querySelector('.m-pts-input');
   if (next) next.focus({ preventScroll: true });
 }

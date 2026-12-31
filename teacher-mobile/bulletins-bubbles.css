@@ -1,5 +1,5 @@
-/* The teacher's Bulletins feed on the phone as the students' bubbles
-   (teacher-mobile/bulletins-bubbles.js). The bubbles are drawn by
+/* The teacher's Bulletins feed on the phone as the students' bubbles.
+   The bubbles are drawn by
    s/bulletins.css, the student page's own rules; this file gives them the
    frame the student page's s/page-view.css gives them there (not loaded on
    the phone), the teacher's line under each bubble, and the dark colours: the
@@ -77,7 +77,7 @@
   flex-basis: 100%;
   margin: 0;
 }
-/* ⋯ after "8 Not Seen": Edit and Delete in an action sheet (bulletins-edit.js).
+/* ⋯ after "8 Not Seen": Edit and Delete in an action sheet (bulletins-edit.ts).
    Quiet, as the Grade tab's row ⋯ is; the press shows a round dip. */
 .m-bulletin-more {
   display: inline-flex;

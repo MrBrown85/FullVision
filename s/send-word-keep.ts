@@ -1,8 +1,8 @@
 import type { StudentPageState } from './student.ts';
 import type { WordOk } from '../shared/word-writing.ts'; // @ts-check
-/* send-word-keep.js — what s/send-word.js keeps for a Word file chosen on Check and Send (docs/status/
+/* send-word-keep.ts — what s/send-word.ts keeps for a Word file chosen on Check and Send (docs/status/
    word-files.md): its pictures as pages, its writing as the piece's draft, and, once handed in, the Word file
-   itself for the teacher (Colin, Dec 1 2026). Moved out of send-word.js to keep each file to 400 lines.
+   itself for the teacher (Colin, Dec 1 2026). Moved out of send-word.ts to keep each file to 400 lines.
 
    pictures(send, list, host)  the file's pictures as pages, while the send has room: { pages, left }
    started(S, send)            whether there is writing a Word file would replace: { yes, savedAt }
@@ -12,24 +12,24 @@ import type { WordOk } from '../shared/word-writing.ts'; // @ts-check
                                original-finish), quietly */
 export const SendWordKeep = (function () {
   'use strict';
-  var StudentPage = window.StudentPage;
+  const StudentPage = window.StudentPage;
 
   /** The file's pictures as pages, while the send has room: {pages, left}. A picture the browser can't draw,
       or too small to read, is left out.*/
   function pictures(send: StudentSendJob, list: WordOk['pictures'], host: StudentSendHost) {
-    var prepare = host.prepare();
-    var room = send.room - send.pages.length;
-    var pages: StudentSendPage[] = [];
-    var left = 0;
-    var chain = Promise.resolve();
+    const prepare = host.prepare();
+    const room = send.room - send.pages.length;
+    const pages: StudentSendPage[] = [];
+    let left = 0;
+    let chain = Promise.resolve();
     list.forEach(function (pic, i) {
       chain = chain.then(function () {
         if (pages.length >= room || typeof prepare !== 'function') {
           left++;
           return;
         }
-        var ext = (/image\/(\w+)/.exec(pic.type) || [])[1] || 'bin';
-        var f = new File([pic.bytes], 'picture-' + (i + 1) + '.' + ext, { type: pic.type });
+        const ext = (/image\/(\w+)/.exec(pic.type) || [])[1] || 'bin';
+        const f = new File([pic.bytes], 'picture-' + (i + 1) + '.' + ext, { type: pic.type });
         return Promise.resolve(prepare(f, { maxPages: 1 })).then(
           function (res) {
             if (!res || !res.ok || res.pages.length !== 1) left++;
@@ -49,11 +49,11 @@ export const SendWordKeep = (function () {
   /** The writing's last save from the editor, if one is still going in: a Word file is read against the
       draft as saved. → Promise, once it is in (or after ten seconds).*/
   function settled(send: StudentSendJob) {
-    var D = window.WritingDrafts;
-    var waited = 0;
+    const D = window.WritingDrafts;
+    let waited = 0;
     return new Promise<void>(function (done) {
       (function look() {
-        var d = D.draftOf(send);
+        const d = D.draftOf(send);
         if (!(d && d.waiting) || waited >= 10000) return done(undefined);
         waited += 100;
         window.setTimeout(look, 100);
@@ -64,12 +64,12 @@ export const SendWordKeep = (function () {
   /** Whether the student has writing for this piece that a Word file would take the place of: { yes, savedAt }.
    */
   function started(S: StudentPageState, send: StudentSendJob) {
-    var D = window.WritingDrafts;
-    var w = { id: send.id, student: send.student, real: !!send.real, revision: !!send.revision };
+    const D = window.WritingDrafts;
+    const w = { id: send.id, student: send.student, real: !!send.real, revision: !!send.revision };
     return settled(send).then(function () {
-      var mine = D.draftOf(send);
+      const mine = D.draftOf(send);
       return D.fetch(S, w).then(function (got) {
-        var yes = got
+        const yes = got
           ? !!(got.rev || (got.fromSent && !send.revision)) &&
             window.WritingModel.charCount(got.doc as Parameters<typeof WritingModel.charCount>[0]) > 0
           : !!(mine && mine.chars > 0);
@@ -81,13 +81,13 @@ export const SendWordKeep = (function () {
   /** The writing kept as the piece's draft, against the draft's revision as it stands, once more if another
       device saved meanwhile. → Promise of true when kept.*/
   function keep(S: StudentPageState, send: StudentSendJob, host: StudentSendHost) {
-    var D = window.WritingDrafts;
-    var word = send.word;
-    var w = { id: send.id, student: send.student, real: !!send.real, revision: !!send.revision, rev: 0 };
-    var alive = function () {
+    const D = window.WritingDrafts;
+    const word = send.word;
+    const w = { id: send.id, student: send.student, real: !!send.real, revision: !!send.revision, rev: 0 };
+    const alive = function () {
       return host.state() === S;
     };
-    var tries = 0;
+    let tries = 0;
     function attempt(): Promise<boolean> {
       return settled(send).then(tryOnce);
     }
@@ -110,9 +110,9 @@ export const SendWordKeep = (function () {
   /** Send a PDF, on Check Writing: the writing from the Word file goes (the draft is deleted), and the PDF
       chosen is added as pages instead.*/
   function dropWriting(send: StudentSendJob, host: StudentSendHost) {
-    var D = window.WritingDrafts;
-    var S = host.state();
-    var w = { id: send.id, student: send.student, real: !!send.real, revision: !!send.revision, rev: 0 };
+    const D = window.WritingDrafts;
+    const S = host.state();
+    const w = { id: send.id, student: send.student, real: !!send.real, revision: !!send.revision, rev: 0 };
     send.word = null;
     send.wordFile = null;
     send.step = 'check';
@@ -139,10 +139,10 @@ export const SendWordKeep = (function () {
       the edge function checks it is a Word document before it is kept. Quietly: the writing is in either way,
       and nothing of the file stays on this device.*/
   function handedIn(send: StudentSendJob) {
-    var file = send.wordFile;
+    const file = send.wordFile;
     send.wordFile = null;
     if (!file || !send.real || !send.submission || typeof StudentPage.askClass !== 'function') return Promise.resolve();
-    var ask = function (route: string, body: StudentRouteBody) {
+    const ask = function (route: string, body: StudentRouteBody) {
       return StudentPage.askClass(route, Object.assign({ submission_id: send.submission }, body), send.student);
     };
     return ask('original-start', { bytes: file.size })

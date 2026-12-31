@@ -55,20 +55,20 @@ export type ObserveSwipe = { card: HTMLElement; x: number; y: number; dx: number
 export const MObserve = (function () {
   'use strict';
 
-  var MC = window.MComponents;
-  var _activeFilter = 'all'; // 'all', student id, sentiment, or dimension
+  const MC = window.MComponents;
+  let _activeFilter = 'all'; // 'all', student id, sentiment, or dimension
 
   /* How long a deleted observation's toast offers Undo. No read has it meanwhile (data-api/deletedObservation.ts). */
-  var UNDO_MS = 6000;
+  const UNDO_MS = 6000;
 
   /* The feed draws the newest FEED_PAGE observations, and FEED_PAGE more on
      each Show More: a class's whole year of notes is never drawn at once.
      A visit or a filter starts again at FEED_PAGE; a save, an edit or a
      delete keeps what is shown, so a card below the first page stays. */
-  var FEED_PAGE = 30;
-  var _feedShown = FEED_PAGE;
+  const FEED_PAGE = 30;
+  let _feedShown = FEED_PAGE;
 
-  var SWEEP_ICON =
+  const SWEEP_ICON =
     '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.5-3.3 2.8-5 5.5-5s5 1.7 5.5 5"/><circle cx="17" cy="9.5" r="2.5"/><path d="M16 14.2c2.6-.3 4.2 1.3 4.6 4.3"/></svg>';
 
   /* "Today", "Yesterday", the weekday within the week, else "Fri, Oct 16", as the Bulletins tab words a day. */
@@ -83,7 +83,7 @@ export const MObserve = (function () {
 
   // html-safe: privateLabel, _said and tagChips escape their own text.
   function _metaHtml(note: ClassObservation, card: NoteCard) {
-    var tags = tagChips(note.tags.map(({ id }) => id));
+    const tags = tagChips(note.tags.map(({ id }) => id));
     return (
       privateLabel(note) +
       _said('m-obs-context', card.context) +
@@ -110,10 +110,10 @@ export const MObserve = (function () {
     card: NoteCard,
     opts: { showStudent?: boolean; when?: string; editable?: boolean } = {},
   ) {
-    var editable = opts.editable !== false;
-    var meta = _metaHtml(note, card);
-    var ids = ' data-obid="' + note.id + '" data-sid="' + note.studentId + '"';
-    var name =
+    const editable = opts.editable !== false;
+    const meta = _metaHtml(note, card);
+    const ids = ' data-obid="' + note.id + '" data-sid="' + note.studentId + '"';
+    const name =
       '<button type="button" class="m-obs-student-name" data-action="m-obs-filter" data-filter="student:' +
       note.studentId +
       '">' +
@@ -148,7 +148,7 @@ export const MObserve = (function () {
   /* One student's own cards, the newest first, for their page: without the name, saying their day. One waiting on its
      Undo is left out. */
   function studentCards(cid: string, sid: string): { id: string; html: string }[] {
-    var read = readNotes(cid);
+    const read = readNotes(cid);
     return read.notes
       .filter(function (note) {
         return note.studentId === sid;
@@ -160,11 +160,11 @@ export const MObserve = (function () {
 
   /* ── Observation Feed Screen ────────────────────────────────── */
   function renderFeed(cid: string) {
-    var nav = MC.tabBar(cid, { id: 'obs-feed' });
+    const nav = MC.tabBar(cid, { id: 'obs-feed' });
 
     // The sweep, then each student's face in alphabetical order (a teacher
     // finds a face by where it is, so the row never reorders itself).
-    var faces =
+    let faces =
       '<div class="m-obs-faces">' +
       '<button type="button" class="m-obs-face m-obs-face-sweep" data-action="m-sweep-start">' +
       '<span class="m-obs-face-dot">' +
@@ -185,7 +185,7 @@ export const MObserve = (function () {
     faces += '</div>';
 
     // One track of five: All and the four types.
-    var track =
+    let track =
       '<div class="m-segmented m-obs-track" role="group" aria-label="Show">' +
       '<button type="button" class="m-seg-btn m-seg-active" aria-pressed="true" data-action="m-obs-filter" data-filter="all">All</button>';
     TYPES.forEach(function (type) {
@@ -200,9 +200,9 @@ export const MObserve = (function () {
 
     hideWords();
     _feedShown = FEED_PAGE;
-    var cardHTML = _renderObsCards(cid, 'all');
+    const cardHTML = _renderObsCards(cid, 'all');
 
-    var fab =
+    const fab =
       '<button class="m-fab" data-action="m-obs-new" aria-label="New observation">' + MC.ICONS.plus + '</button>';
 
     return (
@@ -223,8 +223,8 @@ export const MObserve = (function () {
 
   // The feed's observations under a filter, newest first.
   function _feedList(notes: readonly ClassObservation[], filter: string) {
-    var at = filter.indexOf(':');
-    var value = filter.substring(at + 1);
+    const at = filter.indexOf(':');
+    const value = filter.substring(at + 1);
     return notes.filter(function (note) {
       if (filter.startsWith('student:')) return note.studentId === toStudentId(value);
       if (filter.startsWith('sentiment:')) return note.type === value;
@@ -241,10 +241,10 @@ export const MObserve = (function () {
     toCard: (note: ClassObservation) => NoteCard,
     from: number,
   ) {
-    var html = '';
-    var lastGroup = from > 0 ? dayLabel(list[from - 1]) : '';
+    let html = '';
+    let lastGroup = from > 0 ? dayLabel(list[from - 1]) : '';
     list.slice(from, _feedShown).forEach(function (note) {
-      var group = dayLabel(note);
+      const group = dayLabel(note);
       if (group !== lastGroup) {
         html += '<h2 class="m-obs-day">' + MC.esc(group) + '</h2>';
         lastGroup = group;
@@ -262,8 +262,8 @@ export const MObserve = (function () {
 
   // html-safe: the empty state is fixed markup; the rest is _feedCardsHtml and _feedMoreHtml.
   function _renderObsCards(cid: string, filter: string) {
-    var read = readNotes(cid);
-    var list = _feedList(read.notes, filter);
+    const read = readNotes(cid);
+    const list = _feedList(read.notes, filter);
     if (!list.length) {
       return '<div class="m-empty"><div class="m-empty-title">No observations</div><div class="m-empty-subtitle">Tap + to record one</div></div>';
     }
@@ -273,13 +273,13 @@ export const MObserve = (function () {
   /* Show More: the next page of cards goes under the ones drawn; nothing
      above them is drawn again. */
   function showMore(cid: string) {
-    var container = document.getElementById('m-obs-cards');
+    const container = document.getElementById('m-obs-cards');
     if (!container) return;
-    var read = readNotes(cid);
-    var list = _feedList(read.notes, _activeFilter);
-    var from = Math.min(_feedShown, list.length);
+    const read = readNotes(cid);
+    const list = _feedList(read.notes, _activeFilter);
+    const from = Math.min(_feedShown, list.length);
     _feedShown = from + FEED_PAGE;
-    var more = container.querySelector('.m-obs-more-wrap');
+    const more = container.querySelector('.m-obs-more-wrap');
     if (more) more.remove();
     // html-safe: _feedCardsHtml and _feedMoreHtml are checked above.
     container.insertAdjacentHTML(
@@ -294,12 +294,12 @@ export const MObserve = (function () {
     _feedShown = FEED_PAGE;
     // Update pill active states
     document.querySelectorAll('.m-obs-track .m-seg-btn').forEach(function (btn) {
-      var on = btn.getAttribute('data-filter') === filter;
+      const on = btn.getAttribute('data-filter') === filter;
       btn.classList.toggle('m-seg-active', on);
       btn.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
     // Re-render cards
-    var container = document.getElementById('m-obs-cards');
+    const container = document.getElementById('m-obs-cards');
     if (container) {
       container.innerHTML = _renderObsCards(cid, filter);
     }
@@ -328,7 +328,7 @@ export const MObserve = (function () {
   }
 
   function _quotedNoticeHtml(quoted: string) {
-    var notice = noticeOf(quoted);
+    const notice = noticeOf(quoted);
     if (!notice) return '';
     return (
       '<div class="obs-notice" role="note"><b>' +
@@ -342,8 +342,8 @@ export const MObserve = (function () {
   /* The four types as tabs in a folder band, the chosen one filled. */
   // html-safe: the types' ids and names are constants.
   function _typeBandHtml() {
-    var tabs = TYPES.map(function (type) {
-      var on = _selectedSentiment === type.id;
+    const tabs = TYPES.map(function (type) {
+      const on = _selectedSentiment === type.id;
       return (
         '<button type="button" class="obs-band-tab' +
         (on ? ' on' : '') +
@@ -391,28 +391,28 @@ export const MObserve = (function () {
         '</span></div>'
       );
     }
-    var context = CONTEXTS.find(({ id }) => id === _selectedContext);
+    const context = CONTEXTS.find(({ id }) => id === _selectedContext);
     return _rowHtml('m-obs-ctx-row', 'context', 'Context', context ? _title(context.name) : '');
   }
 
   function _studentRowValue() {
-    var names = _selectedStudents.map(function (sid) {
+    const names = _selectedStudents.map(function (sid) {
       return shortName(_studentNow(sid));
     });
     return names.length <= 2 ? names.join(', ') : names.length + ' students';
   }
 
   function _assessmentTitle() {
-    var classId = classOf(_sheetCid);
-    var chosen = _selectedAssessment;
-    var piece = classId ? readAssessments(classId).find(({ id }) => id === chosen) : null;
+    const classId = classOf(_sheetCid);
+    const chosen = _selectedAssessment;
+    const piece = classId ? readAssessments(classId).find(({ id }) => id === chosen) : null;
     return piece ? piece.title || 'Assessment' : '';
   }
 
   function _competencyName() {
-    var classId = classOf(_sheetCid);
+    const classId = classOf(_sheetCid);
     if (!classId || !_selectedCompetency) return '';
-    var lines = readMap(classId).flatMap(section => section.lines);
+    const lines = readMap(classId).flatMap(section => section.lines);
     return lines.find(({ id }) => id === _selectedCompetency)?.name || 'Competency';
   }
 
@@ -431,17 +431,17 @@ export const MObserve = (function () {
   }
 
   function _refreshRows() {
-    var map: Record<string, () => string> = {
+    const map: Record<string, () => string> = {
       'm-obs-ctx-row': _contextRowHtml,
       'm-obs-stu-row': _studentRowHtml,
       'm-obs-link-rows': _linkRowsHtml,
     };
     Object.keys(map).forEach(function (id) {
-      var el = document.getElementById(id);
+      const el = document.getElementById(id);
       // html-safe: map holds _contextRowHtml, _studentRowHtml and _linkRowsHtml, all _rowHtml rows that escape their value.
       if (el) el.outerHTML = map[id]();
     });
-    var title = document.querySelector('#m-obs-edit .m-edit-form .m-edit-title');
+    const title = document.querySelector('#m-obs-edit .m-edit-form .m-edit-title');
     if (title && !_editing) title.textContent = _newTitle();
     _updateSubmitState();
   }
@@ -456,7 +456,7 @@ export const MObserve = (function () {
     return (
       _selectedDims
         .map(function (key) {
-          var tag = toTag(key);
+          const tag = toTag(key);
           return (
             '<span class="obs-tag-chip m-edit-tag"><span class="dim-dot" style="background:' +
             tag.colour +
@@ -476,7 +476,7 @@ export const MObserve = (function () {
 
   /* No note for a new observation. */
   function _editSheetHtml(note?: ClassObservation, card?: NoteCard) {
-    var isNew = !note || !card;
+    const isNew = !note || !card;
     return (
       '<div class="m-obs-edit" id="m-obs-edit">' +
       '<div class="m-edit-form"><div class="m-edit-top">' +
@@ -519,7 +519,7 @@ export const MObserve = (function () {
 
   /* A picker inside the sheet: Context (one choice, None last) or Tags
      (several, in the tag menu's sections). */
-  var PICKER_TITLE: Record<string, string> = {
+  const PICKER_TITLE: Record<string, string> = {
     context: 'Context',
     tags: 'Tags',
     students: 'Students',
@@ -527,9 +527,9 @@ export const MObserve = (function () {
     competency: 'Competency',
   };
   /* Several can be picked in these; the others close on a tap. */
-  var PICKER_MULTI: Record<string, boolean> = { tags: true, students: true };
+  const PICKER_MULTI: Record<string, boolean> = { tags: true, students: true };
 
-  var _title = (s: string) =>
+  const _title = (s: string) =>
     String(s).replace(/(^|\s)(?!(?:and|of|to|the|a|in|for|on|with)\b)([a-z])/g, (m, sp, ch) => sp + ch.toUpperCase());
 
   function _pickRow(
@@ -575,32 +575,32 @@ export const MObserve = (function () {
   }
 
   /* Each picker's rows. A teacher with no class yet has none to pick from. */
-  var PICKER_ROWS: Record<string, () => string> = {
+  const PICKER_ROWS: Record<string, () => string> = {
     context: function () {
-      var rows = CONTEXTS.map(({ id, name }) => _pickRow('context', id, _title(name), _selectedContext === id));
+      const rows = CONTEXTS.map(({ id, name }) => _pickRow('context', id, _title(name), _selectedContext === id));
       return rows.join('') + _pickRow('context', '', 'None', !_selectedContext, { none: true });
     },
     tags: function () {
-      var classId = classOf(_sheetCid);
-      var rows = (classId ? readTags(classId) : []).flatMap(({ name, tags }) => [
+      const classId = classOf(_sheetCid);
+      const rows = (classId ? readTags(classId) : []).flatMap(({ name, tags }) => [
         '<div class="m-pick-section">' + MC.esc(_title(name)) + '</div>',
         ...tags.map(tag => _pickRow('tags', tag.id, tag.name, _selectedDims.includes(tag.id), { dot: tag.colour })),
       ]);
       return rows.join('');
     },
     students: function () {
-      var picked = _selectedStudents;
-      var rows = studentsOf(_sheetCid).map(({ id, name }) =>
+      const picked = _selectedStudents;
+      const rows = studentsOf(_sheetCid).map(({ id, name }) =>
         _pickRow('students', id, name, picked.includes(id), { search: name }),
       );
       return _searchHtml('Search students') + rows.join('');
     },
     assessment: function () {
-      var classId = classOf(_sheetCid);
-      var rows = (classId ? readAssessments(classId) : []).map(function ({ id, title, assigned }) {
-        var name = title || 'Untitled';
-        var day = { month: 'short', day: 'numeric' } as const;
-        var meta = assigned ? new Date(assigned + 'T12:00:00').toLocaleDateString('en-CA', day) : '';
+      const classId = classOf(_sheetCid);
+      const rows = (classId ? readAssessments(classId) : []).map(function ({ id, title, assigned }) {
+        const name = title || 'Untitled';
+        const day = { month: 'short', day: 'numeric' } as const;
+        const meta = assigned ? new Date(assigned + 'T12:00:00').toLocaleDateString('en-CA', day) : '';
         return _pickRow('assessment', id, name, _selectedAssessment === id, { search: name, meta: meta });
       });
       return (
@@ -610,8 +610,8 @@ export const MObserve = (function () {
       );
     },
     competency: function () {
-      var classId = classOf(_sheetCid);
-      var rows = (classId ? readMap(classId) : []).flatMap(({ name, lines }) => [
+      const classId = classOf(_sheetCid);
+      const rows = (classId ? readMap(classId) : []).flatMap(({ name, lines }) => [
         // A heading over one competency of the same name only says it twice.
         lines.length === 1 && lines[0].name === name ? '' : '<div class="m-pick-section">' + MC.esc(name) + '</div>',
         ...lines.map(line =>
@@ -629,8 +629,8 @@ export const MObserve = (function () {
   /* A picker inside the sheet, in place of the form. */
   function openPicker(kind: string) {
     if (kind === 'context' && _contextFixed()) return;
-    var form = document.querySelector('#m-obs-edit .m-edit-form') as HTMLElement | null;
-    var pick = document.getElementById('m-obs-edit-picker') as HTMLElement | null;
+    const form = document.querySelector('#m-obs-edit .m-edit-form') as HTMLElement | null;
+    const pick = document.getElementById('m-obs-edit-picker') as HTMLElement | null;
     if (!form || !pick) return;
     pick.setAttribute('data-kind', kind);
     // html-safe: PICKER_TITLE is a constant map; PICKER_ROWS' rows (_pickRow) escape every value and label; dots are constants.
@@ -650,7 +650,7 @@ export const MObserve = (function () {
       '</div>';
     form.hidden = true;
     pick.hidden = false;
-    var first = pick.querySelector('[aria-checked="true"]') || pick.querySelector('.m-pick-row');
+    const first = pick.querySelector('[aria-checked="true"]') || pick.querySelector('.m-pick-row');
     if (first) (first as HTMLElement).focus();
   }
 
@@ -668,10 +668,10 @@ export const MObserve = (function () {
     else if (kind === 'tags') toggleDim(val);
     else if (kind === 'students') selectStudent(val);
     if (PICKER_MULTI[kind]) {
-      var on = (kind === 'tags' ? _selectedDims : _selectedStudents).some(id => id === val);
+      const on = (kind === 'tags' ? _selectedDims : _selectedStudents).some(id => id === val);
       if (btn) {
         btn.setAttribute('aria-checked', String(on));
-        var chk = btn.querySelector('.m-pick-check');
+        const chk = btn.querySelector('.m-pick-check');
         if (chk) chk.textContent = on ? '\u2713' : '';
       }
       return;
@@ -689,9 +689,9 @@ export const MObserve = (function () {
     // A section heading shows only while a row under it does.
     (document.querySelectorAll('#m-obs-edit-picker .m-pick-section') as NodeListOf<HTMLElement>).forEach(
       function (head) {
-        var shown = false;
+        let shown = false;
         for (
-          var el = head.nextElementSibling as HTMLElement | null;
+          let el = head.nextElementSibling as HTMLElement | null;
           el && !el.classList.contains('m-pick-section');
           el = el.nextElementSibling as HTMLElement | null
         ) {
@@ -703,8 +703,8 @@ export const MObserve = (function () {
   }
 
   function closePicker() {
-    var form = document.querySelector('#m-obs-edit .m-edit-form') as HTMLElement | null;
-    var pick = document.getElementById('m-obs-edit-picker') as HTMLElement | null;
+    const form = document.querySelector('#m-obs-edit .m-edit-form') as HTMLElement | null;
+    const pick = document.getElementById('m-obs-edit-picker') as HTMLElement | null;
     if (!form || !pick) return;
     pick.hidden = true;
     pick.innerHTML = '';
@@ -714,14 +714,14 @@ export const MObserve = (function () {
   }
 
   function _refreshEditTags() {
-    var tags = document.getElementById('m-obs-edit-tags');
+    const tags = document.getElementById('m-obs-edit-tags');
     if (tags) tags.innerHTML = _tagChipsHtml();
   }
 
   /* A new observation: the same sheet, with a Student row and the links.
      The + button opens it empty; "Write Your Own…" opens it for one
      student. Unsent text waits for next time. */
-  var _newDraft = '';
+  let _newDraft = '';
   function presentNewObsSheet(cid: string, presetSid?: string | string[] | null | undefined) {
     resetSheetState();
     _sheetCid = cid;
@@ -729,7 +729,7 @@ export const MObserve = (function () {
     _selectedStudents = [presetSid || []].flat().map(toStudentId);
     MC.presentSheet(_editSheetHtml(), {
       onClose: function () {
-        var ta = document.getElementById('m-obs-text') as HTMLTextAreaElement | null;
+        const ta = document.getElementById('m-obs-text') as HTMLTextAreaElement | null;
         if (ta && !_saved) _newDraft = ta.value;
         resetSheetState();
       },
@@ -740,20 +740,20 @@ export const MObserve = (function () {
 
   // The words box takes the cursor inside the tap, as the sheet rises: 400 ms later iOS moved the sheet a second time.
   function _focusWords() {
-    var ta = document.getElementById('m-obs-text');
+    const ta = document.getElementById('m-obs-text');
     if (ta && ta.focus) ta.focus({ preventScroll: true });
   }
 
   /* ── Edit Observation Sheet ──────────────────────────────────── */
   function presentEditObsSheet(cid: string, sid: string, obId: string) {
-    var read = readNotes(cid);
-    var note = findNote(read, sid, obId);
+    const read = readNotes(cid);
+    const note = findNote(read, sid, obId);
     if (!note) {
       MC.showToast('Observation not found');
       return;
     }
 
-    var words = changeable(note);
+    const words = changeable(note);
     _sheetCid = cid;
     _editing = note;
     _selectedStudents = [note.studentId];
@@ -766,16 +766,16 @@ export const MObserve = (function () {
   }
 
   /* ── Sheet state management ─────────────────────────────────── */
-  var _sheetCid: string | null = null; // the class the sheet was opened on
-  var _editing: ClassObservation | null = null; // the observation being changed; null for a new one
-  var _selectedStudents: StudentId[] = [];
-  var _selectedSentiment: ObservationType | null = null;
-  var _selectedContext: ObservationContext | null = null;
-  var _isFromReflection = false;
-  var _selectedDims: TagId[] = [];
-  var _selectedAssessment: AssessmentId | null = null;
-  var _selectedCompetency: RowId | null = null;
-  var _saved = false;
+  let _sheetCid: string | null = null; // the class the sheet was opened on
+  let _editing: ClassObservation | null = null; // the observation being changed; null for a new one
+  let _selectedStudents: StudentId[] = [];
+  let _selectedSentiment: ObservationType | null = null;
+  let _selectedContext: ObservationContext | null = null;
+  let _isFromReflection = false;
+  let _selectedDims: TagId[] = [];
+  let _selectedAssessment: AssessmentId | null = null;
+  let _selectedCompetency: RowId | null = null;
+  let _saved = false;
 
   function resetSheetState() {
     _editing = null;
@@ -794,8 +794,8 @@ export const MObserve = (function () {
   }
 
   function selectStudent(sid: string) {
-    var id = toStudentId(sid);
-    var rest = _selectedStudents.filter(each => each !== id);
+    const id = toStudentId(sid);
+    const rest = _selectedStudents.filter(each => each !== id);
     _selectedStudents = rest.length < _selectedStudents.length ? rest : rest.concat(id);
     _updateSubmitState();
   }
@@ -803,7 +803,7 @@ export const MObserve = (function () {
   function setSentiment(val: string) {
     _selectedSentiment = _selectedSentiment === val ? null : (TYPES.find(({ id }) => id === val)?.id ?? null);
     document.querySelectorAll('#m-obs-edit .obs-band-tab').forEach(function (tab) {
-      var on = tab.getAttribute('data-sentiment') === _selectedSentiment;
+      const on = tab.getAttribute('data-sentiment') === _selectedSentiment;
       tab.classList.toggle('on', on);
       tab.setAttribute('aria-pressed', String(on));
     });
@@ -812,19 +812,19 @@ export const MObserve = (function () {
   function setContext(val: string) {
     if (_contextFixed()) return;
     _selectedContext = _selectedContext === val ? null : _contextNamed(val);
-    var row = document.getElementById('m-obs-ctx-row');
+    const row = document.getElementById('m-obs-ctx-row');
     if (row) row.outerHTML = _contextRowHtml();
   }
 
   function toggleDim(val: string) {
-    var id = toTagId(val);
+    const id = toTagId(val);
     _selectedDims = _selectedDims.includes(id) ? _selectedDims.filter(each => each !== id) : _selectedDims.concat(id);
     _refreshEditTags();
   }
 
   function _updateSubmitState() {
-    var btn = document.getElementById('m-obs-submit') as HTMLButtonElement | null;
-    var text = document.getElementById('m-obs-text') as HTMLTextAreaElement | null;
+    const btn = document.getElementById('m-obs-submit') as HTMLButtonElement | null;
+    const text = document.getElementById('m-obs-text') as HTMLTextAreaElement | null;
     if (btn) {
       btn.disabled = !_selectedStudents.length || !(text && text.value.trim());
       if (text && !_editing) _newDraft = text.value;
@@ -832,16 +832,16 @@ export const MObserve = (function () {
   }
 
   function saveObservation(cid: string) {
-    var text = ((document.getElementById('m-obs-text') || {}) as { value?: string }).value || '';
+    const text = ((document.getElementById('m-obs-text') || {}) as { value?: string }).value || '';
     if (_editing) _saveChange(cid, _editing, text);
     else _saveNew(cid, text);
   }
 
   function _saveChange(cid: string, note: ClassObservation, text: string) {
-    var classId = classOf(cid);
+    const classId = classOf(cid);
     if (!classId || !text.trim()) return;
-    var words = { text: text, type: _selectedSentiment, context: _selectedContext, tagIds: _selectedDims };
-    var said = changeObservation(classId, note.studentId, note.id, words);
+    const words = { text: text, type: _selectedSentiment, context: _selectedContext, tagIds: _selectedDims };
+    const said = changeObservation(classId, note.studentId, note.id, words);
     MC.haptic();
     if (said !== 'changed') {
       MC.showToast(notSaved('no room'));
@@ -852,9 +852,9 @@ export const MObserve = (function () {
 
   /* The words without @name, #tag and !type, which pick here as they do on the computer. */
   function _withoutShorthand(cid: string, text: string) {
-    var classId = classOf(cid);
-    var tags = classId ? readTags(classId).flatMap(group => group.tags) : [];
-    var said = parsed(text, tags, studentsOf(cid));
+    const classId = classOf(cid);
+    const tags = classId ? readTags(classId).flatMap(group => group.tags) : [];
+    const said = parsed(text, tags, studentsOf(cid));
     _selectedStudents = [...new Set([..._selectedStudents, ...said.students.map(({ id }) => id)])];
     _selectedDims = [...new Set([..._selectedDims, ...said.tags.map(({ id }) => id)])];
     _selectedSentiment = said.type ?? _selectedSentiment;
@@ -864,19 +864,19 @@ export const MObserve = (function () {
 
   /* The words as a starter, first, so this observation counts as written from it. Null when it isn't asked for. */
   function _keepStarter(words: NewStarter) {
-    var box = document.getElementById('m-obs-save-starter') as HTMLInputElement | null;
+    const box = document.getElementById('m-obs-save-starter') as HTMLInputElement | null;
     return box && box.checked ? addStarter(words) : null;
   }
 
   function _saveNew(cid: string, typed: string) {
-    var classId = classOf(cid);
-    var text = _withoutShorthand(cid, typed);
+    const classId = classOf(cid);
+    const text = _withoutShorthand(cid, typed);
     if (!classId || !text || !_selectedStudents.length) return;
-    var words = { text: text, type: _selectedSentiment, context: _selectedContext, tagIds: _selectedDims };
-    var assessmentId = _selectedAssessment;
-    var more = { assessmentId: assessmentId, mapLineId: _selectedCompetency, starterId: _keepStarter(words) };
-    var sids = _selectedStudents;
-    var said = sids.map(sid => addOne(classId!, sid, { ...words, ...more }).added);
+    const words = { text: text, type: _selectedSentiment, context: _selectedContext, tagIds: _selectedDims };
+    const assessmentId = _selectedAssessment;
+    const more = { assessmentId: assessmentId, mapLineId: _selectedCompetency, starterId: _keepStarter(words) };
+    const sids = _selectedStudents;
+    const said = sids.map(sid => addOne(classId!, sid, { ...words, ...more }).added);
 
     MC.haptic();
     if (said.some(each => each !== 'added')) {
@@ -888,7 +888,7 @@ export const MObserve = (function () {
     }
     _newDraft = '';
     // A new concern offers to flag the students who aren't flagged yet.
-    var toFlag =
+    const toFlag =
       words.type === 'concern'
         ? sids.flatMap(sid => studentsOf(cid).filter(({ id, flagged }) => id === sid && !flagged))
         : [];
@@ -909,8 +909,8 @@ export const MObserve = (function () {
   }
 
   function _showFlagOffer(students: Student[]) {
-    var pickEl = document.getElementById('m-obs-edit-picker') as HTMLElement | null;
-    var form = document.querySelector('#m-obs-edit .m-edit-form') as HTMLElement | null;
+    const pickEl = document.getElementById('m-obs-edit-picker') as HTMLElement | null;
+    const form = document.querySelector('#m-obs-edit .m-edit-form') as HTMLElement | null;
     if (!pickEl || !form) return;
     // html-safe: names go through MC.esc; the ids are students' ids.
     pickEl.innerHTML =
@@ -934,7 +934,7 @@ export const MObserve = (function () {
   }
 
   function flagFromSheet(cid: string, sid: string, btn: HTMLElement | null | undefined) {
-    var classId = classOf(cid);
+    const classId = classOf(cid);
     if (classId) setFlagged(classId, toStudentId(sid), true);
     if (btn) (btn.parentNode as Node).removeChild(btn);
     if (!document.querySelector('#m-obs-edit-picker .m-flag-btn')) {
@@ -950,14 +950,14 @@ export const MObserve = (function () {
 
   /* The phone deletes a note kept as one for several students for all of them, and says nothing of the others. */
   function _copyOf(cid: string, sid: string, obId: string): Copy | null {
-    var classId = classOf(cid);
-    var note = findNote(readNotes(cid), sid, obId);
+    const classId = classOf(cid);
+    const note = findNote(readNotes(cid), sid, obId);
     return classId && note && { classId: classId, studentId: note.studentId, id: note.id, isForAll: true };
   }
 
   /* At once and for good: the Undo of one just posted. */
   function deleteObservation(cid: string, sid: string, obId: string) {
-    var copy = _copyOf(cid, sid, obId);
+    const copy = _copyOf(cid, sid, obId);
     if (copy) takeAway(copy);
     if (copy && readDeletedObservation() === copy) deleteForGood();
     _refreshFeed(cid, false);
@@ -965,7 +965,7 @@ export const MObserve = (function () {
 
   /* One tap hides the card and offers Undo for six seconds. */
   function holdDelete(cid: string, sid: string | null, obId: string | null) {
-    var note = sid && obId ? findNote(readNotes(cid), sid, obId) : null;
+    const note = sid && obId ? findNote(readNotes(cid), sid, obId) : null;
     if (!note) return _refreshFeed(cid, false);
     // One with follow-ups asks first; a swiped card goes back meanwhile.
     if (note.followUps.length) _refreshFeed(cid, false);
@@ -975,9 +975,9 @@ export const MObserve = (function () {
   }
 
   function _hold(cid: string, sid: string, obId: string) {
-    var copy = _copyOf(cid, sid, obId);
+    const copy = _copyOf(cid, sid, obId);
     if (copy) takeAway(copy);
-    var isWaiting = function () {
+    const isWaiting = function () {
       return copy !== null && readDeletedObservation() === copy;
     };
     MC.haptic();
@@ -1003,8 +1003,8 @@ export const MObserve = (function () {
      but are never saved as their own.
      → { items: QuickStarter[], suggested } */
   function quickStarters() {
-    var { areSuggested, starters } = readPhoneStarters(null);
-    var items = starters.map(function ({ starter }, i): QuickStarter {
+    const { areSuggested, starters } = readPhoneStarters(null);
+    const items = starters.map(function ({ starter }, i): QuickStarter {
       return {
         key: areSuggested ? 'suggested-' + i : starter.id,
         id: areSuggested ? null : starter.id,
@@ -1021,12 +1021,12 @@ export const MObserve = (function () {
      block in the feed's 74 px column, and "Write Your Own…" last, which
      opens the observation sheet for that student. */
   function presentQuickMenu(cid: string, sid: string) {
-    var st = studentsOf(cid).find(function (each) {
+    const st = studentsOf(cid).find(function (each) {
       return each.id === toStudentId(sid);
     });
     if (!st) return;
 
-    var html =
+    let html =
       '<div class="m-quick-top">' +
       '<div class="m-quick-title" id="m-quick-title">' +
       MC.esc(st.name) +
@@ -1037,7 +1037,7 @@ export const MObserve = (function () {
       '<button class="m-quick-row m-quick-own" data-action="m-obs-quick-compose" data-sid="' +
       sid +
       '"><span class="m-quick-row-text">Write Your Own\u2026</span><span class="m-quick-row-car" aria-hidden="true">\u203a</span></button>';
-    var starters = quickStarters();
+    const starters = quickStarters();
     starters.items.forEach(function (tmpl) {
       html +=
         '<button class="m-quick-row" data-action="m-obs-quick-post" data-sid="' +
@@ -1061,12 +1061,12 @@ export const MObserve = (function () {
   }
 
   function quickPost(cid: string, sid: string, templateKey: string) {
-    var classId = classOf(cid);
-    var starter = quickStarters().items.find(function (each) {
+    const classId = classOf(cid);
+    const starter = quickStarters().items.find(function (each) {
       return each.key === templateKey;
     });
     if (!classId || !starter) return;
-    var { added, id } = addOne(classId, toStudentId(sid), {
+    const { added, id } = addOne(classId, toStudentId(sid), {
       text: starter.text,
       type: starter.sentiment,
       context: starter.context,
@@ -1091,18 +1091,18 @@ export const MObserve = (function () {
 
   /* Swipe a card left to delete it (with the same Undo toast). A short
      swipe springs back. */
-  var _swipe: ObserveSwipe | null = null;
-  var _swipeEndedAt = 0;
+  let _swipe: ObserveSwipe | null = null;
+  let _swipeEndedAt = 0;
   function _swipeStart(e: TouchEvent) {
-    var card = ((e.target as HTMLElement).closest &&
+    const card = ((e.target as HTMLElement).closest &&
       (e.target as HTMLElement).closest('#m-obs-cards .m-obs-card[data-action]')) as HTMLElement | null;
     if (!card || e.touches.length !== 1) return;
     _swipe = { card: card, x: e.touches[0].clientX, y: e.touches[0].clientY, dx: 0, on: false };
   }
   function _swipeMove(e: TouchEvent) {
     if (!_swipe) return;
-    var dx = e.touches[0].clientX - _swipe.x;
-    var dy = e.touches[0].clientY - _swipe.y;
+    const dx = e.touches[0].clientX - _swipe.x;
+    const dy = e.touches[0].clientY - _swipe.y;
     if (!_swipe.on) {
       if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
       if (Math.abs(dy) > Math.abs(dx) || dx > 0) {
@@ -1117,15 +1117,15 @@ export const MObserve = (function () {
   }
   function _swipeEnd() {
     if (!_swipe) return;
-    var sw = _swipe;
+    const sw = _swipe;
     _swipe = null;
     if (!sw.on) return;
     _swipeEndedAt = Date.now();
     sw.card.classList.remove('m-obs-swiping');
     if (-sw.dx > sw.card.offsetWidth * 0.35) {
       sw.card.style.transform = 'translateX(-110%)';
-      var sid = sw.card.getAttribute('data-sid');
-      var obId = sw.card.getAttribute('data-obid');
+      const sid = sw.card.getAttribute('data-sid');
+      const obId = sw.card.getAttribute('data-obid');
       setTimeout(function () {
         holdDelete(openClassId() || '', sid, obId);
       }, 150);
@@ -1157,11 +1157,11 @@ export const MObserve = (function () {
   }
 
   function _refreshFeed(cid: string, highlightFirst: boolean) {
-    var container = document.getElementById('m-obs-cards');
+    const container = document.getElementById('m-obs-cards');
     if (container) {
       container.innerHTML = _renderObsCards(cid, _activeFilter);
       if (highlightFirst) {
-        var first = container.querySelector('.m-obs-card');
+        const first = container.querySelector('.m-obs-card');
         if (first) first.classList.add('m-post-new');
       }
     }

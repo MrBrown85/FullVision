@@ -1,5 +1,5 @@
 // @ts-check
-/* report-one.js — One Report: a class's progress report as one list of parts.
+/* report-one.ts — One Report: a class's progress report as one list of parts.
    The teacher switches parts on and off and puts them in order; the parts
    flow down the page and on to the next, a table carrying on between its
    rows under "(continued)". It replaces the choice between the Quick
@@ -46,7 +46,7 @@ export const ReportOne = (function () {
      the part is cut between pages ('gr' rows of the Assessments table,
      'table' rows of the block's one table, 'grades' Assignment Grades).
      rows: the selector of a row a teacher can remove and of its name. */
-  var PARTS: Record<string, ROPartDef> = {
+  const PARTS: Record<string, ROPartDef> = {
     header: { label: 'Letterhead', group: 0, locked: true },
     proficiency: {
       label: 'Proficiency',
@@ -169,7 +169,7 @@ export const ReportOne = (function () {
     'student-reflection-learning': { label: 'Reflection: My Learning', group: 2, wording: true, split: 'table' },
     'student-reflection-habits': { label: 'Reflection: My Habits', group: 2, wording: true, split: 'table' },
     'text-block': { label: 'Your Own Text', group: 3 },
-    // At the bottom of the last page, or after the part above it (report-response.js).
+    // At the bottom of the last page, or after the part above it (report-response.ts).
     'parent-response': {
       label: 'Parent / Guardian Response',
       group: 3,
@@ -178,10 +178,10 @@ export const ReportOne = (function () {
       options: window.ReportResponse.OPTIONS,
     },
   };
-  var ORDER = Object.keys(PARTS);
-  var PINNED = 'parent-response';
-  var docks = window.ReportResponse.docks;
-  var FEEDBACK: ROFeedback[] = [
+  const ORDER = Object.keys(PARTS);
+  const PINNED = 'parent-response';
+  const docks = window.ReportResponse.docks;
+  const FEEDBACK: ROFeedback[] = [
     { key: 'fb-rubrics', opt: 'rubrics', label: 'Rubrics' },
     { key: 'fb-comments', opt: 'comments', label: 'Assessment Comments' },
     { key: 'fb-observations', opt: 'observations', label: 'Observations' },
@@ -193,7 +193,7 @@ export const ReportOne = (function () {
      old palette is still a part of a report that was built with it. */
   function _def(key: string): ROPartDef | null {
     if (PARTS[key]) return PARTS[key];
-    var b = S() && S().BLOCKS[key];
+    const b = S() && S().BLOCKS[key];
     return b ? { label: b.label, group: 1, legacy: true } : null;
   }
 
@@ -201,41 +201,41 @@ export const ReportOne = (function () {
      (Colin, 2026-11-13): a report saved with one has Assessments in its
      place, with the choices it had. Missing Work beside Assessments is
      already in the list (its Missing rows) and goes. */
-  var FOLDED: Record<string, number> = { 'grade-table': 1, 'missing-work': 1 };
+  const FOLDED: Record<string, number> = { 'grade-table': 1, 'missing-work': 1 };
   function _fold(raw: RORaw) {
-    var parts = Array.isArray(raw.parts) ? raw.parts.slice() : [];
-    var per = (raw.perStudent && typeof raw.perStudent === 'object' ? raw.perStudent : {}) as Record<
+    const parts = Array.isArray(raw.parts) ? raw.parts.slice() : [];
+    const per = (raw.perStudent && typeof raw.perStudent === 'object' ? raw.perStudent : {}) as Record<
       string,
       Partial<ROPer>
     >;
-    var lists: string[][] = [parts];
+    const lists: string[][] = [parts];
     Object.keys(per).forEach(function (sid) {
       if (per[sid] && Array.isArray(per[sid].on)) lists.push(per[sid].on);
       if (per[sid] && Array.isArray(per[sid].off)) lists.push(per[sid].off);
     });
-    var any = lists.some(function (l) {
+    const any = lists.some(function (l) {
       return l.some(function (k) {
         return FOLDED[k];
       });
     });
     if (!any) return raw;
     raw = _clone(raw);
-    var options = (raw.options && typeof raw.options === 'object' ? raw.options : {}) as Record<
+    const options = (raw.options && typeof raw.options === 'object' ? raw.options : {}) as Record<
       string,
       Record<string, unknown>
     >;
     // Assignment Grades becomes the list where both are on (Missing Work's
     // rows are in it); Missing Work alone becomes Only Missing Work.
-    var into =
+    const into =
       parts.indexOf('assessments') >= 0 ? null : parts.indexOf('grade-table') >= 0 ? 'grade-table' : 'missing-work';
-    var out: string[] = [];
+    const out: string[] = [];
     parts.forEach(function (k) {
       if (!FOLDED[k]) return out.push(k);
       if (k !== into) return;
       out.push('assessments');
-      var o: Record<string, unknown> = {};
+      const o: Record<string, unknown> = {};
       if (k === 'grade-table') {
-        var g = options['grade-table'] || {};
+        const g = options['grade-table'] || {};
         o.organize = g.organize === 'date' || g.organize == null ? 'month' : g.organize;
         ['order', 'columns', 'range', 'per'].forEach(function (x) {
           if (g[x] != null) o[x] = g[x];
@@ -252,8 +252,8 @@ export const ReportOne = (function () {
     delete options['grade-table'];
     delete options['missing-work'];
     raw.options = options;
-    var swap = function (l: string[] | undefined) {
-      var seen: Record<string, boolean> = {};
+    const swap = function (l: string[] | undefined) {
+      const seen: Record<string, boolean> = {};
       return (l || [])
         .map(function (k) {
           return FOLDED[k] ? 'assessments' : k;
@@ -265,7 +265,7 @@ export const ReportOne = (function () {
         });
     };
     Object.keys(raw.perStudent || {}).forEach(function (sid) {
-      var p = (raw.perStudent as Record<string, { on?: string[]; off?: string[] }>)[sid];
+      const p = (raw.perStudent as Record<string, { on?: string[]; off?: string[] }>)[sid];
       if (!p || typeof p !== 'object') return;
       p.on = swap(p.on);
       p.off = swap(p.off);
@@ -282,8 +282,8 @@ export const ReportOne = (function () {
   function normalize(raw: RORaw | null): ROModel {
     raw = raw && typeof raw === 'object' ? raw : {};
     raw = _fold(raw);
-    var seen: Record<string, boolean> = {};
-    var parts = (Array.isArray(raw.parts) ? raw.parts : []).filter(function (k) {
+    const seen: Record<string, boolean> = {};
+    let parts = (Array.isArray(raw.parts) ? raw.parts : []).filter(function (k) {
       if (typeof k !== 'string' || seen[k] || !_def(k)) return false;
       seen[k] = true;
       return true;
@@ -294,13 +294,13 @@ export const ReportOne = (function () {
         return k !== 'header';
       }),
     );
-    var obj = function (x: unknown) {
+    const obj = function (x: unknown) {
       return x && typeof x === 'object' && !Array.isArray(x) ? _clone(x) : {};
     };
-    var fb = obj(raw.feedback);
-    var per = obj(raw.perStudent);
+    const fb = obj(raw.feedback);
+    const per = obj(raw.perStudent);
     Object.keys(per).forEach(function (sid) {
-      var p = obj(per[sid]);
+      const p = obj(per[sid]);
       per[sid] = {
         on: Array.isArray(p.on) ? p.on.filter(_def) : [],
         off: Array.isArray(p.off) ? p.off.filter(_def) : [],
@@ -324,8 +324,8 @@ export const ReportOne = (function () {
 
   /* A class's Quick Report choices (reportConfig.gradeReport) as a model. */
   function fromGrade(saved: GradeReportListOpts | null | undefined) {
-    var o = G().options(saved);
-    var parts = ['header', 'assessments'];
+    const o = G().options(saved);
+    const parts = ['header', 'assessments'];
     if (o.summary) parts.push('category-summary');
     parts.push('course-grade');
     if (o.feedback && o.termComment) parts.push('teacher-narrative');
@@ -348,15 +348,15 @@ export const ReportOne = (function () {
      they print, side by side, row by row, with their options, lines and
      the blocks left off one student. The form itself is not changed. */
   function fromForm(form: RsSaved | null | undefined) {
-    var f = S().normalizeForm(form) as ROForm;
-    var parts: string[] = [];
-    var options: Record<string, Record<string, unknown>> = {};
-    var lines: Record<string, number> = {};
+    const f = S().normalizeForm(form) as ROForm;
+    let parts: string[] = [];
+    const options: Record<string, Record<string, unknown>> = {};
+    const lines: Record<string, number> = {};
     f.sides.forEach(function (sd) {
       sd.rows.forEach(function (row) {
         row.cells.forEach(function (c) {
           parts.push(c.block);
-          var o = Object.assign({}, c.options || {});
+          const o = Object.assign({}, c.options || {});
           if (c.noEvidence) o.noEvidence = c.noEvidence;
           if (Object.keys(o).length) options[c.block] = o;
           if (c.lines != null) lines[c.block] = c.lines;
@@ -371,16 +371,16 @@ export const ReportOne = (function () {
         })
         .concat([f.pinned]);
     }
-    var per: Record<string, { off: string[] }> = {};
+    const per: Record<string, { off: string[] }> = {};
     Object.keys(f.perStudent || {}).forEach(function (sid) {
-      var off = S().hiddenFor(f, sid);
+      const off = S().hiddenFor(f, sid);
       if (off.length) per[sid] = { off: off.slice() };
     });
     return normalize({ setup: f.id || '', parts: parts, options: options, lines: lines, perStudent: per });
   }
 
   function modelFor(reportConfig: RORc) {
-    var rc = reportConfig || {};
+    const rc = reportConfig || {};
     if (rc.one && typeof rc.one === 'object') return normalize(rc.one);
     if (rc.progressMode === 'build' && rc.form) return fromForm(rc.form);
     if (rc.progressMode !== 'grade' && rc.form && !rc.gradeReport) return fromForm(rc.form);
@@ -393,14 +393,14 @@ export const ReportOne = (function () {
     return (sid && m.perStudent[sid]) || null;
   }
   function available(key: string, cid: string) {
-    var d = _def(key);
+    const d = _def(key);
     return !!d && !(d.notIn && d.notIn.indexOf(_mode(cid)) >= 0) && (!d.offered || d.offered(cid));
   }
   /* Is the part on: for the class, or with sid for that student. */
   function isOn(m: ROModel, key: string, sid?: string) {
-    var fb = _fb(key);
+    const fb = _fb(key);
     if (fb) return !!m.feedback[fb.opt];
-    var p = _per(m, sid!);
+    const p = _per(m, sid!);
     if (p && p.off.indexOf(key) >= 0) return false;
     if (p && p.on.indexOf(key) >= 0) return true;
     return m.parts.indexOf(key) >= 0;
@@ -413,11 +413,11 @@ export const ReportOne = (function () {
   /* Where a part switched on goes: after the last part that comes before
      it in the registry's order. */
   function _insert(list: string[], key: string) {
-    var idx = ORDER.indexOf(key);
+    let idx = ORDER.indexOf(key);
     if (idx < 0) idx = ORDER.length;
-    var at = 0;
+    let at = 0;
     list.forEach(function (k, i) {
-      var j = ORDER.indexOf(k);
+      const j = ORDER.indexOf(k);
       if (j >= 0 && j < idx) at = i + 1;
     });
     list.splice(at, 0, key);
@@ -426,8 +426,8 @@ export const ReportOne = (function () {
      docked response is last; one that follows the part above it keeps its
      place. */
   function order(m: ROModel, sid?: string) {
-    var p = _per(m, sid!);
-    var list = m.parts.filter(function (k) {
+    const p = _per(m, sid!);
+    let list = m.parts.filter(function (k) {
       return !(p && p.off.indexOf(k) >= 0);
     });
     if (p)
@@ -444,15 +444,15 @@ export const ReportOne = (function () {
   }
   /* The parts not on the report, by group, for Add a Part. */
   function offParts(m: ROModel, cid: string, sid?: string) {
-    var on = order(m, sid);
+    const on = order(m, sid);
     return ORDER.filter(function (k) {
       return on.indexOf(k) < 0 && available(k, cid);
     });
   }
   function label(key: string, cid: string) {
-    var fb = _fb(key);
+    const fb = _fb(key);
     if (fb) return fb.label;
-    var d = _def(key);
+    const d = _def(key);
     if (!d) return key;
     return (d.labelIn && d.labelIn[_mode(cid)]) || d.label;
   }

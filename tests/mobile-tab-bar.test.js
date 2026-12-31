@@ -86,7 +86,7 @@ describe('MTabBar', () => {
     MTabBar.remember('grade');
     expect(MTabBar.open(() => {})).toBe('grade');
     expect(shell).toContain('MTabBar.remember(tab);');
-    // The page runs its files from its entry, teacher-mobile/entry.js, in its order (es-modules-plan.md, slice 10).
+    // The page runs its files from its entry, teacher-mobile/entry.js, in its order.
     const files = phoneFiles();
     expect(files.indexOf('teacher-mobile/tab-bar.ts')).toBeGreaterThan(-1);
     expect(files.indexOf('teacher-mobile/tab-bar.ts')).toBeLessThan(files.indexOf('teacher-mobile/shell.ts'));

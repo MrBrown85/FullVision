@@ -1,4 +1,4 @@
-// The student-submit request handler (docs/STUDENT-VOICE-PLAN.md, PR 6).
+// The student-submit request handler.
 //
 // A student's phone posts here; nothing else does. The student card's routes
 // are in card-routes.ts: card, verify (with the card's code), add-card, page, seen and done; and the routes
@@ -12,7 +12,7 @@
 // writing-routes.ts: writing, writing-save and writing-send; and recordings, in recording-routes.ts: rec-list,
 // rec, the rec-part routes, rec-links, rec-send, rec-unsend, rec-link and rec-feedback; and a take saved as it is
 // recorded, in take-routes.ts: rec-take-start, rec-take-links, rec-take-list, rec-take-read and rec-take-drop.
-// The SQL functions (migrations/2026110904_student_sessions_page.sql for a
+// The SQL functions (2026110904_student_sessions_page.sql, git tag before-lean for a
 // card, and the ones after) hold every rule; this file only checks the
 // request's shape, refuses to run outside ca-central-1, turns the caller's IP
 // into a keyed hash, turns a card's code into its tag (the database cannot

@@ -1,12 +1,12 @@
 // @ts-check
-/* The student's page for one class on the student page (S4-F1): the view
-   from shared/student-view.js, drawn by s/page-view.js.
+/* The student's page for one class on the student page: the view
+   from shared/student-view.ts, drawn by s/page-view.ts.
 
    This file is the student page's side of it: it builds the view from the
-   server's `page` reply (StudentView.fromPage, with s/student-data.js's
+   server's `page` reply (StudentView.fromPage, with s/student-data.ts's
    reading of it), says whether the results loaded, and hands both to
    StudentPageView.html with what the student chose to look at (the tab,
-   To Do or Coming Up, a piece open; s/app.js keeps those). The teacher's
+   To Do or Coming Up, a piece open; s/app.ts keeps those). The teacher's
    Preview as Student hands StudentPageView the same kind of view, so the
    two draw the same thing.
 
@@ -14,14 +14,14 @@
    nothing at all. The reply holds returned grades only, the view gives a
    result only to a piece that came back, and nothing here works one out.
 
-   With calc.js or constants.js not in (app.js fetches them before this
+   With calc.js or constants.ts not in (app.ts fetches them before this
    screen opens; the fetch can fail) the view is built with no grades, so a
    returned piece shows when it came back and no result, and the page says
    the results didn't load. A view that cannot be built shows the page's
    plain waiting line; nothing throws into a draw.
 
    A returned piece not opened since it came back carries its id as
-   data-unseen; app.js watches those rows and tells the server (`seen`). */
+   data-unseen; app.ts watches those rows and tells the server (`seen`). */
 (function () {
   'use strict';
 
@@ -47,44 +47,44 @@
     });
   }
 
-  /* What the page draws (student-view.js's shape), or null while it cannot
-     be built: no page yet, or student-view.js not in. */
+  /* What the page draws (student-view.ts's shape), or null while it cannot
+     be built: no page yet, or student-view.ts not in. */
   function viewOf(state: StudentPageState | null | undefined): SvView | null {
     if (!state || !state.page || !state.reply) return null;
     if (typeof StudentView === 'undefined' || !StudentView || typeof StudentView.fromPage !== 'function') return null;
     let reply = gradesAreIn() ? state.reply : withoutGrades(state.reply);
-    // Reflections (S4-F4): Demo Mode's samples, or what a real card's `forms` answered (app.js).
-    let forms = state.demo
+    // Reflections: Demo Mode's samples, or what a real card's `forms` answered (app.ts).
+    const forms = state.demo
       ? (StudentPage as StudentPageFull).demoForms && (StudentPage as StudentPageFull).demoForms()
       : (StudentPage as StudentPageFull).formsOf && (StudentPage as StudentPageFull).formsOf(state);
     if (forms) reply = Object.assign({}, reply, forms);
     try {
-      // What the class takes and what is in (s/send.js; Demo Mode's until the `work` route exists).
-      let work =
+      // What the class takes and what is in (s/send.ts; Demo Mode's until the `work` route exists).
+      const work =
         typeof (StudentPage as StudentPageFull).workOf === 'function'
           ? (StudentPage as StudentPageFull).workOf(state)
           : null;
-      // The teacher's Mark Up, and later reflections (s/feedback.js; Demo Mode's until the server sends `feedback`).
-      let feedback =
+      // The teacher's Mark Up, and later reflections (s/feedback.ts; Demo Mode's until the server sends `feedback`).
+      const feedback =
         typeof (StudentPage as StudentPageFull).feedbackOf === 'function'
           ? (StudentPage as StudentPageFull).feedbackOf(state)
           : null;
-      // Group work (S12-F1): counts only, Demo Mode's until the server sends `group_work`.
-      let groups =
+      // Group work: counts only, Demo Mode's until the server sends `group_work`.
+      const groups =
         typeof (StudentPage as StudentPageFull).groupOf === 'function'
           ? (StudentPage as StudentPageFull).groupOf(state)
           : null;
-      let view = StudentView.fromPage(reply, state.page, work, feedback as SvReplyFeedback | null, groups);
-      // Bulletins (s/bulletins.js): only with the build switch on and the server's answer in; else no tab.
-      let bulletins =
+      const view = StudentView.fromPage(reply, state.page, work, feedback as SvReplyFeedback | null, groups);
+      // Bulletins (s/bulletins.ts): only with the build switch on and the server's answer in; else no tab.
+      const bulletins =
         typeof (StudentPage as StudentPageFull).bulletinsOf === 'function'
           ? (StudentPage as StudentPageFull).bulletinsOf(state)
           : null;
       if (bulletins) view.bulletins = bulletins;
-      // A quiz's button words, from what this tab has seen of it (s/quiz.js).
+      // A quiz's button words, from what this tab has seen of it (s/quiz.ts).
       if (typeof (StudentPage as StudentPageFull).quizMarks === 'function')
         (StudentPage as StudentPageFull).quizMarks(view, state);
-      // On pair or group work, whose each row is: You or Your Group (s/row-owner.js).
+      // On pair or group work, whose each row is: You or Your Group (s/row-owner.ts).
       if (window.RowOwner) window.RowOwner.mark(view, reply);
       return view;
     } catch (e) {
@@ -93,14 +93,14 @@
   }
 
   function renderAssignments(state: AssignmentsUiState): string {
-    let view = viewOf(state);
-    let ui = {
+    const view = viewOf(state);
+    const ui = {
       tab: state.tab,
       segment: state.segment,
       pick: state.pick,
       card: state.card,
       logout: state.logout,
-      // A quiz answer not yet saved: the Sign Out sheet and the Switch Class question say so (s/quiz.js).
+      // A quiz answer not yet saved: the Sign Out sheet and the Switch Class question say so (s/quiz.ts).
       quizWaiting:
         typeof (StudentPage as StudentPageFull).quizWaiting === 'function'
           ? (StudentPage as StudentPageFull).quizWaiting()
@@ -113,13 +113,13 @@
       workPage: state.workPage,
       marksOff: state.marksOff,
       workPages: state.workPages,
-      // A handout open in the page (Handouts and Links; s/handouts.js fetches its pages).
+      // A handout open in the page (Handouts and Links; s/handouts.ts fetches its pages).
       handout: state.handout,
       handoutPiece: state.handoutPiece,
       handoutPage: state.handoutPage,
       handoutPages: state.handoutPages,
       handoutMenu: state.handoutMenu,
-      // A bulletin's file open full size (s/bulletins-view.js), and "2 new" by class in Switch Class.
+      // A bulletin's file open full size (s/bulletins-view.ts), and "2 new" by class in Switch Class.
       bulletinFile: state.bulletinFile,
       bulletinPage: state.bulletinPage,
       classNews:
@@ -142,13 +142,13 @@
       course: state.page ? { name: state.page.course.name, block: state.page.course.block } : null,
       note: state.demo ? 'This is Demo Mode. Cece and her results are samples.' : '',
     };
-    let page =
+    const page =
       typeof StudentPageView !== 'undefined'
         ? StudentPageView.html(view!, ui)
         : '<p class="sp-lead sp-msg-calm sp-empty" role="status">Loading Page…</p>';
     return (
       page +
-      // Withdraw Work? and Replace Photos? over the card (s/send.js).
+      // Withdraw Work? and Replace Photos? over the card (s/send.ts).
       (typeof (StudentPage as StudentPageFull).sendDialog === 'function'
         ? (StudentPage as StudentPageFull).sendDialog(state)
         : '')
@@ -157,13 +157,13 @@
 
   (StudentPage as StudentPageFull).viewOf = viewOf;
 
-  /* A Sent card's pictures, once this device has them (s/send.js, file-links): put into the cards
-     of piece `p` on screen in place, exactly as page-view.js draws them, and nothing else is drawn
+  /* A Sent card's pictures, once this device has them (s/send.ts, file-links): put into the cards
+     of piece `p` on screen in place, exactly as page-view.ts draws them, and nothing else is drawn
      again. true when that is done (or no card of it is on screen); false when a card on screen has
      no place for them, and the page is to be drawn again. */
   function placeThumbs(p: SvPiece): boolean {
     if (!S || S.screen !== 'assignments' || S.sendAsk || typeof document === 'undefined') return true;
-    let cards = p
+    const cards = p
       ? document.querySelectorAll(
           '#app .sp-piece:not(.sp-piece-handed)[data-piece="' + String(p.id).replace(/["\\]/g, '') + '"]',
         )
@@ -171,11 +171,11 @@
     if (!cards.length) return true;
     if (p.kind !== 'sent' || p.group || !p.send || !p.send.sent || typeof StudentPageView === 'undefined') return false;
     // html-safe: StudentPageView.thumbsHtml escapes every address and label.
-    let html = StudentPageView.thumbsHtml(p.send.sent.thumbs, 'Your page');
+    const html = StudentPageView.thumbsHtml(p.send.sent.thumbs, 'Your page');
     return Array.prototype.every.call(cards, function (card) {
-      let old = card.querySelector('.sp-send-thumbs');
-      // Where page-view.js's sentBlockHtml puts them: after the title and its tags.
-      let after = card.querySelector('.sp-piece-card > .sp-piece-tags') || card.querySelector('.sp-piece-card > h2');
+      const old = card.querySelector('.sp-send-thumbs');
+      // Where page-view.ts's sentBlockHtml puts them: after the title and its tags.
+      const after = card.querySelector('.sp-piece-card > .sp-piece-tags') || card.querySelector('.sp-piece-card > h2');
       if (!old && !after) return false;
       // html-safe: thumbsHtml escapes every address and label.
       if (html) (old || after).insertAdjacentHTML(old ? 'beforebegin' : 'afterend', html);
@@ -189,19 +189,19 @@
      what it is in 260 ms, and nothing else moves. Unsent, it opens out the same way. The height each card had when
      Assignments was last drawn is kept here, so the fold plays when the student comes back from sending. With
      Reduce Motion the card fades up in its new size instead. page-view.css has the transition. */
-  var drawnAs: Record<string, { h: number; handed: boolean }> = {};
+  let drawnAs: Record<string, { h: number; handed: boolean }> = {};
   function fold(root: Element) {
     // The list's cards only: a card opened over the list (View or Change Work) is not the list.
-    let cards = root.querySelectorAll('.sp-split:not(.sp-split-feedback) > .sp-deck > .sp-piece');
+    const cards = root.querySelectorAll('.sp-split:not(.sp-split-feedback) > .sp-deck > .sp-piece');
     if (!cards.length) return;
-    let still =
+    const still =
       typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var now: Record<string, { h: number; handed: boolean }> = {};
+    const now: Record<string, { h: number; handed: boolean }> = {};
     Array.prototype.forEach.call(cards, function (card: HTMLElement) {
-      let id = card.getAttribute('data-piece') || '';
-      let handed = card.classList.contains('sp-piece-handed');
-      let h = card.getBoundingClientRect().height;
-      let was = drawnAs[id];
+      const id = card.getAttribute('data-piece') || '';
+      const handed = card.classList.contains('sp-piece-handed');
+      const h = card.getBoundingClientRect().height;
+      const was = drawnAs[id];
       now[id] = { h: h, handed: handed };
       if (!was || was.handed === handed || !was.h || !h || was.h === h) return;
       if (still) return void (window.MotionSafety && window.MotionSafety.fade(card));
@@ -209,7 +209,7 @@
       card.classList.add('sp-folding');
       void card.offsetHeight;
       card.style.height = h + 'px';
-      let done = function () {
+      const done = function () {
         card.classList.remove('sp-folding');
         card.style.height = '';
       };

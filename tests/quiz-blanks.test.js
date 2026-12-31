@@ -1,10 +1,9 @@
 /**
- * Fill in the Blanks (Quiz Answers Board, Stage 4, slice T2; docs/decisions/2026-12-05-quiz-type-storage.md, 3):
- * the body and key as save_quiz checks them (shared/data-quiz-kinds.ts), Count As Right's form, Demo Mode's store
+ * Fill in the Blanks (Quiz Answers Board, Stage 4, slice T2; docs/decisions/topics/quizzes.md, 3):
+ * the body and key as save_quiz checks them, Count As Right's form, Demo Mode's store
  * and a copied quiz keeping the body, the card's rows and Class Results' most missed word, what the edge function
  * passes to a student (the body, the answer object; the key only once returned, never the rules), how the student's
- * page reads it, and Demo Mode's sample quiz. The marking: tests/quiz-overrides-golden.test.js. The Quiz Creator:
- * tests/quiz-creator.test.js. The student's boxes: tests/quiz-student.test.js.
+ * page reads it, and Demo Mode's sample quiz. The student's boxes: tests/quiz-student.test.js.
  */
 import { appSource } from './helpers/app-source.js';
 import './setup.js';

@@ -1,5 +1,5 @@
-// The Bulletins page's own rules. That it says what today's page says is tests/bulletins-same-as-today.test.js. Each test
-// names the lines of docs/plans/observations-bulletins-parity.md it proves.
+// The Bulletins page's own rules.  Each test
+// names the lines of observations-bulletins-parity.md (git tag before-lean) it proves.
 import { expect, it } from 'vitest';
 import type { Bulletin } from '../../../data-api/bulletins.ts';
 import { feedOf, readersWords, writtenAt } from '../model/feed.ts';

@@ -18,26 +18,26 @@ function _sentencesOf(text: string | null | undefined): string[] {
 const RUN = 4;
 
 function _runs(sentence: string, names: (string | null | undefined)[] | undefined) {
-  var t = String(sentence).toLowerCase();
+  let t = String(sentence).toLowerCase();
   (names || []).forEach(function (n: string | null | undefined) {
-    var name = String(n || '')
+    const name = String(n || '')
       .trim()
       .toLowerCase();
     if (!name) return;
     t = t.replace(new RegExp('\\b' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'g'), ' \u0001 ');
   });
-  var words = t
+  const words = t
     .replace(/[’']s\b/g, ' s')
     .replace(/[^a-z0-9\u0001%+\- ]+/g, ' ')
     .split(/\s+/)
     .filter(Boolean);
-  var out: Record<string, boolean> = {};
-  for (var i = 0; i + RUN <= words.length; i++) out[words.slice(i, i + RUN).join(' ')] = true;
+  const out: Record<string, boolean> = {};
+  for (let i = 0; i + RUN <= words.length; i++) out[words.slice(i, i + RUN).join(' ')] = true;
   return out;
 }
 
 function _sharesRun(a: Record<string, boolean>, b: Record<string, boolean>) {
-  for (var k in a) if (b[k]) return true;
+  for (const k in a) if (b[k]) return true;
   return false;
 }
 
@@ -58,9 +58,9 @@ function _lineKey(t: string | null | undefined) {
 }
 
 function _classLineKeys(cid: string, lines: string[] | undefined) {
-  var texts: (string | null | undefined)[] = (lines || []).slice();
+  const texts: (string | null | undefined)[] = (lines || []).slice();
   if (cid != null) {
-    var cs = classSettings(cid);
+    const cs = classSettings(cid);
     texts.push(cs.closing);
     supportChecklist(cid, familyOf(cid)).forEach(function (l) {
       texts.push(l.text);
@@ -70,10 +70,10 @@ function _classLineKeys(cid: string, lines: string[] | undefined) {
     });
     texts.push(_lateLine(cid));
   }
-  var out: Record<string, boolean> = {};
+  const out: Record<string, boolean> = {};
   texts.forEach(function (t) {
     _sentencesOf(t).forEach(function (x: string) {
-      var k = _lineKey(x);
+      const k = _lineKey(x);
       if (k) out[k] = true;
     });
   });
@@ -81,7 +81,7 @@ function _classLineKeys(cid: string, lines: string[] | undefined) {
 }
 
 function _gradeSentences(bank: CbBank) {
-  var step = DRAFT_STEPS[0] as { part: string; groups: string[] };
+  const step = DRAFT_STEPS[0] as { part: string; groups: string[] };
   // With the grade frames as worded before Nov 4 (COMMENT_BANK.retired),
   // so a saved comment that holds one still has its grade sentence set
   // aside.
@@ -105,23 +105,23 @@ const NEAR_MIN = 5;
 
 export function nearIdentical(comments: CbComment[] | undefined, opts: CbOpts) {
   opts = opts || {};
-  var min = opts.min || NEAR_MIN;
-  var bank = opts.bank || (globalThis.COMMENT_BANK as CbBank);
-  var grades = _gradeSentences(bank);
-  var lineKeys = _classLineKeys(opts.cid as string, opts.lines);
-  var mustGet = function (sentence: string) {
+  const min = opts.min || NEAR_MIN;
+  const bank = opts.bank || (globalThis.COMMENT_BANK as CbBank);
+  const grades = _gradeSentences(bank);
+  const lineKeys = _classLineKeys(opts.cid as string, opts.lines);
+  const mustGet = function (sentence: string) {
     if (lineKeys[_lineKey(sentence)]) return true;
-    var lower = sentence.toLowerCase();
+    const lower = sentence.toLowerCase();
     return grades.some(function (s) {
       return _holds(s, sentence, lower);
     });
   };
-  var docs = (comments || [])
+  const docs = (comments || [])
     .filter(function (c) {
       return c && String((c as CbComment).text || '').trim();
     })
     .map(function (c) {
-      var names = (c.names || []).concat(c.name ? [c.name] : []);
+      const names = (c.names || []).concat(c.name ? [c.name] : []);
       return {
         sid: c.sid,
         runs: _sentencesOf(c.text).map(function (s) {
@@ -129,15 +129,15 @@ export function nearIdentical(comments: CbComment[] | undefined, opts: CbOpts) {
         }),
       };
     });
-  var out = [];
-  for (var i = 0; i < docs.length; i++) {
-    for (var j = i + 1; j < docs.length; j++) {
-      var a = docs[i];
-      var b = docs[j];
-      var taken: Record<number, boolean> = {};
-      var pairs: [number, number][] = [];
+  const out = [];
+  for (let i = 0; i < docs.length; i++) {
+    for (let j = i + 1; j < docs.length; j++) {
+      const a = docs[i];
+      const b = docs[j];
+      const taken: Record<number, boolean> = {};
+      const pairs: [number, number][] = [];
       a.runs.forEach(function (ra: Record<string, boolean>, x: number) {
-        for (var y = 0; y < b.runs.length; y++) {
+        for (let y = 0; y < b.runs.length; y++) {
           if (taken[y] || !_sharesRun(ra, b.runs[y])) continue;
           taken[y] = true;
           pairs.push([x, y]);

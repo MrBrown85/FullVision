@@ -10,7 +10,7 @@ import { expect, it } from 'vitest';
 
 /** What is served, packed into the apps or run on the server, and what builds the new app and the packs. The other scripts
     and settings are left out: they name teacher/ to build, check or measure the old app itself, and change when it goes
-    (scripts/build-vite.sh copies teacher/qr-slips.css, which only teacher/app.html links). */
+    (scripts/build-vite.sh copied its slip styles, which only its own page linked). */
 const LIVE = [
   ...[
     'app',

@@ -1,11 +1,11 @@
 /**
- * S4-W1: eight of the nine keys S4-M1 adds to a student's page reach the
+ * Eight of the nine keys added to a student's page on November 11 2026 reach the
  * phone through the student-submit edge function
  * (supabase/functions/student-submit/card-routes.ts), and nothing else does.
  * The ninth, course.teacher_name, is never sent: students do not see the
  * teacher's name (DECISIONS, Nov 11), whatever the database sends.
  *
- * The contract is migrations/local-test/s4-m1-contract.md:
+ * The contract:
  *   tags.<id>.i_can                     list of text
  *   rubrics[].criteria[].tag_ids        list of tag ids
  *   assessments[].description           text or null
@@ -17,7 +17,7 @@
  *
  * Each is copied only where the database sent it, and only as its type: a
  * wrong type is sent as the key's empty value, never as it came. A reply
- * from before S4-M1 reads byte for byte as it did, checked against the
+ * from before those keys reads byte for byte as it did, checked against the
  * routes as they stood (tests/fixtures/student-submit-card-routes-2026-11-11.ts).
  * The rest of the page route is in tests/student-submit-card-handler.test.js.
  */
@@ -52,7 +52,7 @@ const TICKET = '99999999-9999-4999-8999-999999999999';
 
 const clone = v => JSON.parse(JSON.stringify(v));
 
-// The page as student_submit.page gave it before S4-M1: no new key anywhere.
+// The page as student_submit.page gave it before those keys: no new key anywhere.
 const OLD_PAGE = {
   ok: true,
   v: 1,
@@ -163,7 +163,7 @@ const OLD_PAGE = {
   ],
 };
 
-// The same page once S4-M1 is applied, as the phone gets it: the contract's
+// The same page with the new keys, as the phone gets it: the contract's
 // worked example, without the teacher's name.
 const NEW_PAGE = clone(OLD_PAGE);
 NEW_PAGE.classes[0].to_do = 2;
@@ -496,8 +496,8 @@ describe('student-submit: a key the contract does not name is still left behind'
   });
 });
 
-describe('student-submit: a reply from before S4-M1 reads as it did', () => {
-  // Replies as the database sent them before S4-M1, plain and with mistakes in them.
+describe('student-submit: a reply from before those keys reads as it did', () => {
+  // Replies as the database sent them before those keys, plain and with mistakes in them.
   const old = {
     page: OLD_PAGE,
     'empty page': { ok: true, v: 1, expires_at: EXPIRES, tags: {}, rubrics: [] },

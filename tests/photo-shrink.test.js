@@ -481,8 +481,8 @@ describe('shrinking a photo', () => {
   });
 });
 
-/* ── Speed: decoded at the size wanted, and the quality found sooner ─────────
-   (docs/plans/speed-assessment.md, section 7, B3). Counted, not timed. */
+/* ── Speed: decoded at the size wanted, and the quality found sooner ─────────.
+   Counted, not timed. */
 
 describe('a photo is decoded at the size wanted, not whole', () => {
   it('asks for a 12-megapixel photo at 2000 px on its long side, and the page is the same', async () => {

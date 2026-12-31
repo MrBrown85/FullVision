@@ -1,18 +1,17 @@
 // @ts-check
-/* Records the microphone for a recording's part (docs/plans/audio-submissions-plan.md,
-   "The audio engine"). No data access and no screens: a screen calls
+/* Records the microphone for a recording's part. No data access and no screens: a screen calls
    AudioRecorder.start and gets the file back from stop().
 
    - The type is the first the device records of MP4 with AAC, audio/webm;codecs=opus,
      audio/ogg;codecs=opus and audio/mp4, at 32 kbps. MP4 with AAC comes first because the students'
      iPhone app plays it as it is, and iOS cannot open WebM at all
-     (docs/decisions/2026-12-19-recordings-are-mp4.md).
+     (docs/decisions/topics/student-page.md).
    - Every 3 s the newest piece goes into IndexedDB (AudioRecStore), so after
      a phone call, a crash or a closed tab AudioRecorder.recover(key) gives
      back what was saved. The pieces stay until discard(key): call it once
      the part is uploaded. start() with a key clears what that key held, so
      call recover(key) first. onPiece(blob, n, ms) is handed each piece once
-     it is on the device (s/rec-safety.js sends it to the server from there);
+     it is on the device (s/rec-safety.ts sends it to the server from there);
      a device that gives no piece within two pieces' time is asked on a timer.
    - The level (0–1, about 15 times a second) comes from an AnalyserNode;
      onSilent fires once after about 8 s under the quiet line, again only
@@ -32,16 +31,16 @@
    WebKit both say so, checked Dec 19 2026); Firefox Ogg and WebM/Opus. A timeslice gives pieces that
    join into one playable file. */
 export const AudioRecorder = (function () {
-  var TYPES = ['audio/mp4;codecs=mp4a.40.2', 'audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4'];
-  var BITS = 32000;
-  var PIECE_MS = 3000;
-  var LEVEL_MS = 66;
-  var SILENT_MS = 8000;
-  var QUIET = 0.02;
+  const TYPES = ['audio/mp4;codecs=mp4a.40.2', 'audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4'];
+  const BITS = 32000;
+  const PIECE_MS = 3000;
+  const LEVEL_MS = 66;
+  const SILENT_MS = 8000;
+  const QUIET = 0.02;
 
   /** The first type the device records. Pure; `can` is MediaRecorder.isTypeSupported.*/
   function pickMime(can: (t: string) => boolean) {
-    for (var i = 0; i < TYPES.length; i++) {
+    for (let i = 0; i < TYPES.length; i++) {
       try {
         if (can(TYPES[i])) return TYPES[i];
       } catch (e) {
@@ -52,7 +51,7 @@ export const AudioRecorder = (function () {
   }
 
   function deviceMime() {
-    var MR = window.MediaRecorder;
+    const MR = window.MediaRecorder;
     if (!MR || typeof MR.isTypeSupported !== 'function') return null;
     return pickMime(function (t) {
       return MR.isTypeSupported(t);
@@ -61,8 +60,8 @@ export const AudioRecorder = (function () {
 
   /** What this device can do. */
   function support() {
-    var md = navigator.mediaDevices;
-    var mime = deviceMime();
+    const md = navigator.mediaDevices;
+    const mime = deviceMime();
     return {
       record: !!(md && typeof md.getUserMedia === 'function' && mime),
       mime: mime,
@@ -73,14 +72,14 @@ export const AudioRecorder = (function () {
 
   /** A getUserMedia error as 'blocked' | 'none' | 'busy'. Pure.*/
   function errorCode(err: unknown) {
-    var name = (err && (err as { name?: string }).name) || '';
+    const name = (err && (err as { name?: string }).name) || '';
     if (name === 'NotAllowedError' || name === 'SecurityError' || name === 'PermissionDeniedError') return 'blocked';
     if (name === 'NotFoundError' || name === 'OverconstrainedError' || name === 'DevicesNotFoundError') return 'none';
     return 'busy';
   }
 
   function failure(code: string, message: string) {
-    var err = new Error(message) as Error & { code?: string };
+    const err = new Error(message) as Error & { code?: string };
     err.code = code;
     return err;
   }
@@ -88,7 +87,7 @@ export const AudioRecorder = (function () {
   /** The microphones on a computer: [{ deviceId, label }]. Labels are empty until the page has been allowed the microphone once.
    */
   function mics(): Promise<{ deviceId: string; label: string }[]> {
-    var md = navigator.mediaDevices;
+    const md = navigator.mediaDevices;
     if (!md || !md.enumerateDevices) return Promise.resolve([]);
     return md.enumerateDevices().then(
       function (list) {
@@ -108,9 +107,9 @@ export const AudioRecorder = (function () {
 
   /** The loudest sample of a frame, 0–1. Pure.*/
   function levelOf(frame: Uint8Array) {
-    var top = 0;
-    for (var i = 0; i < frame.length; i++) {
-      var v = Math.abs(frame[i] - 128) / 128;
+    let top = 0;
+    for (let i = 0; i < frame.length; i++) {
+      const v = Math.abs(frame[i] - 128) / 128;
       if (v > top) top = v;
     }
     return Math.min(1, top);
@@ -119,7 +118,7 @@ export const AudioRecorder = (function () {
   function recover(key: string) {
     return window.AudioRecStore.pieces(key).then(function (rows) {
       if (!rows.length) return null;
-      var mime = rows[0].mime;
+      const mime = rows[0].mime;
       return {
         blob: new Blob(
           rows.map(function (r) {
@@ -144,7 +143,7 @@ export const AudioRecorder = (function () {
   }
 
   function constraints(deviceId: string | undefined) {
-    var audio: MediaTrackConstraints = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+    const audio: MediaTrackConstraints = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
     if (deviceId) audio.deviceId = { exact: deviceId };
     return { audio: audio };
   }
@@ -162,10 +161,10 @@ export const AudioRecorder = (function () {
     onPiece?: (blob: Blob, n: number, ms: number) => void;
     armed?: boolean;
   }) {
-    var mime = deviceMime();
-    var md = navigator.mediaDevices;
+    const mime = deviceMime();
+    const md = navigator.mediaDevices;
     if (!mime || !md || !md.getUserMedia) return Promise.reject(failure('none', 'This device cannot record.'));
-    var session = window.AudioRecSession.create(opts, mime, {
+    const session = window.AudioRecSession.create(opts, mime, {
       bits: BITS,
       pieceMs: PIECE_MS,
       levelMs: LEVEL_MS,
@@ -183,7 +182,7 @@ export const AudioRecorder = (function () {
         },
         function (err) {
           session.abandon();
-          var code = errorCode(err);
+          const code = errorCode(err);
           throw failure(code, code === 'blocked' ? 'The microphone is blocked.' : 'No microphone could be opened.');
         },
       );

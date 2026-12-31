@@ -1,5 +1,5 @@
 /**
- * The audio engine's pure parts (docs/plans/audio-submissions-plan.md, A1):
+ * The audio engine's pure parts:
  * the timeline maths the player plays by, skipping silence, peaks and
  * silences from a synthetic buffer, the WAV a device that cannot play Opus
  * gets, the recorder's type choice and error words, and the waveform's

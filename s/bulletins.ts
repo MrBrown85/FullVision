@@ -1,13 +1,13 @@
 // @ts-check
 /* Bulletins on the student's page (docs/plans/bulletins-plan.md, slice B1d):
-   the screen. s/bulletins-view.js draws the tab; this file asks the server,
+   the screen. s/bulletins-view.ts draws the tab; this file asks the server,
    keeps what it answered, and sends the student's two writes, Seen and a
    reaction. Everything here is behind the build switch `bulletins`
-   (shared/build-flags.js): with it off nothing here asks, keeps, watches or
+   (shared/build-flags.ts): with it off nothing here asks, keeps, watches or
    draws anything, and the page is the three tabs it was.
 
    The routes (supabase/functions/student-submit/bulletin-routes.ts; the
-   contract is migrations/local-test/bulletins-contract.md, "For B1b"), each
+   contract is bulletins-contract.md (git tag before-lean), "For B1b"), each
    through SP.askClass, which adds the device's session:
      bulletins       { ok, bulletins: [...], new: [ { enrollment_id, count } ] }
      bulletin-seen   { bulletin_ids } -> { ok, seen }
@@ -19,7 +19,7 @@
    server writes its own offset).
 
    When it asks `bulletins` (the plan, "How it is built"): with `page` when
-   a class opens (s/app.js openPage, bulletinsWith), waited for one second
+   a class opens (s/app.ts openPage, bulletinsWith), waited for one second
    at most; when the Bulletins tab is pressed and what is here is over 20
    seconds old (Reflect's rule); when the student comes back to this browser
    tab while Bulletins shows; and every 30 seconds while Bulletins is the tab
@@ -32,7 +32,7 @@
    no answer) leaves the page with no Bulletins tab. A refusal that says the
    session or the class is over is the page's own (SP.sessionRefused).
 
-   Seen is s/seen-watch.js's rule, the one returned work uses: a bulletin the
+   Seen is s/seen-watch.ts's rule, the one returned work uses: a bulletin the
    server said this student has not seen (seen_at null), on screen in a tab
    someone is looking at, for a moment; sent once, never empty, never on a
    timer, never from the preview (which does not load this file) nor in
@@ -44,53 +44,51 @@
 import { BuildFlags } from '../shared/build-flags.ts';
 import { reactionWord } from '../shared/bulletin-reactions.ts';
 import { StudentBulletinsDemo } from './bulletins-demo.ts';
+import { hasKey } from '../shared/plain-values.ts';
 
 (function () {
   'use strict';
-  /* In bulletins-demo.js (moved 2026-12-06). */
-  var demoAnswer = StudentBulletinsDemo.demoAnswer;
-  var demoFile = StudentBulletinsDemo.demoFile;
-  StudentBulletinsDemo.configure({ has: has });
+  /* In bulletins-demo.ts (moved 2026-12-06). */
+  const demoAnswer = StudentBulletinsDemo.demoAnswer;
+  const demoFile = StudentBulletinsDemo.demoFile;
+  StudentBulletinsDemo.configure({ has: hasKey });
 
-  var w = window as unknown as SBulletinsWindow;
-  var SP = w.StudentPage;
+  const w = window as unknown as SBulletinsWindow;
+  const SP = w.StudentPage;
   if (!SP || !SP.addScreens) return;
 
-  var FRESH_MS = 20000; // the tab pressed: asked again when what is here is older
-  var EVERY_MS = 30000; // while the tab is showing
-  var BACK_MS = 5000; // the browser tab shown again: asked again when older
-  var WAIT_MS = 1000; // how long a class's first draw waits for `bulletins` after `page`
-  var LINK_FRESH = 45000; // a file's links last 60 seconds; asked again after this
-  var MAX_SEEN = 100;
-  var SESSION_OVER = { signed_out: 1, card_stopped: 1, card_expired: 1, closed: 1 };
-  var UUIDISH = /^[A-Za-z0-9-]{1,64}$/;
+  const FRESH_MS = 20000; // the tab pressed: asked again when what is here is older
+  const EVERY_MS = 30000; // while the tab is showing
+  const BACK_MS = 5000; // the browser tab shown again: asked again when older
+  const WAIT_MS = 1000; // how long a class's first draw waits for `bulletins` after `page`
+  const LINK_FRESH = 45000; // a file's links last 60 seconds; asked again after this
+  const MAX_SEEN = 100;
+  const SESSION_OVER = { signed_out: 1, card_stopped: 1, card_expired: 1, closed: 1 };
+  const UUIDISH = /^[A-Za-z0-9-]{1,64}$/;
 
-  var S: SBulletinsPageState = null as unknown as SBulletinsPageState; // the page's state (student.js)
-  var B: SBulletinHeld = null as unknown as SBulletinHeld; // what is held for the class open; see blank()
-  var asked = 0; // each `bulletins` ask, so an older answer never replaces a newer one
+  let S: SBulletinsPageState; // the page's state (student.js)
+  let B: SBulletinHeld; // what is held for the class open; see blank()
+  let asked = 0; // each `bulletins` ask, so an older answer never replaces a newer one
   /* An answer that came after its class was drawn (the one-second wait was over): the bar is not
      changed while the class is open (the tab would move under the student's finger), and the answer
      is kept here, by student, so the next open of that class draws Bulletins at once.
      { student: { res, told } } */
-  var kept: Record<string, SBulletinKept> = {};
-  var ticking = 0;
-  var answerFn: ((route: string, body: object) => unknown) | null = null; // tests answer the routes themselves
-  var watcher: SBulletinSeenWatcher | null = null; // StudentSeenWatch's, on the Bulletins tab
-  var demoMemory: { seen: Record<string, string>; reactions: Record<string, string | null> } = {
+  let kept: Record<string, SBulletinKept> = {};
+  let ticking = 0;
+  let answerFn: ((route: string, body: object) => unknown) | null = null; // tests answer the routes themselves
+  let watcher: SBulletinSeenWatcher | null = null; // StudentSeenWatch's, on the Bulletins tab
+  const demoMemory: { seen: Record<string, string>; reactions: Record<string, string | null> } = {
     seen: {},
     reactions: {},
   }; // Demo Mode's Seen and reactions: this tab's memory only
   StudentBulletinsDemo.configure({ demoMemory: demoMemory, w: w });
   /* Reminders the student ticked off the bar: hidden from the bar on this device, still in the feed. Nothing
      is sent (Colin, Dec 5 2026: "use a checkbox or an x"). Demo Mode keeps them in this tab only. */
-  var PINS_KEY = 'fv-s-pins-done'; // s/kept-sign-in.ts takes it away with the sign-in
-  var demoPins: Record<string, number> = {};
+  const PINS_KEY = 'fv-s-pins-done'; // s/kept-sign-in.ts takes it away with the sign-in
+  let demoPins: Record<string, number> = {};
 
   function on() {
     return typeof BuildFlags !== 'undefined' && BuildFlags.on('bulletins');
-  }
-  function has(map: object, key: unknown): key is string {
-    return typeof key === 'string' && Object.prototype.hasOwnProperty.call(map, key);
   }
 
   /* What is held for one student's class: state '' (asking), 'ok' or
@@ -173,7 +171,7 @@ import { StudentBulletinsDemo } from './bulletins-demo.ts';
   // One file, from the keys the contract names.
   function readFile(f: Record<string, unknown> | null | undefined): SBulletinFile | null {
     if (!f || typeof f !== 'object' || typeof f.id !== 'string' || !UUIDISH.test(f.id)) return null;
-    var n = Number(f.page_count);
+    const n = Number(f.page_count);
     return {
       id: f.id,
       kind: f.kind === 'pdf' ? 'pdf' : 'photo',
@@ -222,8 +220,8 @@ import { StudentBulletinsDemo } from './bulletins-demo.ts';
   function apply(student: string, res: SBulletinAnswer | null | undefined) {
     if (!forThis(student)) return;
     if (!(res && res.ok === true && Array.isArray(res.bulletins))) {
-      var e = errorOf(res);
-      if (has(SESSION_OVER, e) && S.page && S.screen === 'assignments' && typeof SP.sessionRefused === 'function') {
+      const e = errorOf(res);
+      if (hasKey(SESSION_OVER, e) && S.page && S.screen === 'assignments' && typeof SP.sessionRefused === 'function') {
         SP.sessionRefused({ ok: false, error: e });
         return;
       }
@@ -240,14 +238,14 @@ import { StudentBulletinsDemo } from './bulletins-demo.ts';
       return;
     }
     kept[student] = { res: res, told: B.told };
-    var list = res.bulletins.slice(0, 100).map(readBulletin).filter(Boolean) as SBulletin[];
-    var wanted = {} as Record<string, SBulletin>;
+    const list = res.bulletins.slice(0, 100).map(readBulletin).filter(Boolean) as SBulletin[];
+    const wanted = {} as Record<string, SBulletin>;
     list.forEach(function (b) {
       if (!b.seen_at) B.fresh[b.id] = true;
-      b.seen = !!b.seen_at || has(B.told, b.id);
-      b.fresh = has(B.fresh, b.id);
+      b.seen = !!b.seen_at || hasKey(B.told, b.id);
+      b.fresh = hasKey(B.fresh, b.id);
       b.server = b.reaction;
-      if (has(B.want, b.id)) b.reaction = B.want[b.id];
+      if (hasKey(B.want, b.id)) b.reaction = B.want[b.id];
       wanted[b.id] = b;
     });
     // A Seen to send again for a bulletin gone (deleted) or seen by now is let go.
@@ -257,12 +255,12 @@ import { StudentBulletinsDemo } from './bulletins-demo.ts';
     Object.keys(B.want).forEach(function (id) {
       if (!wanted[id] || !wanted[id].reactions_on) delete B.want[id];
     });
-    var news = {} as Record<string, number>;
+    const news = {} as Record<string, number>;
     (Array.isArray(res.new) ? res.new : []).forEach(function (n) {
-      var c = n && Number(n.count);
+      const c = n && Number(n.count);
       if (n && typeof n.enrollment_id === 'string' && c >= 0 && Math.floor(c) === c) news[n.enrollment_id] = c;
     });
-    var before = signature();
+    const before = signature();
     B.list = list;
     B.news = news;
     B.state = 'ok';
@@ -298,7 +296,7 @@ import { StudentBulletinsDemo } from './bulletins-demo.ts';
 
   // Ask `bulletins` for `student`; resolves once it is answered and kept.
   function read(student: string): Promise<void> {
-    var mine = ++asked;
+    const mine = ++asked;
     if (B && B.student === student) B.at = Date.now();
     startTicking();
     return askRoute('bulletins', {}, student).then(function (res) {
@@ -321,7 +319,7 @@ import { StudentBulletinsDemo } from './bulletins-demo.ts';
 
   /* ── The page drawn again ──────────────────────────────────── */
 
-  // Drawn again where the student is (s/app.js keeps the keyboard's place), never under an open sheet.
+  // Drawn again where the student is (s/app.ts keeps the keyboard's place), never under an open sheet.
   function redraw() {
     if (!S || S.settings || S.logout || SP.later(redraw)) return;
     SP.repaintPage();
@@ -331,12 +329,12 @@ import { StudentBulletinsDemo } from './bulletins-demo.ts';
      so nothing under the student's finger moves). */
   function recount() {
     if (typeof document === 'undefined' || !B) return;
-    var n = B.list.filter(function (b) {
+    const n = B.list.filter(function (b) {
       return !b.seen;
     }).length;
     Array.prototype.forEach.call(document.querySelectorAll('#app .sp-tab[data-tab="bulletins"]'), function (tab) {
-      var badge = tab.querySelector('.sp-tab-badge');
-      var words = tab.querySelector('.sp-hidden-title');
+      const badge = tab.querySelector('.sp-tab-badge');
+      const words = tab.querySelector('.sp-hidden-title');
       if (n) {
         if (badge) badge.textContent = String(n);
         if (words) words.textContent = n + ' new';
@@ -361,9 +359,9 @@ import { StudentBulletinsDemo } from './bulletins-demo.ts';
     if (watcher) watcher.stop();
     watcher = null;
     if (!showing() || S.bulletinFile || !w.StudentSeenWatch) return;
-    var state = S;
-    var page = S.page;
-    var held = B;
+    const state = S;
+    const page = S.page;
+    const held = B;
     watcher = w.StudentSeenWatch.watch({
       attr: 'data-bulletin-unseen',
       max: MAX_SEEN,
@@ -377,7 +375,7 @@ import { StudentBulletinsDemo } from './bulletins-demo.ts';
       unseen: function () {
         return held.list
           .filter(function (b) {
-            return !b.seen_at && !has(held.told, b.id);
+            return !b.seen_at && !hasKey(held.told, b.id);
           })
           .map(function (b) {
             return b.id;
@@ -399,9 +397,9 @@ import { StudentBulletinsDemo } from './bulletins-demo.ts';
   /* Tells the server which bulletins were seen, with any that did not land
      before. Never an empty call: each one spends one of the student's writes. */
   function sendSeen(ids: string[]): Promise<void> {
-    var held = B;
+    const held = B;
     if (!held || held.state !== 'ok') return Promise.resolve();
-    var all = (ids || []).concat(Object.keys(held.retry)).filter(function (id, i, list) {
+    let all = (ids || []).concat(Object.keys(held.retry)).filter(function (id, i, list) {
       return list.indexOf(id) === i;
     });
     all = all.slice(0, MAX_SEEN);
@@ -416,8 +414,8 @@ import { StudentBulletinsDemo } from './bulletins-demo.ts';
       });
       if (B !== held) return;
       if (res && res.ok === true) return;
-      var e = errorOf(res);
-      if (has(SESSION_OVER, e) && S && S.page && typeof SP.sessionRefused === 'function') {
+      const e = errorOf(res);
+      if (hasKey(SESSION_OVER, e) && S && S.page && typeof SP.sessionRefused === 'function') {
         SP.sessionRefused({ ok: false, error: e });
         return;
       }
@@ -434,7 +432,7 @@ import { StudentBulletinsDemo } from './bulletins-demo.ts';
   function pinsDone(): Record<string, number> {
     if (S && S.demo) return demoPins;
     try {
-      var v = JSON.parse(localStorage.getItem(PINS_KEY) || '{}');
+      const v = JSON.parse(localStorage.getItem(PINS_KEY) || '{}');
       return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
     } catch (e) {
       return {};
@@ -446,10 +444,10 @@ import { StudentBulletinsDemo } from './bulletins-demo.ts';
       demoPins[id] = 1;
       return;
     }
-    var all = pinsDone();
+    const all = pinsDone();
     all[id] = 1;
     // The newest 200 are plenty: an old reminder has unpinned itself long since.
-    var ids = Object.keys(all).slice(-200);
+    const ids = Object.keys(all).slice(-200);
     try {
       localStorage.setItem(
         PINS_KEY,
@@ -471,39 +469,39 @@ import { StudentBulletinsDemo } from './bulletins-demo.ts';
      feed under it stays where it is on screen. With Reduce Motion it only fades. */
   function pinDone(el: Element) {
     if (!showing()) return;
-    var id = (el && el.getAttribute('data-bulletin')) || '';
-    var b = B.list.filter(function (x) {
+    const id = (el && el.getAttribute('data-bulletin')) || '';
+    const b = B.list.filter(function (x) {
       return x.id === id && x.kind === 'reminder' && x.pinned;
     })[0];
-    if (!b || has(pinsDone(), id)) return;
+    if (!b || hasKey(pinsDone(), id)) return;
     keepPinDone(id);
-    var bar = el.closest ? el.closest('.sp-bulletin-pinbar') : null;
-    var feed = function () {
-      var f = document.querySelector('#app .sp-bulletin-feed');
+    const bar = el.closest ? el.closest('.sp-bulletin-pinbar') : null;
+    const feed = function () {
+      const f = document.querySelector('#app .sp-bulletin-feed');
       return f && f.getBoundingClientRect ? f.getBoundingClientRect().top : null;
     };
-    var after = function () {
-      var was = feed();
+    const after = function () {
+      const was = feed();
       redraw();
-      var now = feed();
+      const now = feed();
       if (was !== null && now !== null && now !== was && typeof window.scrollBy === 'function')
         window.scrollBy(0, now - was);
-      var next = document.querySelector('#app .sp-bulletin-pinbar-tick') as HTMLElement | null;
-      var title = document.querySelector('#app .sp-page-title') as HTMLElement | null;
+      const next = document.querySelector('#app .sp-bulletin-pinbar-tick') as HTMLElement | null;
+      const title = document.querySelector('#app .sp-page-title') as HTMLElement | null;
       if (next && next.focus) next.focus({ preventScroll: true });
       else if (title && title.focus) title.focus({ preventScroll: true });
     };
     if (!bar) return after();
     bar.classList.add('sp-bulletin-pinbar-ticked');
-    var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (typeof bar.animate !== 'function') return after();
-    var ran = false;
-    var once = function () {
+    let ran = false;
+    const once = function () {
       if (ran) return;
       ran = true;
       after();
     };
-    var a = bar.animate(
+    const a = bar.animate(
       calm
         ? [{ opacity: 1 }, { opacity: 0 }]
         : [
@@ -523,9 +521,9 @@ import { StudentBulletinsDemo } from './bulletins-demo.ts';
   // The group's buttons put right in place, as the student chose.
   function showReaction(b: SBulletin) {
     if (typeof document === 'undefined') return;
-    var sel = '#app .sp-bulletin-react[data-bulletin="' + String(b.id).replace(/["\\]/g, '') + '"]';
+    const sel = '#app .sp-bulletin-react[data-bulletin="' + String(b.id).replace(/["\\]/g, '') + '"]';
     Array.prototype.forEach.call(document.querySelectorAll(sel), function (btn) {
-      var mine = btn.getAttribute('data-word') === b.reaction;
+      const mine = btn.getAttribute('data-word') === b.reaction;
       btn.setAttribute('aria-pressed', mine ? 'true' : 'false');
       btn.classList.toggle('sp-bulletin-react-on', mine);
     });
@@ -533,9 +531,9 @@ import { StudentBulletinsDemo } from './bulletins-demo.ts';
 
   function react(el: Element) {
     if (!showing()) return;
-    var id = (el && el.getAttribute('data-bulletin')) || '';
-    var word = (el && el.getAttribute('data-word')) || '';
-    var b = B.list.filter(function (x) {
+    const id = (el && el.getAttribute('data-bulletin')) || '';
+    const word = (el && el.getAttribute('data-word')) || '';
+    const b = B.list.filter(function (x) {
       return x.id === id;
     })[0];
     if (!b || !b.reactions_on || reactionWord(word) !== word) return;
@@ -547,18 +545,18 @@ import { StudentBulletinsDemo } from './bulletins-demo.ts';
   }
 
   function sendReaction(id: string) {
-    var held = B;
-    if (!held || !has(held.want, id) || held.sending['r:' + id]) return;
-    var word = held.want[id];
+    const held = B;
+    if (!held || !hasKey(held.want, id) || held.sending['r:' + id]) return;
+    const word = held.want[id];
     held.sending['r:' + id] = true;
     askRoute('bulletin-react', { bulletin_id: id, word: word }, held.student).then(function (res) {
       delete held.sending['r:' + id];
       if (B !== held) return;
-      var b = held.list.filter(function (x) {
+      const b = held.list.filter(function (x) {
         return x.id === id;
       })[0];
       if (res && res.ok === true) {
-        var landed = reactionWord(res.reaction);
+        const landed = reactionWord(res.reaction);
         if (b) b.server = landed;
         // Changed again while this one was on its way: the newest is sent.
         if (held.want[id] !== word) return sendReaction(id);
@@ -569,8 +567,8 @@ import { StudentBulletinsDemo } from './bulletins-demo.ts';
         }
         return;
       }
-      var e = errorOf(res);
-      if (has(SESSION_OVER, e) && S && S.page && typeof SP.sessionRefused === 'function') {
+      const e = errorOf(res);
+      if (hasKey(SESSION_OVER, e) && S && S.page && typeof SP.sessionRefused === 'function') {
         SP.sessionRefused({ ok: false, error: e });
         return;
       }
@@ -589,7 +587,7 @@ import { StudentBulletinsDemo } from './bulletins-demo.ts';
   /* ── A file's pages ────────────────────────────────────────── */
 
   function fileOf(fid: string): SBulletinFile | null {
-    var f: SBulletinFile | null = null;
+    let f: SBulletinFile | null = null;
     (B ? B.list : []).forEach(function (b) {
       (b.files || []).forEach(function (x) {
         if (x.id === fid) f = x;
@@ -600,16 +598,16 @@ import { StudentBulletinsDemo } from './bulletins-demo.ts';
 
   // A file's links, by page: the ones here while fresh, or asked again.
   function linksOf(fid: string, again: boolean): Promise<string[] | null> {
-    var held = B;
-    var k = held.links[fid] || (held.links[fid] = { urls: null, at: 0, asking: null });
+    const held = B;
+    const k = held.links[fid] || (held.links[fid] = { urls: null, at: 0, asking: null });
     if (!again && k.urls && Date.now() - k.at < LINK_FRESH) return Promise.resolve(k.urls);
     if (k.asking) return k.asking;
     k.asking = askRoute('bulletin-files', { bulletin_file_id: fid }, held.student).then(function (res) {
       k.asking = null;
       if (!(res && res.ok === true && Array.isArray(res.pages))) return null;
-      var urls = [] as string[];
+      const urls = [] as string[];
       res.pages.forEach(function (pg) {
-        var n = pg && Number(pg.page);
+        const n = pg && Number(pg.page);
         if (n >= 1 && n <= 20 && typeof pg.url === 'string' && /^https:\/\//.test(pg.url)) urls[n - 1] = pg.url;
       });
       k.urls = urls;
@@ -641,14 +639,14 @@ import { StudentBulletinsDemo } from './bulletins-demo.ts';
      did not come. Demo Mode's are the site's own pictures. A link that has
      run out is asked for again, once. */
   function load(fid: string, i: number): Promise<string> {
-    var held = B;
+    const held = B;
     if (!held || held.state !== 'ok') return Promise.resolve('');
-    var have = held.pictures[fid] && held.pictures[fid][i];
+    const have = held.pictures[fid] && held.pictures[fid][i];
     if (have) return Promise.resolve(have);
-    var f = fileOf(fid);
+    const f = fileOf(fid);
     if (!f || i < 0 || i >= f.page_count) return Promise.resolve('');
     if (S && S.demo) {
-      var path = (demoFile(held.student, fid) || f).paths[i] || '';
+      const path = (demoFile(held.student, fid) || f).paths[i] || '';
       return Promise.resolve(w.StudentBulletinsView.PAGE_URL.test(path) ? keep(held, fid, i, path) : '');
     }
     return linksOf(fid, false)
@@ -664,15 +662,15 @@ import { StudentBulletinsDemo } from './bulletins-demo.ts';
       .then(function (blob) {
         if (!blob || B !== held || typeof URL === 'undefined' || !URL.createObjectURL) return '';
         // Always a picture: what comes back is shown in an <img> and nothing else.
-        var url = URL.createObjectURL(new Blob([blob], { type: 'image/jpeg' }));
+        const url = URL.createObjectURL(new Blob([blob], { type: 'image/jpeg' }));
         held.urls.push(url);
         return keep(held, fid, i, url);
       });
   }
 
-  var source: SBulletinSource = {
+  const source: SBulletinSource = {
     known: function (fid, i) {
-      var p = B && B.pictures[fid];
+      const p = B && B.pictures[fid];
       return (p && p[i]) || '';
     },
     load: load,
@@ -682,8 +680,8 @@ import { StudentBulletinsDemo } from './bulletins-demo.ts';
   function fillViewer() {
     if (!showing() || !S.bulletinFile || typeof document === 'undefined') return;
     if (document.querySelector('#app .sp-bulletin-viewer-img')) return;
-    var fid = S.bulletinFile;
-    var page = Number(S.bulletinPage) || 0;
+    const fid = S.bulletinFile;
+    const page = Number(S.bulletinPage) || 0;
     load(fid, page).then(function (url) {
       if (url && showing() && S.bulletinFile === fid && Number(S.bulletinPage) === page) {
         SP.paint('#sp-bulletin-viewer-title');
@@ -693,19 +691,19 @@ import { StudentBulletinsDemo } from './bulletins-demo.ts';
 
   /* ── A link ────────────────────────────────────────────────── */
 
-  /* The card asks before anything opens (shared/website-ask.js), over the
+  /* The card asks before anything opens (shared/website-ask.ts), over the
      page, wholly above or wholly below the card that was tapped (where there
      is room; the larger side when neither has), so Open Website is never
      under the finger that opened the question (StudentBulletinsView.placeAsk). */
   function askLink(el: Element) {
     if (!showing() || !w.WebsiteAsk || !w.StudentBulletinsView) return;
-    var id = (el && el.getAttribute('data-bulletin')) || '';
-    var b = B.list.filter(function (x) {
+    const id = (el && el.getAttribute('data-bulletin')) || '';
+    const b = B.list.filter(function (x) {
       return x.id === id;
     })[0];
-    var l = b && b.link_url ? w.StudentBulletinsView.linkOf(b.link_url) : null;
+    const l = b && b.link_url ? w.StudentBulletinsView.linkOf(b.link_url) : null;
     if (!l) return;
-    var box = w.WebsiteAsk.open({
+    const box = w.WebsiteAsk.open({
       host: document.body,
       url: l.href,
       cls: 'sp-bulletin-ask',
@@ -719,16 +717,16 @@ import { StudentBulletinsDemo } from './bulletins-demo.ts';
 
   /* ── The page's hooks ──────────────────────────────────────── */
 
-  /* s/app.js openPage: `bulletins` asked beside `page`, and the page's first
+  /* s/app.ts openPage: `bulletins` asked beside `page`, and the page's first
      draw waits for it one second at most after `page` has answered. Off,
      the page's own ask is handed back as it came. */
   SP.bulletinsWith = function (mine, pageAsked) {
     if (!on() || !mine || !mine.enrollment) return pageAsked;
     forget();
-    var student = mine.enrollment;
+    const student = mine.enrollment;
     B = blank(student);
-    var had = kept[student];
-    var got = read(student);
+    const had = kept[student];
+    const got = read(student);
     // Kept from a late answer or an earlier open: drawn from it at once, and refreshed by the ask above.
     if (had) {
       B.told = had.told;
@@ -738,7 +736,7 @@ import { StudentBulletinsDemo } from './bulletins-demo.ts';
     return SP.whileCurrent(
       Promise.resolve(pageAsked).then(function (res) {
         return new Promise(function (done) {
-          var t = setTimeout(function () {
+          const t = setTimeout(function () {
             done(res);
           }, WAIT_MS);
           got.then(function () {
@@ -751,31 +749,31 @@ import { StudentBulletinsDemo } from './bulletins-demo.ts';
   };
 
   /* The opening rule (the plan's, and the board's C1 and C3). Asked once, by
-     s/app.js, when a class is opened afresh, before its first draw: a class
+     s/app.ts, when a class is opened afresh, before its first draw: a class
      with a bulletin opens on Bulletins; a class with none, or whose answer
      has not come (or never will), on Assignments exactly as before. An
      answer that comes after this never moves the tab: the student may
      already be touching the page. Coming back to an open class keeps the tab
-     (app.js never asks again then). */
+     (app.ts never asks again then). */
   SP.openingTab = function (student) {
     if (!on() || !B || B.student !== student) return 'assignments';
     B.decided = true;
     return B.state === 'ok' && B.list.length ? 'bulletins' : 'assignments';
   };
 
-  // s/app.js, once the class's page is drawn: Bulletins opens at the top.
+  // s/app.ts, once the class's page is drawn: Bulletins opens at the top.
   SP.bulletinsPlace = function () {
     if (showing()) place();
   };
 
-  // What s/bulletins-view.js draws from (s/assignments.js puts it on the view), or null: no tab.
+  // What s/bulletins-view.ts draws from (s/assignments.ts puts it on the view), or null: no tab.
   SP.bulletinsOf = function (state) {
     if (!on() || !state || !state.page || !B || B.student !== state.page.student.id || B.state !== 'ok') return null;
-    var drawn = B.drawn;
-    var done = pinsDone();
+    const drawn = B.drawn;
+    const done = pinsDone();
     return {
       list: B.list.map(function (b) {
-        return Object.assign({}, b, { glide: !!drawn && !has(drawn, b.id), pin_done: has(done, b.id) });
+        return Object.assign({}, b, { glide: !!drawn && !hasKey(drawn, b.id), pin_done: hasKey(done, b.id) });
       }),
       pictures: B.pictures,
       now: Date.now(),
@@ -786,7 +784,7 @@ import { StudentBulletinsDemo } from './bulletins-demo.ts';
   // "2 new" beside each class in Switch Class: the server's count, this class's as it stands here.
   SP.bulletinNews = function (state) {
     if (!SP.bulletinsOf(state)) return null;
-    var out = Object.assign({}, B.news);
+    const out = Object.assign({}, B.news);
     out[B.student] = B.list.filter(function (b) {
       return !b.seen;
     }).length;
@@ -796,14 +794,14 @@ import { StudentBulletinsDemo } from './bulletins-demo.ts';
   function onClick(act: string, el: Element) {
     if (!S) return;
     /* Sign Out: the student's bulletins go. Another class (Switch Class, a card added) opens through
-       s/app.js openPage, which starts its own (bulletinsWith) before this runs: nothing to drop here. */
+       s/app.ts openPage, which starts its own (bulletinsWith) before this runs: nothing to drop here. */
     if (act === 'card-done') return forgetAll();
     if (!on()) return;
     if (act === 'bulletin-link') return askLink(el);
     if (act === 'bulletin-react') return react(el);
     if (act === 'bulletin-pin-done') return pinDone(el);
     if (act === 'tab' && showing()) {
-      // Bulletins pressed (app.js has drawn it): asked again when what is here is old; opened at the New line.
+      // Bulletins pressed (app.ts has drawn it): asked again when what is here is old; opened at the New line.
       if (Date.now() - B.at >= FRESH_MS && !S.demo) read(B.student);
       place();
     }

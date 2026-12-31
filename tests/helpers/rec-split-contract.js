@@ -1,8 +1,8 @@
 /**
  * Split Here's contract (RecData.splitPart), one suite run against both halves of the seam: Demo Mode
  * (tests/rec-split-contract.test.js) and the live half through the real student-submit handler with a database that
- * answers as migrations/2026120203_split_recording_part.sql does (tests/rec-split-contract-live.test.js). The SQL
- * itself is rehearsed on PostgreSQL 17 (migrations/local-test/split_part.py).
+ * answers as 2026120203_split_recording_part.sql (git tag before-lean) does (tests/rec-split-contract-live.test.js). The SQL
+ * itself is rehearsed on PostgreSQL 17.
  *
  * A world gives:
  *   D               RecData, in that half

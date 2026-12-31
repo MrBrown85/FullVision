@@ -1,13 +1,13 @@
 // @ts-check
-/* preview-send.js: Hand In My Work inside Preview as Student (shared/preview-student.ts).
+/* preview-send.ts: Hand In My Work inside Preview as Student (shared/preview-student.ts).
 
-   The Check and Send screen is the student page's own (s/send.js, with
-   s/send-note.js), run here on the host below: a small stand-in for the
-   student page's `StudentPage`, which only s/send.js asks for. It is loaded
-   before s/send.js, which adds its screen to it.
+   The Check and Send screen is the student page's own (s/send.ts, with
+   s/send-note.ts), run here on the host below: a small stand-in for the
+   student page's `StudentPage`, which only s/send.ts asks for. It is loaded
+   before s/send.ts, which adds its screen to it.
 
    Nothing is ever written, and this is the one place that guarantees it:
-   - the state it gives s/send.js is Demo Mode's (`demo: true`), whose send
+   - the state it gives s/send.ts is Demo Mode's (`demo: true`), whose send
      keeps the chosen photos in this tab's memory and uploads nothing, and
      whose sent record lives in `state.demoSent`, in memory, not in the
      teacher's data;
@@ -16,8 +16,8 @@
    - the card behind it is drawn from the teacher's copy, which a send here
      never changes, so the card still shows Hand In My Work.
    Closing the preview empties the state, and the photos with it. */
-// one screen module of s/ (s/send.js adds its own)
-/** The student page's state as the preview fakes it (s/send.js reads it). */
+// one screen module of s/ (s/send.ts adds its own)
+/** The student page's state as the preview fakes it (s/send.ts reads it). */
 export interface PreviewSendState {
   demo: boolean;
   preview: boolean;
@@ -51,9 +51,9 @@ window.StudentPage =
   window.StudentPage ||
   (function () {
     'use strict';
-    var screens: Screen[] = [];
-    var state = null as unknown;
-    var draw = null as ((focus: unknown) => void) | null;
+    const screens: Screen[] = [];
+    let state = null as unknown;
+    let draw = null as ((focus: unknown) => void) | null;
     function paint(focus: unknown) {
       if (state && draw) draw(focus);
     }
@@ -73,7 +73,7 @@ window.StudentPage =
         return false;
       },
       MESSAGES: {},
-      // What s/send.js calls the host for (preview-send.js's own API, below, goes through these).
+      // What s/send.ts calls the host for (preview-send.ts's own API, below, goes through these).
       _screens: screens,
       _set: function (s: unknown, fn: ((focus: unknown) => void) | null) {
         state = s;
@@ -84,9 +84,9 @@ window.StudentPage =
 
 export const PreviewSend = (function () {
   'use strict';
-  var SP = window.StudentPage as PreviewHost;
-  var hosted = !!(SP && SP._screens);
-  var state: PreviewSendState | null = null;
+  const SP = window.StudentPage as PreviewHost;
+  const hosted = !!(SP && SP._screens);
+  let state: PreviewSendState | null = null;
 
   function each(fn: (m: Screen) => void) {
     SP._screens.forEach(function (m: Screen) {
@@ -119,10 +119,10 @@ export const PreviewSend = (function () {
 
   function end() {
     if (!state) return;
-    var last = state;
+    const last = state;
     state = null;
     SP._set(null, null);
-    // A new state is a sign-out for s/send.js: its photos and notes go.
+    // A new state is a sign-out for s/send.ts: its photos and notes go.
     each(function (m) {
       if (m.share && last) m.share({});
     });
@@ -160,12 +160,12 @@ export const PreviewSend = (function () {
   function screenHtml(view: unknown) {
     if (!state || state.screen !== 'send') return '';
     state.view = view;
-    var m = SP._screens.filter(function (x: Screen) {
+    const m = SP._screens.filter(function (x: Screen) {
       return x.render && x.render.send;
     })[0];
     if (!m) return '';
     // Under .sp-view, which carries the student page's colours and buttons (s/page-view.css). Demo Mode's line becomes the preview's.
-    var html = (m.render as { send: (state: unknown) => string })
+    const html = (m.render as { send: (state: unknown) => string })
       .send(state)
       .replace('This is Demo Mode. Nothing is sent anywhere.', 'This is a preview. Nothing is sent.');
     return '<div class="sp-view">' + html + '</div>';

@@ -1,17 +1,17 @@
 // @ts-check
-/* bulletins-bubbles.js — the teacher's Bulletins feed on the phone, drawn as
+/* bulletins-bubbles.ts — the teacher's Bulletins feed on the phone, drawn as
    the students' bubbles (the Teacher Bulletins Board, option B; Colin, Dec 6
-   2026; docs/decisions/2026-12-06-teacher-bulletins-bubbles.md).
+   2026; docs/decisions/topics/observations-and-bulletins.md).
 
-   Each bulletin is drawn by the student page's own code (s/bulletins-view.js),
+   Each bulletin is drawn by the student page's own code (s/bulletins-view.ts),
    as Preview as Student draws it: every one seen. The students' reaction
    buttons are not drawn (Colin, Dec 6 2026: "teachers don't need to see these
    buttons, either"). Oldest at the top under day headings, the active
    reminder's amber bar held under the top bar, as on the student page. Under
    each bubble is the teacher's own line, "8 Not Seen" or "All Seen", and no
    grey counts (Colin, Dec 6: "help text slop"); a tap on it opens who has seen
-   it and who answered what (teacher-mobile/tab-bulletins.js), then ⋯ with
-   Edit and Delete (bulletins-edit.js). One still on this phone says Not Sent
+   it and who answered what (teacher-mobile/tab-bulletins.ts), then ⋯ with
+   Edit and Delete (bulletins-edit.ts). One still on this phone says Not Sent
    Yet, with Take It Back. Nothing about one student
    is ever drawn on a bubble.
 
@@ -57,11 +57,11 @@ export const MBulletinBubbles = (function () {
 
   /**
    * The one place this file turns markup into nodes. html-safe: every caller's markup escapes its words, here
-   * (underHtml) or in s/bulletins-view.js, which escapes every word and checks every address it draws.
+   * (underHtml) or in s/bulletins-view.ts, which escapes every word and checks every address it draws.
    **/
   function nodesOf(html: string): DocumentFragment {
     const t = document.createElement('template');
-    // html-safe: every caller's markup escapes its words (underHtml here, s/bulletins-view.js for the rest).
+    // html-safe: every caller's markup escapes its words (underHtml here, s/bulletins-view.ts for the rest).
     t.innerHTML = html;
     return t.content;
   }
@@ -72,7 +72,7 @@ export const MBulletinBubbles = (function () {
   }
 
   /**
-   * The class's bulletins in the shape s/bulletins-view.js draws, oldest first.
+   * The class's bulletins in the shape s/bulletins-view.ts draws, oldest first.
    * Pure. @param list readPhoneBulletins' answer
    */
   function viewList(list: PhoneBulletin[]) {
@@ -145,7 +145,7 @@ export const MBulletinBubbles = (function () {
           : '')
       : // "8 Not Seen" or "All Seen" is all it says; the full count is read out ("Seen by 19 of 27").
         (b.seen ? seenButton(b, line, allSeen) : '') +
-        // Edit and Delete, behind ⋯ (bulletins-edit.js).
+        // Edit and Delete, behind ⋯ (bulletins-edit.ts).
         W.MBulletinsEdit.moreButton(b);
     return seen + (note ? '<p class="m-bulletin-note-line" role="status">' + esc(note) + '</p>' : '');
   }
@@ -281,7 +281,7 @@ export const MBulletinBubbles = (function () {
   }
 
   /** The active reminder's bar, first in the tab, with the tick that clears it from this phone, as the student page
-   * has it (bulletins-pin-done.js).*/
+   * has it (bulletins-pin-done.ts).*/
   function drawPin(feed: HTMLElement) {
     const tab = feed.parentElement;
     if (!tab) return;
@@ -387,7 +387,7 @@ export const MBulletinBubbles = (function () {
     return true;
   }
 
-  /** The tab is left: the addresses go with the pictures (tab-bulletins.js lets those go). */
+  /** The tab is left: the addresses go with the pictures (tab-bulletins.ts lets those go). */
   function release() {
     _urls = {};
     _cid = null;

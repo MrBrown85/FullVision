@@ -1,5 +1,5 @@
 // The rebuilt Gradebook's grid (features/gradebook/) in both views, in Demo Mode: how it is laid out, what it keeps, and
-// its keys. Each test names the lines of docs/plans/gradebook-parity.md it holds.
+// its keys. Each test names the lines of gradebook-parity.md (git tag before-lean) it holds.
 import { expect, test } from '@playwright/test';
 import { openDemo } from './new-app-demo.js';
 import { NEW_APP } from './new-app.js';

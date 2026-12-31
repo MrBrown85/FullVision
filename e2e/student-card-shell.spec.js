@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { PHONE, CHROMEBOOK, fits, named, contrast, shot } from './student-card-fake.js';
 
-/* The student page's shell (S4-F1; redesigned 2026-11-14), in Demo Mode,
+/* The student page's shell (redesigned 2026-11-14), in Demo Mode,
    against the built site with the live site's CSP: the three tabs (along
    the bottom on a phone, in the header on a Chromebook), To Do and
    Coming Up with their counts, My Learning's list of work, Reflect, and
@@ -94,7 +94,7 @@ for (const size of [
       await contrast(page);
       await shot(page, size.tag + '-s4f1-my-learning');
 
-      // Reflect: Demo Mode's sample reflections (S4-F4), two of them open and not yet answered.
+      // Reflect: Demo Mode's sample reflections, two of them open and not yet answered.
       await expect(nav.locator('[data-tab="questionnaires"] .sp-tab-badge')).toHaveText('2');
       await nav.getByRole('button', { name: 'Reflect' }).click();
       await expect(nav.getByRole('button', { name: 'Reflect' })).toHaveAttribute('aria-current', 'page');

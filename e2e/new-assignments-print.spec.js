@@ -1,5 +1,5 @@
 // Print Rubrics and Print Scores from the rebuilt Assignments page (features/rubric-print/), in Demo Mode. It names the
-// lines of docs/plans/assignments-parity.md it covers. What a sheet says is tests/rubric-print-same-as-today.test.js.
+// lines of assignments-parity.md (git tag before-lean) it covers.
 import { expect, test } from '@playwright/test';
 import { openDemo } from './new-app-demo.js';
 

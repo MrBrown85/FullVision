@@ -40,9 +40,9 @@ function _byDate(points: CbPoint[] | undefined) {
 /* The median of the latest third less the median of the earliest third,
    in date order (thirds of at least one point). */
 function _thirdsChange(xs: CbPoint[]) {
-  var n = Math.floor(xs.length / 3);
+  const n = Math.floor(xs.length / 3);
   if (n < 1) return null;
-  var val = function (p: CbPoint) {
+  const val = function (p: CbPoint) {
     return Number(p.v);
   };
   return _median(xs.slice(-n).map(val)) - _median(xs.slice(0, n).map(val));
@@ -57,7 +57,7 @@ export function _atLeast(change: number | null, step: number) {
    latest thirds by date: 4+ pieces over 4+ weeks (report D6), else null.
    points: [{ d, v }], v a proficiency or a %. */
 function trendOf(points: CbPoint[]) {
-  var xs = _byDate(points);
+  const xs = _byDate(points);
   if (xs.length < IMPROVED_PIECES || !(_days(xs[0].d, xs[xs.length - 1].d) >= IMPROVED_DAYS)) return null;
   return _thirdsChange(xs);
 }
@@ -67,9 +67,9 @@ function trendOf(points: CbPoint[]) {
    early score (regression to the mean, report D6) is not claimed. */
 function improvedGate(points: CbPoint[], step: number) {
   if (!_atLeast(trendOf(points), step)) return false;
-  var xs = _byDate(points);
-  var early = xs.slice(0, Math.floor(xs.length / 3));
-  var low = early.reduce(function (m, p) {
+  const xs = _byDate(points);
+  const early = xs.slice(0, Math.floor(xs.length / 3));
+  const low = early.reduce(function (m, p) {
     return Number(p.v) < Number(m.v) ? p : m;
   }, early[0]);
   return _atLeast(
@@ -107,7 +107,7 @@ export function climbed(pieces: CbPiece[] | undefined) {
 }
 
 export function slid(pieces: CbPiece[] | undefined) {
-  var t = trendOf(_pctPoints(pieces));
+  const t = trendOf(_pctPoints(pieces));
   return t != null && _atLeast(-t, IMPROVED_POINTS);
 }
 
@@ -117,16 +117,16 @@ export function slid(pieces: CbPiece[] | undefined) {
    [] when none passes. */
 /** @type {(comps: CbComp[] | undefined) => CbComp[]} */
 export function strongestOf<C extends CbRanked>(comps: C[] | undefined): C[] {
-  var xs = (comps || [])
+  const xs = (comps || [])
     .filter(function (c: C) {
       return c.level > 0;
     })
     .sort(function (a: C, b: C) {
       return b.level - a.level;
     });
-  for (var k = 1; k <= 2 && xs.length > k; k++) {
-    var top = xs.slice(0, k);
-    var enough = top.every(function (c: C) {
+  for (let k = 1; k <= 2 && xs.length > k; k++) {
+    const top = xs.slice(0, k);
+    const enough = top.every(function (c: C) {
       return (c.scores || []).length >= STRONGEST_PIECES;
     });
     if (enough && _atLeast(top[k - 1].level - xs[k].level, STRONGEST_GAP)) return top;
@@ -141,8 +141,8 @@ export function strongestOf<C extends CbRanked>(comps: C[] | undefined): C[] {
    tag both read it. */
 /** @type {(comps: CbComp[] | undefined) => CbComp | null} */
 export function nextStepOf<C extends CbRanked>(comps: C[] | undefined): C | null {
-  var strong = strongestOf(comps);
-  var low = null as C | null;
+  const strong = strongestOf(comps);
+  let low = null as C | null;
   (comps || []).forEach(function (c: C) {
     if (!(c.level > 0) || (c.scores || []).length < NEXT_STEP_PIECES || strong.indexOf(c) >= 0) return;
     // Never a sensitive set's competency (Colin, Nov 4): the next one.
@@ -157,8 +157,8 @@ export function nextStepOf<C extends CbRanked>(comps: C[] | undefined): C | null
    for it. */
 /** @type {(f: CbFacts) => CbSkill | null} */
 export function nextSkillOf(f: CbFacts): CbSkill | null {
-  var c = nextStepOf(f.comps);
-  var sk = skillFor(f, c);
+  const c = nextStepOf(f.comps);
+  const sk = skillFor(f, c);
   // skillFor returns null for a null step, so c is set here
   return sk
     ? {
@@ -177,7 +177,7 @@ export function nextSkillOf(f: CbFacts): CbSkill | null {
    or null for a competency with no bank entry. */
 /** @type {(f: CbFacts) => { comp: CbComp, text: string } | null} */
 export function levelStepOf(f: CbFacts): { comp: CbComp; text: string } | null {
-  var n = nextSkillOf(f);
+  const n = nextSkillOf(f);
   if (!n || !n.steps) return null;
   return { comp: n.comp, text: n.steps[word(n.comp.level)] || n.skill };
 }
@@ -189,16 +189,16 @@ export function levelStepOf(f: CbFacts): { comp: CbComp; text: string } | null {
 /** @type {(f: CbFacts) => CbSkill[]} */
 export function strengthSkills(f: CbFacts): CbSkill[] {
   // The teacher's pick: the competency named as the strength, when it can be.
-  var pick = f.strengthPickId
+  const pick = f.strengthPickId
     ? (f.comps || []).find(function (c: CbComp) {
         return c.id === f.strengthPickId && c.level > 0;
       })
     : null;
-  var picked = pick ? skillFor(f, pick) : null;
+  const picked = pick ? skillFor(f, pick) : null;
   if (picked) return [{ comp: pick as CbComp, key: picked.key, skill: picked.skill, steps: picked.steps || null }];
   return strongestOf(f.comps)
     .map(function (c) {
-      var sk = skillFor(f, c);
+      const sk = skillFor(f, c);
       return sk ? { comp: c, key: sk.key, skill: sk.skill, steps: sk.steps || null } : null;
     })
     .filter(Boolean) as CbSkill[];
@@ -215,7 +215,7 @@ export function strengthsText(f: CbFacts) {
 }
 
 export function strengthText(f: CbFacts) {
-  var xs = strengthSkills(f);
+  const xs = strengthSkills(f);
   return xs.length ? xs[0].skill : '';
 }
 
@@ -237,20 +237,20 @@ export function strengthText(f: CbFacts) {
 /** @type {(f: CbFacts) => CbProgress | null} */
 export function progressOf(f: CbFacts): CbProgress | null {
   if (!f.standing) return null;
-  var next = nextSkillOf(f);
-  var pick = null as CbProgress | null;
+  const next = nextSkillOf(f);
+  let pick = null as CbProgress | null;
   (f.comps || []).forEach(function (c: CbComp) {
-    var sk = c.bankId ? skillFor(f, c) : null;
-    var e = sk ? { key: sk.key, phrase: sk.skill } : null;
+    const sk = c.bankId ? skillFor(f, c) : null;
+    const e = sk ? { key: sk.key, phrase: sk.skill } : null;
     if (!e || (next && next.key === e.key)) return;
     // Start and now on one footing (the last report's level and the level
     // now, or the term's trend), and the level reached must be the one
     // the report prints (c.level: a teacher's override where there is one).
-    var from = word(c.start);
-    var to = word(c.now);
+    const from = word(c.start);
+    const to = word(c.now);
     if (!from || !to || to !== word(c.level) || !(levelRead(c.now) > levelRead(c.start)) || !improvedComp(c)) return;
     if (R.wordCount(e.phrase) > 9) return;
-    var gain = levelRead(c.now) - levelRead(c.start);
+    const gain = levelRead(c.now) - levelRead(c.start);
     if (!pick || gain > pick.gain) pick = { comp: c, key: e.key, from: from, to: to, skill: e.phrase, gain: gain };
   });
   return pick;
@@ -258,8 +258,8 @@ export function progressOf(f: CbFacts): CbProgress | null {
 
 /** @type {(f: CbFacts) => CbSkill | null} */
 export function strengthNowOf(f: CbFacts): CbSkill | null {
-  var x = strengthSkills(f)[0];
+  const x = strengthSkills(f)[0];
   if (!x || !x.steps) return null;
-  var w = word(x.comp.level);
+  const w = word(x.comp.level);
   return w ? { comp: x.comp, key: x.key, skill: x.skill, word: w } : null;
 }

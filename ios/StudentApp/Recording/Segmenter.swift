@@ -1,8 +1,7 @@
 import AVFoundation
 import Foundation
 
-/// A recording made in 10-second pieces as it goes (docs/plans/audio-submissions-plan.md, "A take is saved to the
-/// server as it is recorded"). The microphone's sound is made into AAC (AACEncoder) and Apple's writer puts it in a
+/// A recording made in 10-second pieces as it goes. The microphone's sound is made into AAC (AACEncoder) and Apple's writer puts it in a
 /// fragmented MP4: a short head first, then a piece each time this asks for one, every 10 seconds. The head and the
 /// first piece go together as piece 0, so the pieces joined in order are always one whole file that the iPhone and
 /// every browser play, however many arrived. The same bytes go into the file on the phone, so a recording the app never

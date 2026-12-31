@@ -1,5 +1,4 @@
-// badge-push: sends the App Icon Count (docs/plans/badge-push-plan.md, PR 2;
-// migrations/2026113002_app_icon_push.sql).
+// badge-push: sends the App Icon Count (// 2026113002_app_icon_push.sql, git tag before-lean).
 //
 // Only the database's timer calls it: pg_cron runs fv_private.badge_push_call() every 2 minutes, which works
 // out every phone's number and, when one has gone up, posts {route: 'run', secret} here through pg_net. The

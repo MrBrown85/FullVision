@@ -1,6 +1,6 @@
 /**
  * One test across both edge functions: a card teacher-cards just made opens
- * through student-submit (S3-E2).
+ * through student-submit.
  *
  * The two functions never talk to each other. All they share is the key and
  * the database, and the database holds only tags. So this is the one place

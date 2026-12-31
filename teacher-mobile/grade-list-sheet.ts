@@ -19,17 +19,17 @@ const MC = window.MComponents;
 
 /* ── Filter sheet ───────────────────────────────────────────── */
 
-/* The filter that applies as it is tapped (S7-F1): Status, Date,
+/* The filter that applies as it is tapped: Status, Date,
        Category and Module as short lists, a check on each row picked (not
        outlined capsules: Colin, 2026-11-25), Clear All
        and Done. Each tap changes the list under the sheet at once. */
 
 // html-safe: labels go through MC.esc; values are ours or category ids through MC.esc
 function _renderLiveFilterSheet(cid: string) {
-  var classId = cid ? toClassId(cid) : null; // a teacher with no class yet has none
-  var categories = classId ? readCategories(classId) : [];
-  var modules = classId ? readModules(classId) : [];
-  var chip = function (action: string, kind: PhoneFilterKind, value: string, label: string, on: boolean) {
+  const classId = cid ? toClassId(cid) : null; // a teacher with no class yet has none
+  const categories = classId ? readCategories(classId) : [];
+  const modules = classId ? readModules(classId) : [];
+  const chip = function (action: string, kind: PhoneFilterKind, value: string, label: string, on: boolean) {
     return (
       '<button type="button" class="m-filter-row' +
       (on ? ' m-filter-active' : '') +
@@ -46,11 +46,11 @@ function _renderLiveFilterSheet(cid: string) {
       '</span></button>'
     );
   };
-  var one = function (kind: PhoneFilterKind, value: string, label: string) {
+  const one = function (kind: PhoneFilterKind, value: string, label: string) {
     return chip('m-grade-filter-seg', kind, value, label, ListState._filters[kind] === value);
   };
   // Category and Module: any number of chips, and their None.
-  var many = function (kind: PhoneFilterKind, list: readonly { id: string; name: string }[], none: string) {
+  const many = function (kind: PhoneFilterKind, list: readonly { id: string; name: string }[], none: string) {
     return (
       list
         .map(function (x) {
@@ -59,7 +59,7 @@ function _renderLiveFilterSheet(cid: string) {
         .join('') + chip('m-grade-filter-toggle', kind, '__none', none, ListState._filters[kind].indexOf('__none') >= 0)
     );
   };
-  var section = function (title: string, chips: string) {
+  const section = function (title: string, chips: string) {
     return (
       '<div class="m-filter-sheet-section" role="group" aria-label="' +
       title +
@@ -94,9 +94,9 @@ function _renderLiveFilterSheet(cid: string) {
 }
 function _syncLiveChips() {
   document.querySelectorAll('#m-sheet-container .m-live-filter .m-filter-row').forEach(function (btn) {
-    var kind = btn.getAttribute('data-kind') as PhoneFilterKind;
-    var val = btn.getAttribute('data-val') as string;
-    var on = Array.isArray(ListState._filters[kind])
+    const kind = btn.getAttribute('data-kind') as PhoneFilterKind;
+    const val = btn.getAttribute('data-val') as string;
+    const on = Array.isArray(ListState._filters[kind])
       ? ListState._filters[kind].indexOf(val) >= 0
       : ListState._filters[kind] === val;
     btn.classList.toggle('m-filter-active', on);
@@ -119,12 +119,12 @@ export function doneFilterSheet() {
 export function openFilterSheet(cid: string) {
   MC.presentSheet(_renderLiveFilterSheet(cid));
 }
-/* ── Action dispatch from shell.js ──────────────────────────── */
+/* ── Action dispatch from shell.ts ──────────────────────────── */
 
 export function onFilterTogglePill(kind: PhoneFilterKind, value: string) {
-  var list = ListState._filters[kind];
+  const list = ListState._filters[kind];
   if (!Array.isArray(list)) return;
-  var at = list.indexOf(value);
+  const at = list.indexOf(value);
   if (at >= 0) list.splice(at, 1);
   else list.push(value);
   _liveChanged();

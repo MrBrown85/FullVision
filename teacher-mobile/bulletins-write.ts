@@ -1,10 +1,10 @@
 // @ts-check
-/* bulletins-write.js — the markup of the phone's Write a Bulletin sheet (teacher-mobile/tab-bulletins.js reads its
-   fields, handles its taps and puts this in the sheet), moved here from tab-bulletins.js's _drawWrite when Edit came
+/* bulletins-write.ts — the markup of the phone's Write a Bulletin sheet (teacher-mobile/tab-bulletins.ts reads its
+   fields, handles its taps and puts this in the sheet), moved here from tab-bulletins.ts's _drawWrite when Edit came
    (Dec 9 2026), so neither file grows past its size limit.
 
    One sheet, two uses: a new bulletin (Write a Bulletin: Announcement or Reminder, Add a File, Post) and a sent one
-   (Edit Bulletin: its kind and files change too, and Save; teacher-mobile/bulletins-edit.js). */
+   (Edit Bulletin: its kind and files change too, and Save; teacher-mobile/bulletins-edit.ts). */
 import type { NewBulletinFile } from '../data-api/bulletinFiles.ts';
 import type { BulletinWords, LinkableWork } from '../data-api/bulletinPosts.ts';
 import type { BulletinFileId } from '../data-api/ids.ts';
@@ -80,7 +80,7 @@ export const MBulletinsWrite = (function () {
       (o.eb ? 'Edit Bulletin' : 'Write a Bulletin') +
       '</h2><span class="m-bulletin-head-gap"></span></div>' +
       (o.eb ? '' : o.returned) +
-      // An edit changes the kind too (shared/data-bulletin-files.js).
+      // An edit changes the kind too.
       '<div class="m-segmented m-bulletin-kinds" role="group" aria-label="Kind of bulletin">' +
       seg(o.d, 'announcement', 'Announcement') +
       seg(o.d, 'reminder', 'Reminder') +
@@ -196,7 +196,7 @@ export const MBulletinsWrite = (function () {
 
   /**
    * The whole sheet. html-safe: the words, titles, dates and messages go through esc; `returned` is
-   * tab-bulletins.js's own escaped markup; the rest is fixed markup.
+   * tab-bulletins.ts's own escaped markup; the rest is fixed markup.
    * @param o
    *   the draft, the bulletin being edited (or null), the ones not posted, the class's date, the assessments offered
    */

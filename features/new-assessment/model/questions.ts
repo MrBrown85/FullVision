@@ -1,5 +1,5 @@
 // What is asked before a change that moves grades, or before scored work is scored another way, and what is said after.
-// The words are today's (teacher/grade-change.ts, teacher/assign-copy-class-view.ts).
+// The words are today's.
 import type { NewScoring } from '../../../data-api/assessmentFields.ts';
 import type { Move } from '../../../data-api/gradeMoves.ts';
 import type { AssessmentForm } from './form.ts';

@@ -63,7 +63,7 @@ beforeEach(() => {
 describe('RecDataLive', () => {
   it('asks only routes the page allows and the edge function serves', async () => {
     const app = appSource('s/app.ts');
-    expect(app).toMatch(/var CLASS_ROUTES = Object\.assign\(\{\}, window\.RecDataLive\?\.ROUTES, \{/);
+    expect(app).toMatch(/const CLASS_ROUTES = Object\.assign\(\{\}, window\.RecDataLive\?\.ROUTES, \{/);
     expect(Object.keys(window.RecDataLive.ROUTES).length).toBe(13); // rec-part-split (2026120203) made it 13
     const src = appSource('s/rec-data-live.ts');
     const routes = [...new Set([...src.matchAll(/ask(?:<[^(]*>)?\s*\('(rec[\w-]*)'/g)].map(m => m[1]))].sort();

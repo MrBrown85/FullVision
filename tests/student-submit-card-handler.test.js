@@ -3,14 +3,14 @@
  * (supabase/functions/student-submit/card-routes.ts): card, verify for a
  * card, add-card, page, seen and done, with a stand-in database.
  *
- * The rules live in SQL (migrations/2026110904_student_sessions_page.sql,
+ * The rules live in SQL (2026110904_student_sessions_page.sql, git tag before-lean,
  * tested in migrations/local-test/). This checks what the function adds:
  * each route calls its one student_submit function and nothing else, every
  * refusal the SQL can give reaches the phone as it is, the session token is
  * asked for and never logged, and a reply is copied field by field, so a
  * draft the database sent by mistake stops here.
  *
- * Since S3-E1 the database cannot read a card's code: card, verify and
+ * The database cannot read a card's code: card, verify and
  * add-card hand it a tag of the code, made with the card key. What that
  * adds (the tag and never the code, no key, a code that is no card's) is in
  * tests/student-submit-card-key.test.js. Here the stand-in database knows

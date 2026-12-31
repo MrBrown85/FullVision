@@ -1,13 +1,8 @@
-// Shapes shared by shared/data*.js, written so the data layer passes `tsc --strict`.
-// Each lists the fields the data layer reads and writes (shared/data.ts's builders:
-// _canonicalRosterRowsToStudents, _assessmentFromDetail, _scoreEntryFromCanonical, the
-// student-work answers in shared/data-student-work.ts), not the database row, because
-// the client objects differ from it. A field the code reads in both spellings
-// (course_id || courseId) is declared in both, optional: that is the known two-spellings
-// debt, recorded as it is. The index signature lets the rest through (shapes that other
-// files add stay legal); tighten it when those files are typed. No running code reads this.
+// A class's students, work, scores and rubrics as the pages in shared/, s/ and teacher-mobile/ hold them, not as the
+// database's rows are. A field the code reads in both spellings (course_id || courseId) is declared in both, optional.
+// The index signature lets the rest through. Types only: nothing here runs.
 
-/** A student in a class: the enrollment's id is the student's id (shared/data.ts _canonicalRosterRowsToStudents). */
+/** A student in a class: the enrollment's id is the student's id. */
 interface FvStudent {
   id: string;
   personId?: string | null;
@@ -33,7 +28,7 @@ interface FvStudent {
   pendingGuardianEmails?: string[];
 }
 
-/** A piece of work as the cache holds it (shared/data.ts _assessmentFromDetail); snake_case twins are the server's spelling. */
+/** A piece of work as the cache holds it; snake_case twins are the server's spelling. */
 interface FvAssessment extends B20CollabConfig {
   id: string;
   title?: string;
@@ -63,7 +58,7 @@ interface FvAssessment extends B20CollabConfig {
   has_rubric?: boolean;
   dateAssigned?: string;
   date_assigned?: string;
-  /** Writes Later: { student id: 'YYYY-MM-DD' }, the day each writes it (shared/quiz-piece.ts). */
+  /** Writes Later: { student id: 'YYYY-MM-DD' }, the day each writes it. */
   quizLater?: Record<string, string>;
   type?: string;
   notes?: string;
@@ -78,7 +73,7 @@ interface FvAssessment extends B20CollabConfig {
   successCriteria?: string[];
 }
 
-/** One score row or counted entry (shared/data.ts _scoreEntryFromCanonical). The cache keeps them as { studentId: FvScoreEntry[] }. */
+/** One score row or counted entry. The cache keeps them as { studentId: FvScoreEntry[] }. */
 interface FvScoreEntry {
   id?: string;
   assessmentId: string;
@@ -112,7 +107,7 @@ interface FvRubricCheck {
   displayOrder?: number;
 }
 
-/** A rubric row (criterion), as the client keeps it (shared/data-rubrics.ts _canonicalRubricRowsToCache). */
+/** A rubric row (criterion), as the client keeps it. */
 interface FvCriterion {
   id: string;
   name?: string;
@@ -185,7 +180,7 @@ interface FvWorkSubmission {
   state?: string;
 }
 
-/** One competency (a learning-map tag): a section has one in the flat map (shared/data-learning-map.ts). */
+/** One competency (a learning-map tag): a section has one in the flat map. */
 interface FvTag {
   id: string;
   label?: string;

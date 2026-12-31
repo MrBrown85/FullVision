@@ -1,9 +1,9 @@
 // @ts-check
-/* TakeSyncLive: the live half of TakeSync (s/take-sync.js; docs/plans/audio-submissions-plan.md, "A take is saved to
-   the server as it is recorded"). The queue (s/take-sync-queue.js) calls start, links, put, drop, list and read; each
+/* TakeSyncLive: the live half of TakeSync (s/take-sync.ts). The queue (s/take-sync-queue.ts) calls start, links, put,
+   drop, list and read; each
    asks the student-submit edge function's rec-take-* routes (supabase/functions/student-submit/take-routes.ts)
-   through StudentPage.askClass, with the student's own session, and the database holds every rule
-   (migrations/2026120108_recording_takes.sql). Every call resolves, or rejects with an Error whose message is one of
+   through StudentPage.askClass, with the student's own session, and the database holds every rule.
+   Every call resolves, or rejects with an Error whose message is one of
    the seam's codes: piece_too_big, piece_conflict, too_many_pieces, link_expired, take_gone, session_ended, or
    network for anything else (the queue waits and tries again).
 
@@ -51,10 +51,10 @@ interface TlTake {
 }
 
 export const TakeSyncLive = (function () {
-  var MAX_PIECE = 262144;
-  var MAX_PIECES = 1100;
-  var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-  var CODES: Record<string, string> = {
+  const MAX_PIECE = 262144;
+  const MAX_PIECES = 1100;
+  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+  const CODES: Record<string, string> = {
     gone: 'take_gone',
     signed_out: 'session_ended',
     other_student: 'session_ended',
@@ -65,13 +65,13 @@ export const TakeSyncLive = (function () {
 
   /** A take's id on the server: the device's UUID, or a UUID made from its other kind of id.*/
   function tlLiveId(id: string) {
-    var s = String(id || '').toLowerCase();
+    const s = String(id || '').toLowerCase();
     if (UUID.test(s)) return s;
-    var h = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a];
-    for (var i = 0; i < s.length; i++) {
-      for (var j = 0; j < 4; j++) h[j] = Math.imul(h[j] ^ s.charCodeAt(i), 0x5bd1e995 + j * 2) >>> 0;
+    const h = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a];
+    for (let i = 0; i < s.length; i++) {
+      for (let j = 0; j < 4; j++) h[j] = Math.imul(h[j] ^ s.charCodeAt(i), 0x5bd1e995 + j * 2) >>> 0;
     }
-    var hex = h.map(n => ('00000000' + n.toString(16)).slice(-8)).join('');
+    const hex = h.map(n => ('00000000' + n.toString(16)).slice(-8)).join('');
     return [hex.slice(0, 8), hex.slice(8, 12), '4' + hex.slice(13, 16), '8' + hex.slice(17, 20), hex.slice(20)].join(
       '-',
     );
@@ -81,14 +81,14 @@ export const TakeSyncLive = (function () {
    * One route as the student; a good answer, or a rejection with the seam's code.
    **/
   function tlAsk<T = object>(route: string, body: StudentRouteBody, student: string): Promise<T> {
-    var page = window.StudentPage;
+    const page = window.StudentPage;
     if (!page || typeof page.askClass !== 'function') return Promise.reject(new Error('network'));
     return Promise.resolve(
       page.askClass(route, body, student || undefined) as Promise<T & { ok?: boolean; error?: string }>,
     ).then(
       function (r) {
         if (r && r.ok === true) return r;
-        var code = (r && r.error) || 'network';
+        const code = (r && r.error) || 'network';
         throw new Error(CODES[code] || code);
       },
       function () {
@@ -101,9 +101,9 @@ export const TakeSyncLive = (function () {
       previous session's unsent pieces) never replaces one: a newer take on another device wins, and this one is
       take_gone (its pieces stay on this device).*/
   function tlStart(take: TakeSyncTake) {
-    var page = window.StudentPage;
+    const page = window.StudentPage;
     // The recorder names its codec too ("audio/mp4;codecs=mp4a.40.2"); the server takes the type alone.
-    var body = {
+    const body = {
       assessment_id: take.aid,
       take_id: tlLiveId(take.id),
       mime: String(take.mime).split(';')[0],
@@ -114,10 +114,10 @@ export const TakeSyncLive = (function () {
       function (r: { ok?: boolean; error?: string; take_id?: string }) {
         if (r && r.ok === true) return { takeId: body.take_id };
         if (r && r.error === 'take_exists' && r.take_id && !take.carried) {
-          var again = Object.assign({ replace_take: r.take_id }, body);
+          const again = Object.assign({ replace_take: r.take_id }, body);
           return tlAsk('rec-take-start', again, take.student).then(() => ({ takeId: body.take_id }));
         }
-        var code = (r && r.error) || 'network';
+        let code = (r && r.error) || 'network';
         if (code === 'take_exists') code = 'take_gone';
         throw new Error(CODES[code] || code);
       },
@@ -127,11 +127,11 @@ export const TakeSyncLive = (function () {
     );
   }
 
-  var held: Record<string, Record<number, number>> = {};
+  const held: Record<string, Record<number, number>> = {};
 
   /** The lengths to tell with the next call (at most 120).*/
   function tlHeld(take: TakeSyncTake) {
-    var h = held[take.id] || {};
+    const h = held[take.id] || {};
     return Object.keys(h)
       .slice(0, 120)
       .map(k => [Number(k), h[Number(k)]]);
@@ -141,19 +141,19 @@ export const TakeSyncLive = (function () {
    * The lengths a call told, forgotten.
    **/
   function tlTold(take: TakeSyncTake, pairs: number[][]) {
-    var h = held[take.id] || {};
+    const h = held[take.id] || {};
     pairs.forEach(p => delete h[p[0]]);
   }
 
   function tlLinks(take: TakeSyncTake, from: number, count: number) {
     if (from >= MAX_PIECES) return Promise.reject(new Error('too_many_pieces'));
-    var told = tlHeld(take);
-    var body = { take_id: tlLiveId(take.id), from: from, count: Math.max(0, Math.min(60, count)) } as TlLinksBody;
+    const told = tlHeld(take);
+    const body = { take_id: tlLiveId(take.id), from: from, count: Math.max(0, Math.min(60, count)) } as TlLinksBody;
     body.device = take.device;
     if (told.length) body.ms = told;
     return tlAsk<TlLinksReply>('rec-take-links', body, take.student).then(function (r) {
       tlTold(take, told);
-      var out: string[] = [];
+      const out: string[] = [];
       (r.links || []).forEach(function (l) {
         if (l && l.seq >= from && typeof l.url === 'string') out[l.seq - from] = l.url;
       });
@@ -169,12 +169,12 @@ export const TakeSyncLive = (function () {
    * A repeated upload: whether the piece landed before with this size (the lengths held go with it).
    **/
   function tlConfirm(take: TakeSyncTake, seq: number, blob: Blob) {
-    var told = tlHeld(take);
-    var body = { take_id: tlLiveId(take.id), from: seq, count: 0, device: take.device } as TlLinksBody;
+    const told = tlHeld(take);
+    const body = { take_id: tlLiveId(take.id), from: seq, count: 0, device: take.device } as TlLinksBody;
     if (told.length) body.ms = told;
     return tlAsk<TlLinksReply>('rec-take-links', body, take.student).then(function (r) {
       tlTold(take, told);
-      var got = (r.landed || []).filter((x: number[]) => x[0] === seq)[0];
+      const got = (r.landed || []).filter((x: number[]) => x[0] === seq)[0];
       if (!got) throw new Error('network');
       if (got[1] !== blob.size) throw new Error('piece_conflict');
     });
@@ -195,7 +195,7 @@ export const TakeSyncLive = (function () {
     if (!blob || blob.size > MAX_PIECE) return Promise.reject(new Error('piece_too_big'));
     if (seq >= MAX_PIECES) return Promise.reject(new Error('too_many_pieces'));
     if (!/^https:\/\//.test(String(link || ''))) return Promise.reject(new Error('link_expired'));
-    var init = {
+    const init = {
       method: 'PUT',
       headers: { 'Content-Type': 'application/octet-stream', 'x-upsert': 'false' },
       body: blob,
@@ -213,7 +213,7 @@ export const TakeSyncLive = (function () {
             () => '',
           )
           .then(function (text) {
-            var code = tlUploadCode(res, text);
+            const code = tlUploadCode(res, text);
             if (code && code !== 'dup') throw new Error(code);
             // Its length is told with the next call, never with a call of its own (review, Dec 1 2026).
             if (ms > 0) (held[take.id] = held[take.id] || {})[seq] = Math.min(15000, Math.round(ms));
@@ -275,16 +275,16 @@ export const TakeSyncLive = (function () {
    *
    */
   async function tlPieces(u: TakeSyncUnfinished, student: string, device: string) {
-    var out: Blob[] = [];
+    let out: Blob[] = [];
     while (out.length < u.pieces) {
-      var r = await tlAsk<{ pieces?: { seq: number; url: string }[] }>(
+      const r = await tlAsk<{ pieces?: { seq: number; url: string }[] }>(
         'rec-take-read',
         { take_id: u.takeId, from: out.length, device: device },
         student,
       );
-      var run = (r.pieces || []).filter((p, i) => p.seq === out.length + i);
+      const run = (r.pieces || []).filter((p, i) => p.seq === out.length + i);
       if (!run.length) throw new Error('network');
-      var got = await Promise.all(run.slice(0, u.pieces - out.length).map(p => tlFetchPiece(p.url)));
+      const got = await Promise.all(run.slice(0, u.pieces - out.length).map(p => tlFetchPiece(p.url)));
       out = out.concat(got);
     }
     return out;
@@ -301,16 +301,16 @@ export const TakeSyncLive = (function () {
     });
   }
 
-  /** The routes this module asks. s/app.js's CLASS_ROUTES takes in RecDataLive.ROUTES when it loads (after this
-      file), so they are added to that list here rather than growing app.js. */
-  var TL_ROUTES = {
+  /** The routes this module asks. s/app.ts's CLASS_ROUTES takes in RecDataLive.ROUTES when it loads (after this
+      file), so they are added to that list here rather than growing app.ts. */
+  const TL_ROUTES = {
     'rec-take-start': 1,
     'rec-take-links': 1,
     'rec-take-list': 1,
     'rec-take-read': 1,
     'rec-take-drop': 1,
   };
-  var recLive = window.RecDataLive;
+  const recLive = window.RecDataLive;
   if (recLive && recLive.ROUTES) Object.assign(recLive.ROUTES, TL_ROUTES);
 
   return {

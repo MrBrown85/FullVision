@@ -1,5 +1,5 @@
 // Who can see what: nobody but a class's own adults reads or changes a mark. The new database only: Demo Mode has one
-// teacher. The rules are from docs/decisions/2026-12-26-a-new-data-layer-and-database.md.
+// teacher. The rules are from docs/decisions/topics/data-and-saving.md.
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, before, test } from 'node:test';

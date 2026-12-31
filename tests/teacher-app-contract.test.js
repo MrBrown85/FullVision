@@ -1,6 +1,6 @@
 /**
- * The server keeps every call the teacher iPhone app makes (docs/plans/swift-teacher-app-plan.md, Decided First,
- * point 3). An app on a phone is not updated when the web deploys, so a call it uses may only gain optional
+ * The server keeps every call the teacher iPhone app makes. An app on a phone is not updated when the web deploys, so
+ * a call it uses may only gain optional
  * arguments, and its answer only new fields. This test holds a web pull request to that:
  *
  *   - docs/api/teacher-app.json (the committed contract) is made again from the phone page and the database

@@ -1,5 +1,6 @@
 // Write Comments: what two devices save of one student's comment, and what one saves twice, each read from the database.
-// The rules are docs/plans/reporting-parity.md's, named by their lines. The class has no reporting terms, so it has six
+// The rules are reporting-parity.md (git tag before-lean)'s, named by their lines. The class has no reporting terms,
+// so it has six
 // reports, and each test here has one to itself.
 import { foot, grader, level, openGrader } from '../e2e/new-grader.js';
 import { expect, test } from './saves.js';
@@ -184,7 +185,7 @@ test('while a returned grade is regraded, the comment uses the note it was retur
 });
 
 // Two limits, both 300: the box's own (`maxLength`, features/grader/web/ReportNote.tsx) and the save's, which cuts what is
-// longer and says nothing (REPORT_NOTE_MAX, shared/data-report-notes.ts). The box has to stop first.
+// longer and says nothing (REPORT_NOTE_MAX). The box has to stop first.
 test('the note for the report’s box stops at 300 characters, and all it holds is saved (G28)', async ({
   page,
   database,

@@ -11,7 +11,7 @@
  *
  * Here: the unit tests' pages and small JPEG pages (a sticker, turned 90° and 270°, upside down, beside a
  * handout's QR, two different stickers, the same twice, lightly marked, torn, none). With
- * STICKER_COMPARE=all, also e2e/add-work-stickers.spec.js's 12-page scan and
+ * STICKER_COMPARE=all, also the 12-page scan in e2e/sticker-pages.js and
  * scripts/sticker-read-trial.mjs's pages (every size and scan, its six cases, STICKER_COMPARE_TRIALS of
  * each, default 2): those are full-size pages, minutes on GitHub's runners, so they run on the Mac before
  * a change to the reader (`STICKER_COMPARE=all npx playwright test e2e/scan-label-worker.spec.js --timeout 0`).

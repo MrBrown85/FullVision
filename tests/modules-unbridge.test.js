@@ -1,5 +1,5 @@
 /**
- * scripts/modules/unbridge.mjs on a small made-up tree (docs/plans/es-modules-plan.md, slice 11).
+ * scripts/modules/unbridge.mjs on a small made-up tree.
  * --unread: a bridge comes off only for a name nothing reads as a global, by any of the ways a file can read one;
  * the proof refuses a hand change. --load-time: a read made as a file loads gets its import, or is refused.
  */

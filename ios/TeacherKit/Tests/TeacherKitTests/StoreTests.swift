@@ -110,8 +110,8 @@ struct StoreTests {
     #expect(Store(url: url, locksWithScreen: false)?.get("mark") == "4")
   }
 
-  /// One made before Dec 23 2026 can't be opened behind a locked screen
-  /// (docs/decisions/2026-12-23-mac-store-while-locked.md). Nor can one be made then, so there is nothing to test.
+  /// One made before Dec 23 2026 can't be opened behind a locked screen.
+  /// Nor can one be made then, so there is nothing to test.
   @Test(.enabled("This Mac makes no such file, as behind a locked screen or on GitHub's") { try Self.makesOldStores() })
   func aStoreAlreadyOnAMacGetsTheUsualProtection() throws {
     func protection() throws -> [FileProtectionType?] {

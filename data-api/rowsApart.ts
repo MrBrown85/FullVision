@@ -1,4 +1,4 @@
-// Which rows of a pair's or group's work are each student's own (docs/decisions/2026-12-02-group-rows-and-student-rows.md).
+// Which rows of a pair's or group's work are each student's own (docs/decisions/topics/assignments-and-grader.md).
 import { readAssessment } from './assessments.ts';
 import { kept } from './changes.ts';
 import { keyOf } from './classGrades.ts';

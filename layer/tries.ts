@@ -66,7 +66,7 @@ export interface Tries {
 }
 
 /** What a score comes to on work scored as the one to confirm is: points above 0 are Complete, and a Complete is no points.
-    Null: no score. docs/decisions/2026-12-29-scores-when-the-scoring-changes.md */
+    Null: no score. docs/decisions/topics/grades.md */
 function readAs({ part, put: asked }: Confirmed, put: Json | undefined): Json {
   if (part === 'level' || put === undefined || put === null) return put ?? null;
   const scoring = fieldIn(asked, 'complete') === undefined ? 'points' : 'complete';

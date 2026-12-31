@@ -1,6 +1,6 @@
 // @ts-check
 /* A Number With a Unit's answer typed as text, read the same way on the student page and in the teacher's app (Quiz
-   Answers Board, Stage 4, slice T5; docs/decisions/2026-12-05-quiz-type-storage.md 6). A number question's body is
+   Answers Board, Stage 4, slice T5; docs/decisions/topics/quizzes.md 6). A number question's body is
    { unit, fractions }, either or both: the unit printed beside the box, and Fractions Accepted. With a body the
    student's answer is the text as typed (1 to 100 characters): a number, with a decimal point or a decimal comma
    ("1,5"), or with Fractions a fraction ("9/4") or a mixed number ("2 1/4"); then, with a unit, the unit if the

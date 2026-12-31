@@ -1,12 +1,11 @@
 // @ts-check
-/* writing.js — Write Your Work, the student's editor (W4;
-   docs/plans/student-writing-plan.md, "The student: Write Your Work").
-   Behind the build flag studentWriting (shared/build-flags.js) until W9.
+/* writing.ts — Write Your Work, the student's editor (W4).
+   Behind the build flag studentWriting (shared/build-flags.ts) until W9.
 
    The editor fills the screen: ‹ back and the piece's title, a quiet Saved
    at the right; one toolbar (Bold, Italic, Underline | Heading, Smaller
    Heading | Bulleted List, Numbered List | Table); the page under it as a
-   white sheet. writing-edit.js keeps the page in the rule's shape.
+   white sheet. writing-edit.ts keeps the page in the rule's shape.
 
    Saved is the only status: Saving… while a save is out, Saved after, Not
    Saved when the connection is gone (it keeps trying). A draft is saved
@@ -25,34 +24,31 @@
 import { BuildFlags } from '../shared/build-flags.ts';
 import { workHeld } from './held-work.ts';
 import type { StudentWriting } from './student.ts';
+import { writingIsOn } from '../shared/page-helpers.ts';
 
 (function () {
   'use strict';
-  var M = window.WritingModel;
-  var E = window.WritingEdit;
-  var V = window.WritingView;
-  var D = window.WritingDrafts;
-  var StudentPage = window.StudentPage;
-  var IDLE_MS = 1500; // a save this long after typing stops
-  var MOST_MS = 5000; // and at least this often while it goes on
-  var RETRY_MS = 5000;
+  const M = window.WritingModel;
+  const E = window.WritingEdit;
+  const V = window.WritingView;
+  const D = window.WritingDrafts;
+  const StudentPage = window.StudentPage;
+  const IDLE_MS = 1500; // a save this long after typing stops
+  const MOST_MS = 5000; // and at least this often while it goes on
+  const RETRY_MS = 5000;
 
-  var S = null as AssignmentsUiState | null;
-  var root: HTMLElement | null = null;
-  var sheet: HTMLElement | null = null; // the page, kept across paints
-  var at: import('./writing-edit.ts').WritingPoint | null = null; // the caret, as WritingEdit.caret gives it
-  var timer = 0;
-  var firstUnsaved = 0;
-
-  function on() {
-    return typeof BuildFlags !== 'undefined' && BuildFlags.on('studentWriting');
-  }
+  let S = null as AssignmentsUiState | null;
+  let root: HTMLElement | null = null;
+  let sheet: HTMLElement | null = null; // the page, kept across paints
+  let at: import('./writing-edit.ts').WritingPoint | null = null; // the caret, as WritingEdit.caret gives it
+  let timer = 0;
+  let firstUnsaved = 0;
 
   /* ── Opening and leaving ─────────────────────────────────────── */
 
   /** The editor for piece `p` of the send on screen. */
   function open(send: StudentSendJob, p: SvPiece) {
-    if (!on() || !S || !send) return;
+    if (!writingIsOn() || !S || !send) return;
     S.writing = D.blank({ id: send.id, student: send.student, real: !!send.real, revision: !!send.revision });
     S.writing.title = p.title || '';
     sheet = null;
@@ -93,7 +89,7 @@ import type { StudentWriting } from './student.ts';
   }
 
   function back() {
-    var w = lastWords();
+    const w = lastWords();
     if (!w) return;
     D.remember(w);
     S!.writing = null;
@@ -111,17 +107,17 @@ import type { StudentWriting } from './student.ts';
 
   /** The editor is closing: what is unsaved goes to the server first. */
   function lastWords() {
-    var w = S && S.writing;
+    const w = S && S.writing;
     if (w) takeFromPage(w);
     if (w && w.dirty) save(w);
     return w;
   }
 
   function schedule(w: StudentWriting) {
-    var now = Date.now();
+    const now = Date.now();
     if (!firstUnsaved) firstUnsaved = now;
     clearTimeout(timer);
-    var wait = Math.max(0, Math.min(IDLE_MS, firstUnsaved + MOST_MS - now));
+    const wait = Math.max(0, Math.min(IDLE_MS, firstUnsaved + MOST_MS - now));
     timer = window.setTimeout(function () {
       save(w);
     }, wait);
@@ -132,7 +128,7 @@ import type { StudentWriting } from './student.ts';
     clearTimeout(timer);
     firstUnsaved = 0;
     takeFromPage(w);
-    var text = JSON.stringify(w.doc);
+    const text = JSON.stringify(w.doc);
     if (text === w.savedText) {
       w.dirty = false;
       return status(w, w.saving ? 'saving' : 'saved');
@@ -141,8 +137,8 @@ import type { StudentWriting } from './student.ts';
     w.saving = true;
     w.dirty = false;
     status(w, 'saving');
-    var body = w.doc;
-    var mine = S;
+    const body = w.doc;
+    const mine = S;
     return D.save(S!, w, body, function () {
       return S === mine;
     }).then(function (res) {
@@ -162,7 +158,7 @@ import type { StudentWriting } from './student.ts';
       if (res && res.error === 'changed') return otherDevice(w, res.draft);
       status(w, 'unsaved');
       // Gone offline, too many saves, the server's trouble: it keeps trying. Signed out or closed: it stops.
-      var later = res && res.error === 'too_many' && res.retry_after_s ? res.retry_after_s * 1000 : RETRY_MS;
+      const later = res && res.error === 'too_many' && res.retry_after_s ? res.retry_after_s * 1000 : RETRY_MS;
       if (!res || ['network', 'too_many', 'server'].indexOf(res.error as string) >= 0 || !res.error) {
         timer = window.setTimeout(function () {
           if (S && (S.writing === w || D.draftOf(w))) save(w);
@@ -179,7 +175,7 @@ import type { StudentWriting } from './student.ts';
     w: StudentWriting,
     draft: { body: import('../types/strict/L0-04').WritingDoc; rev: number } | null | undefined,
   ) {
-    var theirs = draft ? { doc: draft.body, rev: draft.rev } : { doc: M.empty(), rev: 0 };
+    const theirs = draft ? { doc: draft.body, rev: draft.rev } : { doc: M.empty(), rev: 0 };
     if (JSON.stringify(w.doc) === w.savedText) return useOther(w, theirs);
     w.other = theirs;
     if (!current(w)) D.clash(w, theirs);
@@ -201,15 +197,15 @@ import type { StudentWriting } from './student.ts';
   /** The status, changed in place. */
   function status(w: StudentWriting, s: string) {
     w.status = s;
-    var el = root && current(w) ? root.querySelector('.sp-wr-status') : null;
+    const el = root && current(w) ? root.querySelector('.sp-wr-status') : null;
     if (el) el.textContent = V.statusWords(w);
   }
   /** The sheet put back in its place after a paint, with the caret where it was. */
   function drawn(el: HTMLElement, state: StudentPageState) {
-    var w = state.writing;
-    var slot = state.screen === 'writing' && w ? el.querySelector('.sp-wr-slot') : null;
+    const w = state.writing;
+    const slot = state.screen === 'writing' && w ? el.querySelector('.sp-wr-slot') : null;
     if (!slot) return;
-    var fresh = !sheet;
+    const fresh = !sheet;
     if (fresh) {
       sheet = el.ownerDocument.createElement('div');
       sheet.className = 'sp-wr-sheet';
@@ -234,7 +230,7 @@ import type { StudentWriting } from './student.ts';
         /* the page reads a <div> as a paragraph too */
       }
     }
-    var had = !fresh && at;
+    const had = !fresh && at;
     slot.replaceWith(sheet!);
     if (had && el.ownerDocument.activeElement !== sheet && !w!.other) {
       sheet!.focus({ preventScroll: true });
@@ -263,26 +259,26 @@ import type { StudentWriting } from './student.ts';
   function changed(w: StudentWriting) {
     w.dirty = true;
     w.message = '';
-    var msg = root && root.querySelector('.sp-wr-msg');
+    const msg = root && root.querySelector('.sp-wr-msg');
     if (msg) msg.textContent = '';
     if (E.roughCount(sheet!) >= V.SHOW_COUNT - 1000) {
       w.doc = E.read(sheet!);
-      var c = root && root.querySelector('.sp-wr-count');
+      const c = root && root.querySelector('.sp-wr-count');
       if (c) c.textContent = V.countWords(w);
     }
     schedule(w);
   }
 
   function say(words: string) {
-    var w = S && S.writing;
+    const w = S && S.writing;
     if (!w) return;
     w.message = words;
-    var msg = root && root.querySelector('.sp-wr-msg');
+    const msg = root && root.querySelector('.sp-wr-msg');
     if (msg) msg.textContent = words;
   }
 
   function tool(t: string) {
-    var w = S && S.writing;
+    const w = S && S.writing;
     if (!w || !sheet) return;
     if (document.activeElement !== sheet) {
       sheet.focus({ preventScroll: true });
@@ -298,17 +294,17 @@ import type { StudentWriting } from './student.ts';
   if (typeof document !== 'undefined') {
     document.addEventListener('selectionchange', function () {
       if (!sheet || !S || S.screen !== 'writing') return;
-      var c = E.caret(sheet);
+      const c = E.caret(sheet);
       if (c) at = c;
       pressed();
     });
     // A press on the toolbar keeps the caret in the page.
     document.addEventListener('mousedown', function (e) {
-      var t = e.target as HTMLElement | null;
+      const t = e.target as HTMLElement | null;
       if (t && t.closest && t.closest('.sp-wr-tool')) e.preventDefault();
     });
     document.addEventListener('visibilitychange', function () {
-      var w = S && S.writing;
+      const w = S && S.writing;
       if (!w || w.status === 'opening') return;
       if (document.visibilityState === 'hidden') {
         if (w.dirty) save(w);
@@ -319,17 +315,17 @@ import type { StudentWriting } from './student.ts';
         });
       }
     });
-    // Done: before app.js signs out and the editor empties (a capturing listener runs ahead of the page's own).
+    // Done: before app.ts signs out and the editor empties (a capturing listener runs ahead of the page's own).
     document.addEventListener(
       'click',
       function (e) {
-        var t = e.target as HTMLElement | null;
+        const t = e.target as HTMLElement | null;
         if (t && t.closest && t.closest('[data-act="card-done"]')) lastWords();
       },
       true,
     );
     window.addEventListener('online', function () {
-      var w = S && S.writing;
+      const w = S && S.writing;
       if (w && w.status === 'unsaved' && !w.other) save(w);
     });
   }
@@ -352,7 +348,7 @@ import type { StudentWriting } from './student.ts';
   function onClick(act: string, el: HTMLElement) {
     if (!S) return;
     if (act === 'writing-open' && S.screen === 'send' && S.send) return window.SendWriting.open(S.send);
-    var w = S.writing;
+    const w = S.writing;
     if (S.screen !== 'writing' || !w) return;
     if (act === 'writing-back') return back();
     if (act === 'writing-tool') return tool(el.getAttribute('data-tool') || '');
@@ -377,13 +373,13 @@ import type { StudentWriting } from './student.ts';
     repaintSend: function (send: StudentSendJob) {
       if (S && S.send === send && S.screen === 'send') StudentPage.paintKeepingCaret();
     },
-    on: on,
+    on: writingIsOn,
     draftOf: D.draftOf,
     sent: function (send: StudentSendJob) {
       D.sent(S, send);
     },
     prefetch: function (send: StudentSendJob) {
-      return on() ? D.prefetch(S, send) : Promise.resolve(null);
+      return writingIsOn() ? D.prefetch(S, send) : Promise.resolve(null);
     },
   };
 

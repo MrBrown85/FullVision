@@ -2,8 +2,8 @@
  * badge-push's run (supabase/functions/badge-push/handler.ts) with a stand-in database and sender: only in
  * ca-central-1, only with the timer's secret, the payload the number and the kind and nothing else, an address
  * that is not a push service never posted to, every outcome reported back, batches while full, and logs with
- * no address, key or number. The rules for who is due are SQL (migrations/2026113002_app_icon_push.sql,
- * proved by migrations/local-test/badge_push.py).
+ * no address, key or number. The rules for who is due are SQL (2026113002_app_icon_push.sql, git tag before-lean,
+ * proved by local-test/badge_push.py, git tag before-lean).
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';

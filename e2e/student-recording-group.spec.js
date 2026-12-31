@@ -1,8 +1,8 @@
 import { test, expect } from '@playwright/test';
 import { fits, named, contrast } from './student-card-fake.js';
 
-/* A recording by a group of more than two, on the student's page (docs/plans/audio-submissions-plan.md, slice G4s;
-   artboards 55 and 56): Demo Mode with the `recordings` flag on, on the `group` preset (8 people, 11 parts, 18:20,
+/* A recording by a group of more than two, on the student's page (artboards 55 and 56): Demo Mode with the
+   `recordings` flag on, on the `group` preset (8 people, 11 parts, 18:20,
    3 new) and the `crowd` preset (12 people, 30 parts, one very long name). The timing parts run again with the CPU
    slowed four times, and every fit runs in a wide font. */
 

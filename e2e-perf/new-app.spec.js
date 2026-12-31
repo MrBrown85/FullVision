@@ -1,7 +1,7 @@
 /**
  * The speed guard of the computer app, on the live site's data layer: the Gradebook, the Grader and Assignments, on Demo Mode's
  * class of 27 students and 52 pieces of work with about 640 pieces of student work in (work-in.js), at a quarter of the CPU's
- * speed, near a school Chromebook. The old app's was tests/speed-guard.test.js.
+ * speed, near a school Chromebook.
  *
  * Each step is timed ROUNDS times, from the press reaching the page to the first frame that shows what it does, and the middle
  * one is held to its limit in LIMITS. The numbers are in the run's summary.

@@ -1,6 +1,6 @@
 // @ts-check
-/* ── name-match.js — which student a file is named for ─────────────────
-   Add Work for the Class (docs/plans/add-work-for-class-plan.md, B3): a
+/* ── name-match.ts — which student a file is named for ─────────────────
+   Add Work for the Class: a
    teacher drops a folder of files named for students, and each file finds
    its student. The name is read here, in the browser, and never kept or
    sent anywhere: this file has no HTML, no DOM and no data calls.
@@ -75,7 +75,7 @@ export const NameMatch = (function () {
   'use strict';
 
   // The words a scan, a phone or a copy adds to a file name. Kept short.
-  var FILLER = [
+  const FILLER = [
     'scan',
     'scanned',
     'scans',
@@ -102,15 +102,15 @@ export const NameMatch = (function () {
     'of',
     'the',
   ];
-  var IS_FILLER: Record<string, boolean> = {};
+  const IS_FILLER: Record<string, boolean> = {};
   FILLER.forEach(function (w) {
     IS_FILLER[w] = true;
   });
   // The longest run of file-name words read as one name ("van der berg").
-  var MAX_RUN = 4;
+  const MAX_RUN = 4;
 
   function _plain(text: unknown) {
-    var s = String(text || '');
+    let s = String(text || '');
     try {
       s = s.normalize('NFD');
     } catch (e) {
@@ -131,20 +131,20 @@ export const NameMatch = (function () {
   /* The file name's words: [{ w, shown }], `shown` as written (for the
      screen). Numbers and filler go. */
   function _read(fileName: unknown): NmWord[] {
-    var base =
+    let base =
       String(fileName || '')
         .split(/[\\/]/)
         .pop() || '';
     base = base.replace(/\.[A-Za-z0-9]{1,5}$/, '');
-    var out: NmWord[] = [];
+    const out: NmWord[] = [];
     _plain(base)
       .replace(/([a-z])([A-Z])/g, '$1 $2')
       .split(/[^A-Za-z0-9]+/)
       .forEach(function (raw) {
         if (!raw) return;
-        var had = /[0-9]/.test(raw);
-        var letters = raw.replace(/[0-9]+/g, '');
-        var w = letters.toLowerCase();
+        const had = /[0-9]/.test(raw);
+        const letters = raw.replace(/[0-9]+/g, '');
+        const w = letters.toLowerCase();
         if (!w || IS_FILLER[w]) return;
         // "p3", "pg2", "v2": a short word stuck to a number is no name.
         if (had && w.length < 3) return;
@@ -155,11 +155,11 @@ export const NameMatch = (function () {
 
   // Every run of the file's words that spells `name` (its words joined).
   function _runs(words: NmWord[], name: string): NmRun[] {
-    var out: NmRun[] = [];
+    const out: NmRun[] = [];
     if (!name) return out;
-    for (var i = 0; i < words.length; i++) {
-      var joined = '';
-      for (var j = i; j < words.length && j < i + MAX_RUN; j++) {
+    for (let i = 0; i < words.length; i++) {
+      let joined = '';
+      for (let j = i; j < words.length && j < i + MAX_RUN; j++) {
         joined += words[j].w;
         if (joined.length > name.length) break;
         if (joined === name) out.push({ from: i, to: j });
@@ -173,21 +173,21 @@ export const NameMatch = (function () {
   }
 
   function _used(runs: NmRun[]): Record<number, boolean> {
-    var used: Record<number, boolean> = {};
+    const used: Record<number, boolean> = {};
     runs.forEach(function (r) {
-      for (var k = r.from; k <= r.to; k++) used[k] = true;
+      for (let k = r.from; k <= r.to; k++) used[k] = true;
     });
     return used;
   }
 
   // One student's names, read as a file name is.
   function _names(st: NmStudent): NmNames {
-    var firsts: string[] = [];
+    const firsts: string[] = [];
     [st.firstName, st.preferred].forEach(function (n) {
-      var w = _words(n).join('');
+      const w = _words(n).join('');
       if (w && firsts.indexOf(w) < 0) firsts.push(w);
     });
-    var lastWords = _words(st.lastName);
+    const lastWords = _words(st.lastName);
     return {
       id: st.id,
       firsts: firsts,
@@ -198,7 +198,7 @@ export const NameMatch = (function () {
   }
 
   function _firstRuns(words: NmWord[], n: NmNames): NmRun[] {
-    var out: NmRun[] = [];
+    let out: NmRun[] = [];
     n.firsts.forEach(function (f) {
       out = out.concat(_runs(words, f));
     });
@@ -207,7 +207,7 @@ export const NameMatch = (function () {
 
   // A single letter in the file name that is `letter`.
   function _initials(words: NmWord[], letter: string): NmRun[] {
-    var out: NmRun[] = [];
+    const out: NmRun[] = [];
     if (!letter) return out;
     words.forEach(function (x, i) {
       if (x.w.length === 1 && x.w === letter) out.push({ from: i, to: i });
@@ -217,8 +217,8 @@ export const NameMatch = (function () {
 
   // The first pair of runs, one from each list, that don't share a word.
   function _pair(a: NmRun[], b: NmRun[]): NmRun[] | null {
-    for (var i = 0; i < a.length; i++)
-      for (var j = 0; j < b.length; j++) if (!_overlap(a[i], b[j])) return [a[i], b[j]];
+    for (let i = 0; i < a.length; i++)
+      for (let j = 0; j < b.length; j++) if (!_overlap(a[i], b[j])) return [a[i], b[j]];
     return null;
   }
 
@@ -226,11 +226,11 @@ export const NameMatch = (function () {
      level 3 the first and last name, 2 a name and the other's initial,
      1 one name alone. `by` the name part that fit, for a single name. */
   function _fit(words: NmWord[], n: NmNames): NmFit | null {
-    var fr = _firstRuns(words, n);
-    var lr = _runs(words, n.last);
-    var both = _pair(fr, lr);
+    const fr = _firstRuns(words, n);
+    const lr = _runs(words, n.last);
+    const both = _pair(fr, lr);
     if (both) return { level: 3, runs: both };
-    var withInitial =
+    const withInitial =
       _pair(fr, _initials(words, n.last.charAt(0))) ||
       _pair(
         lr,
@@ -246,7 +246,7 @@ export const NameMatch = (function () {
 
   // The file's words not used by `runs` that could be a name (one letter included).
   function _left(words: NmWord[], runs: NmRun[]) {
-    var used = _used(runs);
+    const used = _used(runs);
     return words.filter(function (x, i) {
       return !used[i];
     });
@@ -255,13 +255,13 @@ export const NameMatch = (function () {
   /* ── Close spellings ── */
   function _distance(a: string, b: string) {
     if (a === b) return 0;
-    var prev: number[] = [];
-    var cur: number[] = [];
-    for (var j = 0; j <= b.length; j++) prev[j] = j;
-    for (var i = 1; i <= a.length; i++) {
+    let prev: number[] = [];
+    let cur: number[] = [];
+    for (let j = 0; j <= b.length; j++) prev[j] = j;
+    for (let i = 1; i <= a.length; i++) {
       cur = [i];
-      for (var k = 1; k <= b.length; k++) {
-        var cost = a.charAt(i - 1) === b.charAt(k - 1) ? 0 : 1;
+      for (let k = 1; k <= b.length; k++) {
+        const cost = a.charAt(i - 1) === b.charAt(k - 1) ? 0 : 1;
         cur[k] = Math.min(prev[k] + 1, cur[k - 1] + 1, prev[k - 1] + cost);
       }
       prev = cur;
@@ -281,9 +281,9 @@ export const NameMatch = (function () {
   }
 
   function _closeAny(words: NmWord[], name: string) {
-    for (var i = 0; i < words.length; i++) {
-      var joined = '';
-      for (var j = i; j < words.length && j < i + MAX_RUN; j++) {
+    for (let i = 0; i < words.length; i++) {
+      let joined = '';
+      for (let j = i; j < words.length && j < i + MAX_RUN; j++) {
         joined += words[j].w;
         if (_closeTo(joined, name)) return true;
         if (joined.length > name.length + 2) break;
@@ -293,7 +293,7 @@ export const NameMatch = (function () {
   }
 
   function _closeStudent(words: NmWord[], n: NmNames) {
-    var parts = n.firsts.concat(n.last ? [n.last] : []);
+    const parts = n.firsts.concat(n.last ? [n.last] : []);
     return parts.some(function (p) {
       return _closeAny(words, p);
     });
@@ -309,38 +309,38 @@ export const NameMatch = (function () {
 
   // The name several students share, as the first of them writes it.
   function _sharedWord(fits: NmEntry[]) {
-    var by = fits[0].fit.by;
+    const by = fits[0].fit.by;
     if (!by) return '';
-    var same = fits.every(function (f) {
+    const same = fits.every(function (f) {
       return f.fit.by === by && f.fit.runs[0].from === fits[0].fit.runs[0].from;
     });
     if (!same) return '';
-    var n = fits[0].n;
+    const n = fits[0].n;
     return by === 'last' ? n.shownLast : n.shownFirst;
   }
 
   function match(fileName: unknown, students: unknown[] | null | undefined): NmResult {
-    var words = _read(fileName);
+    const words = _read(fileName);
     if (!words.length) return { kind: 'none', why: 'no_name' };
-    var names = ((students || []) as NmStudent[])
+    const names = ((students || []) as NmStudent[])
       .filter(function (st) {
         return st && st.id;
       })
       .map(_names);
-    var fits: NmEntry[] = [];
+    const fits: NmEntry[] = [];
     names.forEach(function (n) {
-      var fit = _fit(words, n);
+      const fit = _fit(words, n);
       if (fit) fits.push({ n: n, fit: fit });
     });
-    var best = fits.reduce(function (m, f) {
+    const best = fits.reduce(function (m, f) {
       return Math.max(m, f.fit.level);
     }, 0);
-    var top = fits.filter(function (f) {
+    const top = fits.filter(function (f) {
       return f.fit.level === best;
     });
     if (top.length > 1) {
-      var shared = _sharedWord(top);
-      var many: { kind: 'many'; sids: string[]; word?: string } = {
+      const shared = _sharedWord(top);
+      const many: { kind: 'many'; sids: string[]; word?: string } = {
         kind: 'many',
         sids: top.map(function (f) {
           return f.n.id;
@@ -350,9 +350,9 @@ export const NameMatch = (function () {
       return many;
     }
     if (top.length === 1) {
-      var f = top[0];
-      var sid = f.n.id;
-      var left = _left(words, f.fit.runs);
+      const f = top[0];
+      const sid = f.n.id;
+      const left = _left(words, f.fit.runs);
       if (f.fit.level === 3) {
         // The full name: other words don't matter unless one is another student's name.
         return _namesAnother(left, names, sid) ? { kind: 'close', sid: sid, why: 'other' } : { kind: 'one', sid: sid };
@@ -360,7 +360,7 @@ export const NameMatch = (function () {
       // A name with an initial, or one name alone: anything else name-like is a doubt.
       if (!left.length) return { kind: 'one', sid: sid };
       // Another student fits a word that is left: two students could be meant.
-      var others = fits.filter(function (o) {
+      const others = fits.filter(function (o) {
         return (
           o !== f &&
           o.fit.runs.some(function (r) {
@@ -378,13 +378,13 @@ export const NameMatch = (function () {
           ),
         };
       if (_closeStudent(left, f.n)) return { kind: 'close', sid: sid, why: 'spelling' };
-      var word = left.filter(function (x) {
+      const word = left.filter(function (x) {
         return x.w.length > 1;
       })[0];
       return { kind: 'close', sid: sid, why: 'part', word: (word || left[0]).shown };
     }
     // Nobody fits exactly: a close spelling of one student is offered.
-    var close = names.filter(function (n) {
+    const close = names.filter(function (n) {
       return _closeStudent(words, n);
     });
     if (close.length === 1) return { kind: 'close', sid: close[0].id, why: 'spelling' };
@@ -395,7 +395,7 @@ export const NameMatch = (function () {
           return n.id;
         }),
       };
-    var nameLike = words.some(function (x) {
+    const nameLike = words.some(function (x) {
       return x.w.length > 1;
     });
     return { kind: 'none', why: nameLike ? 'unknown' : 'no_name' };
@@ -403,10 +403,10 @@ export const NameMatch = (function () {
 
   /* File names in their natural order: "Avery Chen 2" before "Avery Chen
      10". Capitals and accents don't matter. */
-  var _collator: Intl.Collator | null = null;
+  let _collator: Intl.Collator | null = null;
   function compare(a: unknown, b: unknown) {
-    var x = String(a || '');
-    var y = String(b || '');
+    const x = String(a || '');
+    const y = String(b || '');
     if (!_collator && typeof Intl !== 'undefined' && Intl.Collator)
       _collator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
     return _collator ? _collator.compare(x, y) : x.localeCompare(y);

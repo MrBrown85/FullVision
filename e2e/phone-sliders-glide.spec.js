@@ -1,6 +1,6 @@
 /**
  * The phone's sliders glide from the choice left to the choice taken, even one drawn again on the tap
- * (docs/decisions/2026-12-02-page-follows-panels.md).
+ * (docs/decisions/topics/classes-gradebook-and-settings.md).
  */
 import { test, expect } from '@playwright/test';
 

@@ -1,7 +1,7 @@
 /**
  * Bulletins through the student-submit edge function
  * (supabase/functions/student-submit/bulletin-routes.ts; the contract is
- * migrations/local-test/bulletins-contract.md, "For B1b"), with a stand-in
+ * bulletins-contract.md (git tag before-lean), "For B1b"), with a stand-in
  * database and Storage.
  *
  * - Each route's one statement and its parameters, the hashed address last.

@@ -1,4 +1,5 @@
 // @ts-check
+import { ENGLISH_COURSE_TAGS } from './english-courses.ts';
 import { accuracyOf, goalsOf, mazeScore } from '../layer/grades/reading.ts';
 import { BC_PERCENTS, LETTERS, pointsPercent, signOn, STEPS, USUAL, valueOf } from '../layer/grades/scale.ts';
 import { codeOf, figure, nameOf, percentText, pointsText, signText } from '../layer/grades/words.ts';
@@ -51,7 +52,7 @@ export type AssessmentFields = {
   tag_ids?: string[];
   rubricId?: string | null;
   rubric_id?: string | null;
-  /** What the quiz's questions dropped for everyone are worth (shared/quiz-piece.ts). */
+  /** What the quiz's questions dropped for everyone are worth. */
   quizDroppedPoints?: number | null;
 };
 
@@ -198,14 +199,14 @@ export const PROF_CODES: Record<number, string> = {
 };
 
 export function levelOrder(course: { levelOrder?: string; level_order?: string } | null | undefined): number[] {
-  var v = course && (course.levelOrder || course.level_order);
+  const v = course && (course.levelOrder || course.level_order);
   return v === 'asc' ? [1, 2, 3, 4] : [4, 3, 2, 1];
 }
 
 // The modifier a level can actually carry: −1, 0 or 1, never on 0, 1− or 4+. A rubric's own level past the end is kept as one.
 export function normalizeScoreMod(level: unknown, mod: unknown, onRubric?: boolean): number {
-  var m = Number(mod) > 0 ? 1 : Number(mod) < 0 ? -1 : 0;
-  var lv = Number(level);
+  const m = Number(mod) > 0 ? 1 : Number(mod) < 0 ? -1 : 0;
+  const lv = Number(level);
   if (!m || !(lv >= 1 && lv <= 4)) return 0;
   return onRubric ? m : signOn(lv, m);
 }
@@ -227,7 +228,7 @@ export function formatScoreLevel(level: number, mod: unknown): string {
  **/
 export function scoreLevelText(level: unknown, mod?: unknown): string {
   if (!((level as number) > 0) || !PROF_LABELS[level as number]) return '';
-  var m = normalizeScoreMod(level as number, mod);
+  const m = normalizeScoreMod(level as number, mod);
   return PROF_LABELS[level as number] + (m ? ' ' + scoreModSuffix(m) : '');
 }
 
@@ -243,44 +244,16 @@ export function isCompletionScored(assessment: AssessmentFields | null | undefin
    the class's linked courses (curriculumTags), not its name; DIBELS work a
    class already has keeps working whatever it's linked to.
    tests/dibels-offered.test.js checks the list against the bank. */
-export var DIBELS_COURSE_TAGS = [
-  'SS8',
-  'ELA8',
-  'ELA9',
-  'COMP10',
-  'CW10',
-  'EFPLS10',
-  'EFPNM10',
-  'EFPSL10',
-  'EFPW10',
-  'LS10',
-  'NM10',
-  'SL10',
-  'COMP11',
-  'CW11',
-  'EFPLSNM11',
-  'EFPLSSL11',
-  'EFPLSW11',
-  'LS11',
-  'NMED11',
-  'SPKN11',
-  'COMP12',
-  'CW12',
-  'EFP12',
-  'ES12',
-  'LS12',
-  'NMED12',
-  'SPKN12',
-];
+export const DIBELS_COURSE_TAGS = ['SS8', ...ENGLISH_COURSE_TAGS];
 export function courseOffersDibels(course: { curriculumTags?: unknown[] } | null | undefined): boolean {
-  var tags = (course && course.curriculumTags) || [];
+  const tags = (course && course.curriculumTags) || [];
   return tags.some(function (t) {
     return DIBELS_COURSE_TAGS.indexOf(String(t).toUpperCase()) >= 0;
   });
 }
 
-export var DIBELS_PERIOD_NAMES = { boy: 'Beginning of Year', moy: 'Middle of Year', eoy: 'End of Year' };
-export var DIBELS_LEVELS = {
+export const DIBELS_PERIOD_NAMES = { boy: 'Beginning of Year', moy: 'Middle of Year', eoy: 'End of Year' };
+export const DIBELS_LEVELS = {
   above: { label: 'Above', tone: 'l4' },
   core: { label: 'Core', tone: 'l3' },
   strategic: { label: 'Strategic', tone: 'l2' },
@@ -289,14 +262,14 @@ export var DIBELS_LEVELS = {
 
 /* The window a date falls in: Aug–Nov Beginning, Dec–Mar Middle, Apr–Jul End. */
 export function dibelsPeriodFor(isoDate: string | null | undefined): string {
-  var m = Number(String(isoDate || '').slice(5, 7));
+  const m = Number(String(isoDate || '').slice(5, 7));
   if (m >= 8 && m <= 11) return 'boy';
   if (m === 12 || m <= 3) return 'moy';
   return 'eoy';
 }
 
 export function isPointsScored(assessment: AssessmentFields | null | undefined): boolean {
-  var mode = assessment && (assessment.scoreMode || assessment.score_mode);
+  const mode = assessment && (assessment.scoreMode || assessment.score_mode);
   return mode === 'points' || mode === 'complete';
 }
 
@@ -320,10 +293,10 @@ export const POINTS_EXTRA_CREDIT_FACTOR = 2;
  *@returns the number, null, or `saved` as the caller gave it
  */
 export function parsePointsInput(text: unknown, max: number, saved?: number | null): number | null {
-  var str = String(text == null ? '' : text).trim();
+  const str = String(text == null ? '' : text).trim();
   if (str === '') return null;
-  var n = parseFloat(str.replace(',', '.'));
-  var fits = isFinite(n) && n >= 0 && !(max > 0 && n > max * POINTS_EXTRA_CREDIT_FACTOR);
+  const n = parseFloat(str.replace(',', '.'));
+  const fits = isFinite(n) && n >= 0 && !(max > 0 && n > max * POINTS_EXTRA_CREDIT_FACTOR);
   if (!fits) return saved === undefined ? null : saved;
   return Math.round(n * 100) / 100 || 0;
 }
@@ -334,14 +307,14 @@ export function parsePointsInput(text: unknown, max: number, saved?: number | nu
 // html-safe: a figure and a % sign
 export function pointsPctHtml(v: number | null | undefined, max: number, digits: number | boolean): string {
   if (v == null || !(max > 0)) return '';
-  var pct = pointsPercent(v, max);
-  var html = digits ? figure(pct) + '%' : percentText(pct);
+  const pct = pointsPercent(v, max);
+  const html = digits ? figure(pct) + '%' : percentText(pct);
   return v > max ? html + '<span class="gb-pts-bonus">bonus</span>' : html;
 }
 
 /* A points score as people write it: 33.5, 8, 12.25 — never 33.50 or 8.00. */
 export function formatPoints(n: unknown): string {
-  var v = Number(n);
+  const v = Number(n);
   if (!isFinite(v)) return '';
   return pointsText(v);
 }
@@ -349,7 +322,7 @@ export function formatPoints(n: unknown): string {
 /* An assessment's Factor as the app writes it: 2.3×, 1×, 0.5×. Anything
    that isn't more than 0 counts as 1 (getAssessmentWeight). */
 export function formatFactor(w: unknown): string {
-  var v = Number(w);
+  const v = Number(w);
   return (v > 0 && isFinite(v) ? formatPoints(v) : '1') + '\u00d7';
 }
 
@@ -392,10 +365,10 @@ export function categoryTintByIndex(
   // Fallback: caller passed only a label (no known position). Hash the
   // string to a palette slot so the same label always lands on the same
   // color, even if no course context is available.
-  var label = (fallbackName || '').trim();
+  const label = (fallbackName || '').trim();
   if (!label || /^no category$/i.test(label)) return _CATEGORY_TINT_NEUTRAL;
-  var h = 0;
-  for (var i = 0; i < label.length; i++) h = (h * 31 + label.charCodeAt(i)) | 0;
+  let h = 0;
+  for (let i = 0; i < label.length; i++) h = (h * 31 + label.charCodeAt(i)) | 0;
   return CATEGORY_PALETTE[((h % CATEGORY_PALETTE.length) + CATEGORY_PALETTE.length) % CATEGORY_PALETTE.length];
 }
 /* A class with categories needs one on every scored assessment (data.js
@@ -407,7 +380,7 @@ export function categoryTintByIndex(
    the teacher sees and hears. Only the teacher sees it (the Student page's
    Group By Type and Where It Shows); no grade reads it. Stored in
    assessment.evidence_type as the lowercase word; a type a teacher adds in
-   the form is stored as typed (teacher/assessment-type-field.js). */
+   the form is stored as typed. */
 export const ASSESSMENT_TYPES = [
   'written',
   'test',
@@ -432,12 +405,12 @@ export const ASSESSMENT_TYPE_MAX_LENGTH = 30;
  *  spaces tidied, '' for none.
  * */
 export function assessmentTypeKey(t: unknown): string {
-  var s = String(t == null ? '' : t)
+  const s = String(t == null ? '' : t)
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, ASSESSMENT_TYPE_MAX_LENGTH)
     .trim();
-  var low = s.toLowerCase();
+  const low = s.toLowerCase();
   if (ASSESSMENT_TYPE_READS_AS[low]) return ASSESSMENT_TYPE_READS_AS[low];
   if (ASSESSMENT_TYPES.indexOf(low) >= 0 || ASSESSMENT_TYPES_RETIRED.indexOf(low) >= 0) return low;
   return s;
@@ -450,7 +423,7 @@ export function assessmentTypeOf(a: { evidenceType?: string } | null | undefined
 /** "Oral", "Socratic Seminar", or "No Type".
  * */
 export function assessmentTypeLabel(t: unknown) {
-  var k = assessmentTypeKey(t);
+  const k = assessmentTypeKey(t);
   return k ? k.charAt(0).toUpperCase() + k.slice(1) : 'No Type';
 }
 
@@ -464,10 +437,10 @@ export function isAddedAssessmentType(k: string) {
  *  whatever its case, A to Z.
  * */
 export function addedAssessmentTypes(assessments: Array<{ evidenceType?: string }>): string[] {
-  var seen: Record<string, boolean> = {};
-  var out: string[] = [];
+  const seen: Record<string, boolean> = {};
+  const out: string[] = [];
   (assessments || []).forEach(function (a) {
-    var k = assessmentTypeOf(a);
+    const k = assessmentTypeOf(a);
     if (!isAddedAssessmentType(k) || seen[k.toLowerCase()]) return;
     seen[k.toLowerCase()] = true;
     out.push(k);
@@ -592,14 +565,14 @@ export const OBS_SENTIMENTS = {
 };
 
 /* An observation saved from a student's reflection on feedback (Save as
-   Observation in the grader, S10-F3) holds the student's own words, and a
+   Observation in the grader) holds the student's own words, and a
    reflection stays between the student and the teacher: it is never
-   quoted into a report (Colin's ruling 110, "Keep private"). It is marked
+   quoted into a report. It is marked
    where it is saved by its context, 'reflection' (observation.context_type,
    which takes any text and is sent and read back with the observation; no
    context the teacher picks is called that). The mark holds whatever the
    teacher later makes its type, and for good: the edit screens show the
-   context as fixed, and updateQuickOb (shared/data.js) refuses to change
+   context as fixed, and updateQuickOb refuses to change
    it. */
 export const REFLECTION_OBS_CONTEXT = 'reflection';
 export function isReflectionObservation(ob: ObsPrivacy | null | undefined): boolean {
@@ -619,7 +592,7 @@ export function isPrivateObservation(ob: ObsPrivacy | null | undefined): boolean
    report. '' for any other observation. */
 export function obsPrivateLabelHtml(ob: ObsPrivacy | null | undefined): string {
   if (!isPrivateObservation(ob)) return '';
-  var lock = typeof LINE_ICONS !== 'undefined' ? LINE_ICONS.lock : '';
+  const lock = typeof LINE_ICONS !== 'undefined' ? LINE_ICONS.lock : '';
   if (isReflectionObservation(ob)) {
     return (
       '<span class="obs-private obs-from-reflection" title="Private: never printed or sent home">' +
@@ -666,7 +639,7 @@ export const OBS_TAG_COLORS: Record<string, string> = {
 export const OBS_CC_COLOR = '#e67700';
 export const OBS_CUSTOM_COLOR = '#8b5cf6';
 export function obsTagColor(key: unknown): string {
-  var k = String(key || '');
+  const k = String(key || '');
   if (k.indexOf('cc:') === 0) return OBS_CC_COLOR;
   if (k.indexOf('tag:') === 0) return OBS_CUSTOM_COLOR;
   return OBS_TAG_COLORS[k] || '#999';

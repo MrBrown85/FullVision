@@ -1,6 +1,6 @@
 /**
  * Mobile test setup — extends base setup with the phone's own files: every
- * teacher-mobile/ file teacher-mobile/entry.js imports but shell.js, so
+ * teacher-mobile/ file teacher-mobile/entry.js imports but shell.ts, so
  * window.MComponents, MStudents, MObserve, MGrade and the rest are available.
  */
 import './setup.js';
@@ -106,7 +106,7 @@ function _mobileStubElement(id) {
   _elements[id] = _mobileStubElement(id);
 });
 
-// The phone's own files, in the order its page runs them. shell.js is left out: it boots the app.
+// The phone's own files, in the order its page runs them. shell.ts is left out: it boots the app.
 // The door keeps what it has read until it hears of a change. A test that puts a stand-in in place of a read says so here.
 globalThis.standInsChanged = (await loadModule('data-api/changes.ts')).noteChoice;
 

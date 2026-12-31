@@ -1,9 +1,9 @@
 // @ts-check
 import type { RecScreen } from './rec.ts';
-/* rec-wide-mic.js — the microphone card on a computer (artboard 51): the
+/* rec-wide-mic.ts — the microphone card on a computer (artboard 51): the
    microphones the computer has (AudioRecorder.mics) and a level meter that
    moves with the sound, so a student can see the microphone works before they
-   record. The one chosen is `R.deviceId`, and s/rec-flow.js records with it.
+   record. The one chosen is `R.deviceId`, and s/rec-flow.ts records with it.
 
    The meter listens only when the computer has already allowed the microphone
    to this page (the permission is asked for by Record, not by looking at the
@@ -14,16 +14,16 @@ import type { RecScreen } from './rec.ts';
 import type { StudentPageState } from './student.ts';
 export const RecWideMic = (function () {
   'use strict';
-  var SEGMENTS = 20;
-  var TICK = 66;
-  var cur: null | { stream: MediaStream; ctx: AudioContext; timer: number } = null;
-  var starting = false;
+  const SEGMENTS = 20;
+  const TICK = 66;
+  let cur: null | { stream: MediaStream; ctx: AudioContext; timer: number } = null;
+  let starting = false;
 
   /** The card, before the list of microphones is in; `inner` goes at its foot (the Record button).*/
   function html(inner: string) {
-    var I = window.RecIcons;
-    var bars = '';
-    for (var i = 0; i < SEGMENTS; i++) bars += '<span></span>';
+    const I = window.RecIcons;
+    let bars = '';
+    for (let i = 0; i < SEGMENTS; i++) bars += '<span></span>';
     return (
       '<div class="sp-rec-w-mic"><label for="sp-rec-mic" class="sp-rec-w-miclabel">Microphone</label>' +
       '<div class="sp-rec-select">' +
@@ -42,18 +42,18 @@ export const RecWideMic = (function () {
 
   /** Lights the first segments of the meter. @param loud 0-1 */
   function show(loud: number) {
-    var meter = document.querySelector('[data-meter]');
+    const meter = document.querySelector('[data-meter]');
     if (!meter) return;
-    var on = Math.round(Math.min(1, loud * 1.6) * SEGMENTS);
+    const on = Math.round(Math.min(1, loud * 1.6) * SEGMENTS);
     meter.setAttribute('aria-valuenow', String(on * (100 / SEGMENTS)));
-    for (var i = 0; i < meter.children.length; i++) meter.children[i].classList.toggle('on', i < on);
-    var test = document.querySelector('[data-test]') as HTMLElement | null;
+    for (let i = 0; i < meter.children.length; i++) meter.children[i].classList.toggle('on', i < on);
+    const test = document.querySelector('[data-test]') as HTMLElement | null;
     if (test) test.hidden = true;
   }
 
   function stop() {
     if (!cur) return;
-    var c = cur;
+    const c = cur;
     cur = null;
     clearInterval(c.timer);
     c.stream.getTracks().forEach(t => t.stop());
@@ -63,28 +63,28 @@ export const RecWideMic = (function () {
       /* closed already */
     }
     show(0);
-    var test = document.querySelector('[data-test]') as HTMLElement | null;
+    const test = document.querySelector('[data-test]') as HTMLElement | null;
     if (test) test.hidden = false;
   }
 
   /** Opens the chosen microphone for the meter.*/
   function start(R: RecScreen) {
-    var md = navigator.mediaDevices;
+    const md = navigator.mediaDevices;
     if (cur || starting || !md || !md.getUserMedia) return;
     starting = true;
-    var audio = R.deviceId ? { deviceId: { exact: R.deviceId } } : true;
+    const audio = R.deviceId ? { deviceId: { exact: R.deviceId } } : true;
     md.getUserMedia({ audio: audio }).then(
       function (stream) {
         starting = false;
-        var w = window as typeof window & { webkitAudioContext?: typeof AudioContext };
-        var Ctx = w.AudioContext || w.webkitAudioContext;
+        const w = window as typeof window & { webkitAudioContext?: typeof AudioContext };
+        const Ctx = w.AudioContext || w.webkitAudioContext;
         if (!Ctx || !window.RecWide.desk()) return stream.getTracks().forEach(t => t.stop());
-        var ctx = new Ctx();
-        var an = ctx.createAnalyser();
+        const ctx = new Ctx();
+        const an = ctx.createAnalyser();
         an.fftSize = 512;
         ctx.createMediaStreamSource(stream).connect(an);
-        var frame = new Uint8Array(an.fftSize);
-        var timer = window.setInterval(function () {
+        const frame = new Uint8Array(an.fftSize);
+        const timer = window.setInterval(function () {
           an.getByteTimeDomainData(frame);
           show(window.AudioRecorder.levelOf(frame));
         }, TICK);
@@ -101,10 +101,10 @@ export const RecWideMic = (function () {
    * Puts the computer's microphones in the menu.
    **/
   function listMics(sel: Element | null, R: RecScreen) {
-    var box = sel as HTMLSelectElement | null;
+    const box = sel as HTMLSelectElement | null;
     if (!box) return;
     window.AudioRecorder.mics().then(function (list) {
-      var now = document.querySelector('[data-mic]') as HTMLSelectElement | null;
+      const now = document.querySelector('[data-mic]') as HTMLSelectElement | null;
       if (!now) return;
       now.replaceChildren(new Option('Default Microphone', ''), ...list.map(m => new Option(m.label, m.deviceId)));
       now.value = R.deviceId && list.some(m => m.deviceId === R.deviceId) ? R.deviceId : '';
@@ -115,11 +115,11 @@ export const RecWideMic = (function () {
    * After the card is drawn: the menu is filled, and the meter starts if the computer has allowed the microphone.
    **/
   function drawn(root: Element, R: RecScreen) {
-    var sel = root.querySelector('[data-mic]');
+    const sel = root.querySelector('[data-mic]');
     listMics(sel, R);
     if (sel) sel.addEventListener('change', onPick(R));
     if (cur) return; // the stream is still open: the new meter is lit by the next tick
-    var perms = navigator.permissions;
+    const perms = navigator.permissions;
     if (!perms || !perms.query) return;
     perms.query({ name: 'microphone' }).then(
       function (st) {
@@ -137,11 +137,11 @@ export const RecWideMic = (function () {
     };
   }
 
-  var S: StudentPageState | null = null;
+  let S: StudentPageState | null = null;
   StudentPage.addScreens({
     file: 'rec-wide-mic',
     click: function (act: string) {
-      var R = S && S.screen === 'rec' && S.rec;
+      const R = S && S.screen === 'rec' && S.rec;
       if (act === 'rec-wide-test' && R) start(R);
     },
     share: function (state) {

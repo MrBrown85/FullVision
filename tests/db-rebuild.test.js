@@ -1,6 +1,6 @@
 /**
  * scripts/db-rebuild.mjs: its pure helpers. The rebuild itself needs a
- * local PostgreSQL and is run by hand (docs/database-rebuild.md).
+ * local PostgreSQL and is run by hand.
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';

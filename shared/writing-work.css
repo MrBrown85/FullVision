@@ -1,4 +1,4 @@
-/* A student's writing, read by the teacher (shared/writing-work.js; Write Your Work, W5). */
+/* A student's writing, read by the teacher (Write Your Work, W5). */
 
 /* The grader's first page: a white sheet, grown as long as the writing, its words sized by GraderView (a letter
    page's 16 px, scaled with the sheet), with an inch of margin at that scale. */
@@ -143,7 +143,7 @@
   box-shadow: var(--shadow-sm);
 }
 
-/* A .doc or Pages file a student handed in as it is (shared/kept-file.js, behind keepFile): what it is, a plain
+/* A .doc or Pages file a student handed in as it is (shared/kept-file.ts, behind keepFile): what it is, a plain
    line, and its download, in the grader's work pane where pages would be. */
 .grader-work-pages ~ .kept-file,
 .kept-file + .kept-file {

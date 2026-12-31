@@ -1,5 +1,5 @@
 // Shapes for batch 12 of the strict-types work: the phone's student profile
-// (teacher-mobile/student-detail.ts, grade-photos.js), the student page's feedback and data
+// (teacher-mobile/student-detail.ts, grade-photos.ts), the student page's feedback and data
 // files (s/feedback.ts, s/student-data.ts), the photo queue and Restore Class from Backup.
 // They list the fields those files read. The shared client shapes (FvStudent, FvAssessment,
 // FvObservation, FvScoreEntry) are in data-shapes.d.ts. A field a file reads in two spellings

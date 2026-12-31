@@ -1,5 +1,5 @@
 /**
- * The student phone page (s/student.ts; docs/STUDENT-VOICE-PLAN.md, PR 7),
+ * The student phone page (s/student.ts),
  * in linkedom with a stand-in fetch. Opens a code, renders each question
  * type, collects answers in the shape student_submit.submit takes, retries
  * once with a fresh token when the 80-minute one has run out, and keeps

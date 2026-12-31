@@ -1,7 +1,7 @@
 // @ts-check
-/* TakeSyncQueue: the one queue behind TakeSync (docs/plans/audio-submissions-plan.md, "A take is saved to the server
-   as it is recorded"). It holds each take's unsent pieces and sends them, lowest number first, through a "half"
-   (the Demo half, s/take-sync-demo.js, or the live half, TakeSyncLive): start, then links (a batch at a time),
+/* TakeSyncQueue: the one queue behind TakeSync. It holds each take's unsent pieces and sends them, lowest number
+   first, through a "half"
+   (the Demo half, s/take-sync-demo.ts, or the live half, TakeSyncLive): start, then links (a batch at a time),
    then put (one piece to its one-time link). The retry, backoff, offline waiting and batching live here, not in the
    halves, so both behave the same. Nothing here throws to the recorder: a failed call only waits and tries again.
    What a half refuses with (an Error whose message is the code) is told apart as:
@@ -38,10 +38,10 @@ export interface TqQueue {
 }
 
 export const TakeSyncQueue = (function () {
-  var BATCH = 60;
-  var BACKOFF_MS = 1000;
-  var BACKOFF_MAX_MS = 30000;
-  var PIECE_CODES: Record<string, boolean> = { piece_too_big: true, piece_conflict: true, too_many_pieces: true };
+  const BATCH = 60;
+  const BACKOFF_MS = 1000;
+  const BACKOFF_MAX_MS = 30000;
+  const PIECE_CODES: Record<string, boolean> = { piece_too_big: true, piece_conflict: true, too_many_pieces: true };
 
   function codeOf(e: Error | undefined) {
     return String((e && e.message) || 'network');
@@ -71,7 +71,7 @@ export const TakeSyncQueue = (function () {
 
   function tqAdd(q: TqQueue, take: TakeSyncTake) {
     Object.keys(q.states).forEach(function (id) {
-      var o = q.states[id];
+      const o = q.states[id];
       if (o.take.aid === take.aid && o.take.student === take.student) tqRemove(q, o, true);
     });
     return tqState(q, take);
@@ -81,7 +81,7 @@ export const TakeSyncQueue = (function () {
    * A take's state, held by the queue; no other take is touched.
    **/
   function tqState(q: TqQueue, take: TakeSyncTake) {
-    var st = {
+    const st = {
       take: take,
       pending: {} as Record<number, { blob: Blob; ms: number }>,
       links: {},
@@ -97,7 +97,7 @@ export const TakeSyncQueue = (function () {
   }
 
   function tqLowest(st: TqState) {
-    var seqs = Object.keys(st.pending).map(Number);
+    const seqs = Object.keys(st.pending).map(Number);
     return seqs.length ? Math.min.apply(null, seqs) : -1;
   }
 
@@ -105,7 +105,7 @@ export const TakeSyncQueue = (function () {
    * A piece is on the server: forget it here and on the device.
    **/
   function tqLanded(q: TqQueue, st: TqState, seq: number) {
-    var p = st.pending[seq];
+    const p = st.pending[seq];
     if (!p) return;
     delete st.pending[seq];
     st.done[seq] = p.blob.size;
@@ -135,7 +135,7 @@ export const TakeSyncQueue = (function () {
    * What to do after a half refused a call: true = carry on now, false = stop (a retry is set where it should be).
    **/
   function tqRecover(q: TqQueue, st: TqState, e: Error) {
-    var code = codeOf(e);
+    const code = codeOf(e);
     if (code === 'take_gone') {
       // A carried take that lost to a newer one keeps its unsent pieces on the device (the 24-hour rule wipes them).
       tqRemove(q, st, !st.take.carried);
@@ -146,7 +146,7 @@ export const TakeSyncQueue = (function () {
       return true;
     }
     if (code === 'link_expired') {
-      var again = !st.expiredOnce;
+      const again = !st.expiredOnce;
       st.expiredOnce = true;
       st.links = {};
       if (again) return true;
@@ -160,12 +160,12 @@ export const TakeSyncQueue = (function () {
    **/
   async function tqGetLinks(q: TqQueue, st: TqState, h: TakeSyncHalf, seq: number) {
     st.at = seq;
-    var r = await h.links(st.take, seq, BATCH);
+    const r = await h.links(st.take, seq, BATCH);
     (r.links || []).forEach(function (url: string, i: number) {
       st.links[seq + i] = url;
     });
     (r.landed || []).forEach(function (l: { seq: number; bytes: number }) {
-      var p = st.pending[l.seq];
+      const p = st.pending[l.seq];
       if (p && p.blob.size === l.bytes) tqLanded(q, st, l.seq);
     });
     if (!st.pending[seq]) return true;
@@ -177,7 +177,7 @@ export const TakeSyncQueue = (function () {
    * One step of the loop; true when it made progress and there may be more.
    **/
   async function tqStep(q: TqQueue, st: TqState) {
-    var h = q.env.half();
+    const h = q.env.half();
     if (!h) return false;
     if (st.dropping) {
       if (st.started) await h.drop(st.take);
@@ -189,10 +189,10 @@ export const TakeSyncQueue = (function () {
       await h.start(st.take);
       st.started = true;
     }
-    var seq = tqLowest(st);
+    const seq = tqLowest(st);
     if (seq < 0) return false;
     if (!st.links[seq] && (await tqGetLinks(q, st, h, seq))) return true;
-    var p = st.pending[seq];
+    const p = st.pending[seq];
     st.at = seq;
     await h.put(st.take, seq, st.links[seq], p.blob, p.ms, { keepalive: false });
     st.failures = 0;
@@ -228,7 +228,7 @@ export const TakeSyncQueue = (function () {
   }
 
   function tqPush(q: TqQueue, take: TakeSyncTake, seq: number, blob: Blob, ms: number) {
-    var st = q.states[take.id];
+    const st = q.states[take.id];
     if (!st || st.dropping) return;
     if (st.done[seq] === blob.size && !st.pending[seq]) return;
     st.pending[seq] = { blob: blob, ms: ms };
@@ -240,13 +240,13 @@ export const TakeSyncQueue = (function () {
    * Sends what is queued now, with the browser's keepalive, without waiting for anything.
    **/
   function tqClosing(q: TqQueue, take: TakeSyncTake) {
-    var st = q.states[take.id];
-    var h = q.env.half();
+    const st = q.states[take.id];
+    const h = q.env.half();
     if (!st || !h || !st.started || st.dropping) return;
-    var seqs = Object.keys(st.pending).map(Number);
+    const seqs = Object.keys(st.pending).map(Number);
     seqs.sort((a, b) => a - b);
     seqs.forEach(function (seq) {
-      var p = st.pending[seq];
+      const p = st.pending[seq];
       if (!p || !st.links[seq]) return;
       Promise.resolve(h.put(st.take, seq, st.links[seq], p.blob, p.ms, { keepalive: true })).then(
         () => tqLanded(q, st, seq),
@@ -259,7 +259,7 @@ export const TakeSyncQueue = (function () {
    * Tries now, ignoring a wait; resolves with how many pieces are still unsent.
    **/
   async function tqFlush(q: TqQueue, take: TakeSyncTake) {
-    var st = q.states[take.id];
+    const st = q.states[take.id];
     if (!st) return 0;
     tqStopTimer(st);
     st.failures = 0;
@@ -273,7 +273,7 @@ export const TakeSyncQueue = (function () {
    **/
   function tqDrop(q: TqQueue, take: TakeSyncTake) {
     if (!take || !take.id) return;
-    var st = q.states[take.id];
+    let st = q.states[take.id];
     if (!st) {
       // A take this page load never held: recovered after a reload, or carried with every piece already sent. Its
       // server copy is deleted all the same (the server lets a student delete only their own take, and a second
@@ -307,7 +307,7 @@ export const TakeSyncQueue = (function () {
    * Takes over a previous session's take and its unsent pieces.
    **/
   function tqAdopt(q: TqQueue, take: TakeSyncTake, rows: { seq: number; blob: Blob; ms: number }[]) {
-    var st = tqAdd(q, take);
+    const st = tqAdd(q, take);
     rows.forEach(function (r) {
       st.pending[r.seq] = { blob: r.blob, ms: r.ms };
     });
@@ -316,7 +316,7 @@ export const TakeSyncQueue = (function () {
 
   function tqKickAll(q: TqQueue) {
     Object.keys(q.states).forEach(function (id) {
-      var st = q.states[id];
+      const st = q.states[id];
       tqStopTimer(st);
       st.failures = 0;
       tqPump(q, st);
@@ -324,7 +324,7 @@ export const TakeSyncQueue = (function () {
   }
 
   function tqStatus(q: TqQueue, take: TakeSyncTake) {
-    var st = q.states[take.id];
+    const st = q.states[take.id];
     if (!st) return { queued: 0, sent: 0, refused: [], started: false, waiting: false };
     return {
       queued: Object.keys(st.pending).length,
@@ -336,7 +336,7 @@ export const TakeSyncQueue = (function () {
   }
 
   function create(env: TqQueue['env']) {
-    var q: TqQueue = { env: env, states: {} };
+    const q: TqQueue = { env: env, states: {} };
     return {
       add: (take: TakeSyncTake) => tqAdd(q, take),
       push: (t: TakeSyncTake, seq: number, b: Blob, ms: number) => tqPush(q, t, seq, b, ms),

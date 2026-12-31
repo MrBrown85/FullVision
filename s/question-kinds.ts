@@ -1,34 +1,34 @@
 // @ts-check
 /* A teacher-built reflection's questions on the student page
-   (docs/plans/reflect-plan.md, "The data contract"; the mockup's board 5,
-   a student answering). s/questionnaire.js draws every question of a
+   (the mockup's board 5,
+   a student answering). s/questionnaire.ts draws every question of a
    `custom` part through here, and the kinds only a teacher's reflection
    has (rating, date, ranking, likert, section) wherever they are. The
-   ready-made reflections' own kinds stay in questionnaire.js, drawn as
+   ready-made reflections' own kinds stay in questionnaire.ts, drawn as
    they always were.
 
    This file draws and reads answers; it holds no state. What a press
-   changes is questionnaire.js's. What `value` gives is what the page
+   changes is questionnaire.ts's. What `value` gives is what the page
    sends, the contract's "student's answer" column:
-     text     a string (questionnaire.js trims it)
+     text     a string (questionnaire.ts trims it)
      choice   an array of chosen texts; a typed Other is a text not in
-              `choices`, up to 60 (questionnaire.js sends the array)
+              `choices`, up to 60 (questionnaire.ts sends the array)
      rating   a whole number, 1 to `levels`
      date     "YYYY-MM-DD"
      ranking  every choice once, in the student's order; nothing until
               the student moves one
      likert   { statement: choice }, statements not answered left out
      section  nothing: no answer, not counted
-   Every text goes into the HTML through esc (shared/html.js). */
+   Every text goes into the HTML through esc (shared/html.ts). */
 import { esc } from '../shared/html.ts';
 
-export var StudentQuestionKinds = (function () {
+export const StudentQuestionKinds = (function () {
   'use strict';
 
   // The kinds only a teacher-built reflection has.
-  var NEW = { rating: 1, date: 1, ranking: 1, likert: 1, section: 1 };
-  var DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
-  var OTHER = '__other__';
+  const NEW = { rating: 1, date: 1, ranking: 1, likert: 1, section: 1 };
+  const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+  const OTHER = '__other__';
 
   function isNew(kind: unknown): boolean {
     return typeof kind === 'string' && Object.prototype.hasOwnProperty.call(NEW, kind);
@@ -54,7 +54,7 @@ export var StudentQuestionKinds = (function () {
     return opts(q).required === true;
   }
   function levelsOf(q: QkQuestion): number {
-    var n = Number(opts(q).levels);
+    const n = Number(opts(q).levels);
     return Number.isInteger(n) && n >= 2 && n <= 10 ? n : 5;
   }
   function statementsOf(q: QkQuestion): string[] {
@@ -66,16 +66,16 @@ export var StudentQuestionKinds = (function () {
 
   /* A choice question with shuffle on: its choices in one order for this
      page load, the same order every time it is drawn. */
-  var shuffled: Record<string, string[]> = {};
+  const shuffled: Record<string, string[]> = {};
   function choiceOrder(q: QkQuestion): string[] {
-    var list = choicesOf(q);
+    const list = choicesOf(q);
     if (opts(q).shuffle !== true) return list;
-    var key = q.id + '\u0000' + list.join('\u0000');
+    const key = q.id + '\u0000' + list.join('\u0000');
     if (!shuffled[key]) {
-      var out = list.slice();
-      for (var i = out.length - 1; i > 0; i--) {
-        var j = Math.floor(Math.random() * (i + 1));
-        var t = out[i];
+      const out = list.slice();
+      for (let i = out.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const t = out[i];
         out[i] = out[j];
         out[j] = t;
       }
@@ -87,9 +87,9 @@ export var StudentQuestionKinds = (function () {
   /* A ranking's order: the student's, once they have moved one, holding
      every choice once; otherwise the teacher's. */
   function rankOrder(q: QkQuestion, v: unknown): string[] {
-    var list = choicesOf(q);
+    const list = choicesOf(q);
     if (!Array.isArray(v)) return list;
-    var out = [] as string[];
+    const out = [] as string[];
     v.forEach(function (x) {
       if (list.indexOf(x) >= 0 && out.indexOf(x) < 0) out.push(x);
     });
@@ -101,9 +101,9 @@ export var StudentQuestionKinds = (function () {
 
   // A likert answer with only the statements and columns the question has.
   function likertPairs(q: QkQuestion, v: unknown): Record<string, string> {
-    var out = {} as Record<string, string>;
+    const out = {} as Record<string, string>;
     if (!v || typeof v !== 'object' || Array.isArray(v)) return out;
-    var cols = choicesOf(q);
+    const cols = choicesOf(q);
     statementsOf(q).forEach(function (s) {
       if (Object.prototype.hasOwnProperty.call(v, s) && cols.indexOf((v as Record<string, string>)[s]) >= 0)
         out[s] = (v as Record<string, string>)[s];
@@ -126,8 +126,8 @@ export var StudentQuestionKinds = (function () {
   // Answered in full (what "N of M answered" and a star ask): a likert needs every statement.
   function isComplete(q: QkQuestion, v: unknown): boolean {
     if (q.kind === 'likert') {
-      var pairs = likertPairs(q, v);
-      var all = statementsOf(q);
+      const pairs = likertPairs(q, v);
+      const all = statementsOf(q);
       return (
         all.length > 0 &&
         all.every(function (s) {
@@ -148,8 +148,8 @@ export var StudentQuestionKinds = (function () {
 
   // A choice answer's typed Other: the one text not among the choices.
   function otherText(q: QkQuestion, v: unknown): string {
-    var list = choicesOf(q);
-    var typed = (Array.isArray(v) ? v : []).filter(function (x) {
+    const list = choicesOf(q);
+    const typed = (Array.isArray(v) ? v : []).filter(function (x) {
       return typeof x === 'string' && list.indexOf(x) < 0;
     });
     return typed.length ? typed[typed.length - 1] : '';
@@ -157,11 +157,11 @@ export var StudentQuestionKinds = (function () {
 
   // The listed choice a text stands for (trimmed, any case), or ''.
   function listedChoice(q: QkQuestion, text: unknown): string {
-    var t = String(text == null ? '' : text)
+    const t = String(text == null ? '' : text)
       .trim()
       .toLowerCase();
     if (!t) return '';
-    var hit = choicesOf(q).filter(function (c) {
+    const hit = choicesOf(q).filter(function (c) {
       return c.trim().toLowerCase() === t;
     });
     return hit.length ? hit[0] : '';
@@ -173,17 +173,17 @@ export var StudentQuestionKinds = (function () {
      A draft kept before the teacher renamed or removed a choice loses the
      old text here, so what is shown, counted and sent agree. */
   function choiceKept(q: QkQuestion, v: unknown): string[] {
-    var other = opts(q).other === true;
-    var arr = (Array.isArray(v) ? v : []).filter(function (x) {
+    const other = opts(q).other === true;
+    const arr = (Array.isArray(v) ? v : []).filter(function (x) {
       return typeof x === 'string' && x.trim() !== '';
     });
-    var last = -1;
+    let last = -1;
     arr.forEach(function (x, i) {
       if (other && !listedChoice(q, x)) last = i;
     });
-    var out = [] as string[];
+    const out = [] as string[];
     arr.forEach(function (x, i) {
-      var hit = listedChoice(q, x);
+      const hit = listedChoice(q, x);
       if (hit) {
         if (out.indexOf(hit) < 0) out.push(hit);
       } else if (i === last) {
@@ -195,10 +195,10 @@ export var StudentQuestionKinds = (function () {
 
   /* ── Drawing ───────────────────────────────────────────────── */
 
-  var STAR = '<span class="sp-req" aria-hidden="true">*</span><span class="sp-vh"> (required)</span>';
-  var UP =
+  const STAR = '<span class="sp-req" aria-hidden="true">*</span><span class="sp-vh"> (required)</span>';
+  const UP =
     '<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
-  var DOWN =
+  const DOWN =
     '<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg>';
 
   function base(q: QkQuestion): string {
@@ -213,8 +213,8 @@ export var StudentQuestionKinds = (function () {
 
   // The prompt (a label for one box, else a line the group is named by), its star and its subtitle.
   function head(q: QkQuestion, prompt: string, forId?: string): string {
-    var id = esc(base(q));
-    var sub = String(opts(q).subtitle || '').trim();
+    const id = esc(base(q));
+    const sub = String(opts(q).subtitle || '').trim();
     return (
       (forId
         ? '<label class="sp-q" id="' + id + '-p" for="' + esc(forId) + '">'
@@ -227,8 +227,8 @@ export var StudentQuestionKinds = (function () {
   }
 
   function textBody(q: QkQuestion, v: unknown, prompt: string): string {
-    var id = base(q);
-    var val = typeof v === 'string' ? v : '';
+    const id = base(q);
+    const val = typeof v === 'string' ? v : '';
     if (opts(q).long === false) {
       return (
         head(q, prompt, id) +
@@ -300,12 +300,12 @@ export var StudentQuestionKinds = (function () {
   /* A choice: a list of buttons (board 5), one answer or many, with Other
      last; or, with dropdown on, a menu. */
   function choiceBody(q: QkQuestion, v: unknown, prompt: string, otherOn: boolean): string {
-    var o = opts(q);
-    var picked = Array.isArray(v) ? v : [];
-    var list = choiceOrder(q);
-    var id = base(q);
+    const o = opts(q);
+    const picked = Array.isArray(v) ? v : [];
+    const list = choiceOrder(q);
+    const id = base(q);
     if (o.dropdown === true) {
-      var now = otherOn
+      const now = otherOn
         ? OTHER
         : picked.filter(function (x) {
             return list.indexOf(x) >= 0;
@@ -332,8 +332,8 @@ export var StudentQuestionKinds = (function () {
         (o.other === true && otherOn ? otherBox(q, v) : '')
       );
     }
-    var single = o.multiple === false;
-    var row = function (act: string, value: string | null, label: string, on: boolean) {
+    const single = o.multiple === false;
+    const row = function (act: string, value: string | null, label: string, on: boolean) {
       return optionRow(q, single, act, value, label, on);
     };
     return (
@@ -362,11 +362,11 @@ export var StudentQuestionKinds = (function () {
   }
 
   function ratingBody(q: QkQuestion, v: unknown, prompt: string): string {
-    var o = opts(q);
-    var n = levelsOf(q);
-    var low = String(o.low || '').trim();
-    var high = String(o.high || '').trim();
-    var html =
+    const o = opts(q);
+    const n = levelsOf(q);
+    const low = String(o.low || '').trim();
+    const high = String(o.high || '').trim();
+    let html =
       head(q, prompt) +
       '<div class="sp-rq-rate" role="radiogroup" aria-labelledby="' +
       esc(base(q)) +
@@ -375,8 +375,8 @@ export var StudentQuestionKinds = (function () {
       ' style="grid-template-columns:repeat(' +
       rateColumns(n) +
       ',minmax(0,1fr))">';
-    for (var i = 1; i <= n; i++) {
-      var end = i === 1 ? low : i === n ? high : '';
+    for (let i = 1; i <= n; i++) {
+      const end = i === 1 ? low : i === n ? high : '';
       html +=
         '<button type="button" role="radio" aria-checked="' +
         (v === i) +
@@ -399,7 +399,7 @@ export var StudentQuestionKinds = (function () {
   }
 
   function dateBody(q: QkQuestion, v: unknown, prompt: string): string {
-    var id = base(q);
+    const id = base(q);
     return (
       head(q, prompt, id) +
       '<input type="date" class="sp-input sp-rq-date" id="' +
@@ -414,9 +414,9 @@ export var StudentQuestionKinds = (function () {
   }
 
   function rankingBody(q: QkQuestion, v: unknown, prompt: string): string {
-    var order = rankOrder(q, v);
-    var last = order.length - 1;
-    var move = function (dir: string, i: number, c: string) {
+    const order = rankOrder(q, v);
+    const last = order.length - 1;
+    const move = function (dir: string, i: number, c: string) {
       return (
         '<button type="button" class="sp-rq-move" data-act="rank-' +
         dir +
@@ -460,11 +460,11 @@ export var StudentQuestionKinds = (function () {
   }
 
   function likertBody(q: QkQuestion, v: unknown, prompt: string): string {
-    var pairs = likertPairs(q, v);
-    var cols = choicesOf(q);
-    var id = esc(base(q));
+    const pairs = likertPairs(q, v);
+    const cols = choicesOf(q);
+    const id = esc(base(q));
     // More than four columns don't fit a phone side by side: they stack there (student.css).
-    var wide = cols.length > 4;
+    const wide = cols.length > 4;
     return (
       head(q, prompt) +
       '<div class="sp-rq-likert">' +
@@ -511,7 +511,7 @@ export var StudentQuestionKinds = (function () {
     );
   }
 
-  /* ── A quiz's questions (s/quiz-view.js) ────────────────────
+  /* ── A quiz's questions (s/quiz-view.ts) ────────────────────
      A quiz question is the shape the `quiz` route sends: { id, kind
      (choice, true_false, number, text), prompt, multiple, choices: [ { id,
      text } ] or null }. Its answer is what `quiz-save` takes: a choice an
@@ -519,9 +519,9 @@ export var StudentQuestionKinds = (function () {
      text a string. The choices are drawn in the order given (the server
      keeps each student's own order), a press is `quiz-pick` with the
      choice's id (true or false for true_false), and typing is read by
-     s/quiz.js from the box's data-q. A quiz shows no right answer. */
+     s/quiz.ts from the box's data-q. A quiz shows no right answer. */
   function numberBody(q: QkQuestion, v: unknown): string {
-    var id = base(q);
+    const id = base(q);
     return (
       head(q, q.prompt || '', id) +
       '<input class="sp-input sp-quiz-number" id="' +
@@ -561,8 +561,8 @@ export var StudentQuestionKinds = (function () {
   }
 
   function quizChoiceBody(q: QkQuestion, v: unknown): string {
-    var picked = Array.isArray(v) ? v : [];
-    var single = !q.multiple;
+    const picked = Array.isArray(v) ? v : [];
+    const single = !q.multiple;
     return (
       head(q, q.prompt || '') +
       '<div class="sp-rq-list" role="' +
@@ -598,10 +598,10 @@ export var StudentQuestionKinds = (function () {
   /* One question's card. ctx: { prompt: the prompt as shown, other: a
      choice's Other is chosen }. */
   function card(q: QkQuestion, v: unknown, ctx: QkCardContext): string {
-    var c = ctx || {};
-    var prompt = c.prompt != null ? c.prompt : q.prompt || '';
+    const c = ctx || {};
+    const prompt = c.prompt != null ? c.prompt : q.prompt || '';
     if (q.kind === 'section') {
-      var sub = String(opts(q).subtitle || '').trim();
+      const sub = String(opts(q).subtitle || '').trim();
       return (
         '<section class="sp-card sp-rq-section"><h2 class="sp-h2">' +
         esc(prompt) +
@@ -610,7 +610,7 @@ export var StudentQuestionKinds = (function () {
         '</section>'
       );
     }
-    var body = '';
+    let body = '';
     if (q.kind === 'text') body = textBody(q, v, prompt);
     else if (q.kind === 'choice') body = choiceBody(q, v, prompt, !!c.other);
     else if (q.kind === 'rating') body = ratingBody(q, v, prompt);
@@ -623,7 +623,7 @@ export var StudentQuestionKinds = (function () {
 
   // A teacher-built reflection's first card: its title and its description.
   function intro(part: QkPart): string {
-    var line = String(part.theme || '').trim();
+    const line = String(part.theme || '').trim();
     return (
       '<section class="sp-card"><h1 class="sp-h1">' +
       esc(part.title || '') +

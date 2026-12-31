@@ -1,6 +1,6 @@
 /**
  * Recordings through the student-submit edge function (supabase/functions/student-submit/recording-routes.ts,
- * rec-shape.ts and _shared/audio-check.ts; the database side is migrations/2026120101_audio.sql and
+ * rec-shape.ts and _shared/audio-check.ts; the database side is 2026120101_audio.sql, git tag before-lean and
  * 2026120102_audio_routes.sql), with a stand-in database and bucket.
  *
  * - The server's own look at a part's first bytes: WebM, Ogg, MP4 and M4A, MP3 (an ID3 tag or a frame), AAC (ADTS),

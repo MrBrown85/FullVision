@@ -1,6 +1,6 @@
 // @ts-check
-/* grade-reader-bar.js — the white bar of Full Screen on the phone grader
-   (teacher-mobile/grade-reader.js), as it lies over the paper.
+/* grade-reader-bar.ts — the white bar of Full Screen on the phone grader
+   (teacher-mobile/grade-reader.ts), as it lies over the paper.
 
    The paper runs to the bottom of the screen, under the bar (Colin, Dec 6
    2026: "make the black square that the rubric sits over top of transparent,

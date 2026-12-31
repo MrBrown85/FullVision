@@ -5,11 +5,12 @@
    right under that box. On a phone the student's level and the one above stay open, and so does any level with
    a box ticked or the level the row was before; the rest fold to their coloured names, one tap to read. Where
    the screen is wide enough, the same rubric as printed: one row per criterion, a column per level, the comment
-   in its own row under the criterion. A Single-Point Rubric keeps its own card (s/page-view.js).
+   in its own row under the criterion. A Single-Point Rubric keeps its own card (s/page-view.ts).
    Your Work and Your Rubric are the two halves of one switch, drawn here too. Nothing here works out a grade:
-   every level and word is the view's (shared/student-view.js, calc.js). */
+   every level and word is the view's (shared/student-view.ts, calc.js). */
 import { FbRubricGrid } from './fb-rubric-grid.ts';
 import { esc } from '../shared/html.ts';
+import { StudentRubric } from './rubric-whole.ts';
 
 /** A rubric row as the cards draw it: `six` says its levels are the Six-Point scale's. */
 export type FbRow = SvRow & { six?: boolean };
@@ -17,32 +18,27 @@ export type FbRow = SvRow & { six?: boolean };
 export const FbRubric = (function () {
   'use strict';
 
-  let TICKED =
+  const TICKED =
     '<svg class="sp-fbr-box" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M7.5 12.3l3 3 6-6.3" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  let NOT_YET =
+  const NOT_YET =
     '<svg class="sp-fbr-box sp-fbr-box-open" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 3"/></svg>';
-  let CHEVRON =
+  const CHEVRON =
     '<svg class="sp-fbr-chev" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 6.25 8 10.25l4-4"/></svg>';
-  let REVISE =
+  const REVISE =
     '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13 8a5 5 0 1 1-1.6-3.67M13.25 2.5v3h-3"/></svg>';
-  let PAGE_ICON =
+  const PAGE_ICON =
     '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 1.75h5.5L12.25 4.5v9.75H4z"/><path d="M9.25 1.75V4.75h3"/></svg>';
-  let GRID_ICON =
+  const GRID_ICON =
     '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2" y="2.5" width="12" height="11" rx="1.5"/><path d="M2 6.25h12M2 9.75h12M6 2.5v11"/></svg>';
 
   // Which folded levels the student has opened: "piece|row|level" → true. Kept here, not in the page's state.
-  let opened: Record<string, boolean> = {};
+  const opened: Record<string, boolean> = {};
   // The pieces whose Your Feedback has been drawn with the switch: Your Work there is not a screen of its own.
-  let drawn: Record<string, boolean> = {};
-
-  function lvClass(level: unknown) {
-    let lv = Math.round(Number(level));
-    return lv >= 1 && lv <= 4 ? lv : 0;
-  }
+  const drawn: Record<string, boolean> = {};
 
   // The plus or minus on "Proficient +", "Developing −"; '' for none.
   function signOf(text: string) {
-    let last = String(text || '').slice(-1);
+    const last = String(text || '').slice(-1);
     return last === '+' || last === '\u2212' ? last : '';
   }
 
@@ -76,17 +72,17 @@ export const FbRubric = (function () {
   /* Which levels stay open on a phone: theirs and the one above (the one below at the top), any with a box
      ticked, and the one the row was before it changed. With no level given every level folds. */
   function openLevels(row: FbRow) {
-    let all = levelsOf(row);
+    const all = levelsOf(row);
     let at = -1;
     all.forEach(function (l: import('../types/strict/L1-09').SvWhole, i: number) {
       if (l.you) at = i;
     });
-    let open: Record<number, boolean> = {};
+    const open: Record<number, boolean> = {};
     if (at < 0) return open;
     open[at] = true;
     open[at > 0 ? at - 1 : at + 1] = true;
     all.forEach(function (l: import('../types/strict/L1-09').SvWhole, i: number) {
-      let ticked = (l.checks || []).some(function (k: { ticked?: boolean }) {
+      const ticked = (l.checks || []).some(function (k: { ticked?: boolean }) {
         return k.ticked;
       });
       if (ticked || (row.wasLevel && !row.six && l.level === row.wasLevel)) open[i] = true;
@@ -119,7 +115,7 @@ export const FbRubric = (function () {
 
   // The teacher's words on a row: the comment, and on pair or group work whose it is and a line for this student.
   function saidHtml(row: FbRow) {
-    let whose = window.RowOwner ? RowOwner.lineHtml(row) : '';
+    const whose = window.RowOwner ? RowOwner.lineHtml(row) : '';
     if (!row.comment && !row.own) return whose ? '<div class="sp-fbr-said">' + whose + '</div>' : '';
     return (
       '<div class="sp-fbr-said">' +
@@ -132,7 +128,7 @@ export const FbRubric = (function () {
 
   // A level's name as it heads its box: theirs with its plus or minus; the one they were with "Was".
   function nameHtml(row: FbRow, l: import('../types/strict/L1-09').SvWhole) {
-    let four = !row.six;
+    const four = !row.six;
     if (l.you) {
       return (
         '<span class="sp-fbr-lvname"><span class="sp-vh">Your level: </span>' +
@@ -157,11 +153,11 @@ export const FbRubric = (function () {
   }
 
   function foldedHtml(pid: string, row: FbRow, l: import('../types/strict/L1-09').SvWhole, i: number) {
-    let key = pid + '|' + row.id + '|' + l.level + '|' + i;
-    let open = !!opened[key];
+    const key = pid + '|' + row.id + '|' + l.level + '|' + i;
+    const open = !!opened[key];
     return (
       '<li class="sp-fbr-level sp-fbr-folded sp-fbr-c' +
-      lvClass(l.level) +
+      StudentRubric.lvClass(l.level) +
       '"><button type="button" class="sp-fbr-fold" data-act="fb-fold" data-key="' +
       esc(key) +
       '" aria-expanded="' +
@@ -176,17 +172,17 @@ export const FbRubric = (function () {
   }
 
   function levelsHtml(pid: string, row: FbRow) {
-    let open = openLevels(row);
-    let said = saidHtml(row);
+    const open = openLevels(row);
+    const said = saidHtml(row);
     let given = false;
-    let out = levelsOf(row).map(function (l: import('../types/strict/L1-09').SvWhole, i: number) {
-      let bare = !l.descriptor && !(l.checks || []).length;
+    const out = levelsOf(row).map(function (l: import('../types/strict/L1-09').SvWhole, i: number) {
+      const bare = !l.descriptor && !(l.checks || []).length;
       if (!l.you && !bare && !open[i]) return foldedHtml(pid, row, l, i);
-      let was = !row.six && !l.you && row.wasLevel && l.level === row.wasLevel;
+      const was = !row.six && !l.you && row.wasLevel && l.level === row.wasLevel;
       if (l.you) given = true;
       return (
         '<li class="sp-fbr-level sp-fbr-c' +
-        lvClass(l.level) +
+        StudentRubric.lvClass(l.level) +
         (l.you ? ' sp-fbr-you' : '') +
         (was ? ' sp-fbr-was' : '') +
         (bare ? ' sp-fbr-bare' : '') +
@@ -206,7 +202,7 @@ export const FbRubric = (function () {
     return (
       '<span class="sp-fbr-corner">' +
       (row.text
-        ? '<span class="sp-fbr-given sp-lvt-' + lvClass(row.level) + '">' + esc(row.text) + '</span>'
+        ? '<span class="sp-fbr-given sp-lvt-' + StudentRubric.lvClass(row.level) + '">' + esc(row.text) + '</span>'
         : '<span class="sp-fbr-given sp-fbr-none">Not Graded</span>') +
       (row.was ? '<span class="sp-fbr-wasline">' + esc('Was ' + row.was) + '</span>' : '') +
       (fix ? '<span class="sp-fbr-fixtag">' + REVISE + 'Revise</span>' : '') +
@@ -214,21 +210,21 @@ export const FbRubric = (function () {
     );
   }
 
-  // The criteria a revision was asked on, by name (shared/student-view.js, revisionView).
+  // The criteria a revision was asked on, by name (shared/student-view.ts, revisionView).
   function fixing(p: SvPiece) {
-    let r = p && p.kind === 'revise' && p.revision;
+    const r = p && p.kind === 'revise' && p.revision;
     return r && Array.isArray(r.criteria) ? r.criteria : [];
   }
 
   function cardsHtml(p: SvPiece) {
-    let fix = fixing(p);
-    let six = window.RubricScale && p.rubric!.rows.some(sixRow);
+    const fix = fixing(p);
+    const six = window.RubricScale && p.rubric!.rows.some(sixRow);
     return (
       '<div class="sp-fbr-cards">' +
       p
         .rubric!.rows.map(function (row: FbRow) {
           row = Object.assign({}, row, { six: !!six && sixRow(row) });
-          let mine = fix.indexOf(row.name) >= 0;
+          const mine = fix.indexOf(row.name) >= 0;
           return (
             '<section class="sp-fbr-card' +
             (mine ? ' sp-fbr-fix' : '') +
@@ -246,12 +242,12 @@ export const FbRubric = (function () {
     );
   }
 
-  // A Six-Point rubric's row has six levels (shared/rubric-scale.js).
+  // A Six-Point rubric's row has six levels (shared/rubric-scale.ts).
   function sixRow(row: SvRow) {
     return (row.whole || []).length !== 4;
   }
 
-  /* Your Rubric: the cards, and where the screen is wide the rubric as printed (s/fb-rubric-grid.js). */
+  /* Your Rubric: the cards, and where the screen is wide the rubric as printed (s/fb-rubric-grid.ts). */
   function rubricHtml(p: SvPiece) {
     return (
       '<div class="sp-fbr">' +
@@ -260,7 +256,7 @@ export const FbRubric = (function () {
         fixing: fixing(p),
         sign: dotHtml,
         signOf: signOf,
-        lvClass: lvClass,
+        lvClass: StudentRubric.lvClass,
         checksHtml: checksHtml,
       }) +
       '</div>'
@@ -269,8 +265,8 @@ export const FbRubric = (function () {
 
   // The switch between Your Work and Your Rubric; Your Work is on while View Work is open on this piece.
   function switchHtml(ui: SvUi, p: SvPiece) {
-    let work = !!(ui && ui.work === p.id);
-    let btn = function (on: boolean, act: string, icon: string, word: string) {
+    const work = !!(ui && ui.work === p.id);
+    const btn = function (on: boolean, act: string, icon: string, word: string) {
       return (
         '<button type="button" class="sp-segment sp-fbr-tab' +
         (on ? ' sp-segment-on' : '') +
@@ -298,12 +294,12 @@ export const FbRubric = (function () {
   }
 
   /* Under Your Result on Your Feedback: the switch and the half that is on, or Your Rubric alone when there are
-     no pages. `workHtml` draws Your Work (s/page-work.js). */
+     no pages. `workHtml` draws Your Work (s/page-work.ts). */
   function html(view: SvView, ui: SvUi, p: SvPiece, workHtml: (view: SvView, ui: SvUi, p: SvPiece) => string) {
     if (!p.rubric || p.rubric.style === 'single_point') return '';
     if (!tabbed(p)) return '<h2 class="sp-fb-section">Your Rubric</h2>' + rubricHtml(p);
     drawn[p.id] = true;
-    let work = ui && ui.work === p.id;
+    const work = ui && ui.work === p.id;
     return switchHtml(ui, p) + (work ? workHtml(view, ui, p) : rubricHtml(p));
   }
 
@@ -316,7 +312,7 @@ export const FbRubric = (function () {
   function press(next: SvUi, view: SvView, act: string, el: HTMLElement | undefined | null) {
     if (act === 'fb-rubric') return { ui: next, focus: '.sp-fbr-tab[data-act="fb-rubric"]', stay: true };
     if (act !== 'fb-fold') return null;
-    let key = (el && el.getAttribute && el.getAttribute('data-key')) || '';
+    const key = (el && el.getAttribute && el.getAttribute('data-key')) || '';
     if (!key) return null;
     opened[key] = !opened[key];
     return { ui: next, focus: '[data-act="fb-fold"][data-key="' + key.replace(/["\\]/g, '') + '"]', stay: true };
@@ -325,7 +321,7 @@ export const FbRubric = (function () {
   /* View Work opened on piece `w`: from its Your Feedback with the switch, Your Work is that screen's half,
      and the page stays where it was; from anywhere else, its own screen. */
   function workOpened(next: SvUi, w: SvPiece, fromFeedback: boolean) {
-    let inline = fromFeedback && tabbed(w);
+    const inline = fromFeedback && tabbed(w);
     return { ui: next, focus: inline ? '.sp-fbr-tab[data-act="work"]' : '#sp-work-title', work: w.id, stay: inline };
   }
 
@@ -335,7 +331,7 @@ export const FbRubric = (function () {
     return { ui: next, focus: '#sp-fb-title', work: next.work || '' };
   }
 
-  /* Your Work's pages came in (s/feedback.js): drawn again with the focus where it was when Your Work is a half
+  /* Your Work's pages came in (s/feedback.ts): drawn again with the focus where it was when Your Work is a half
      of Your Feedback (or always, `keep`: the writing sent with it came in), or on View Work's title when it is a
      screen of its own. */
   function paintWork(id: string, keep?: boolean) {

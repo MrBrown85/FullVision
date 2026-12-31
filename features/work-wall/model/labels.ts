@@ -1,4 +1,4 @@
-// The words of the Work Wall, as today's (shared/work-wall.ts).
+// The words of the Work Wall, as today's.
 export const LABELS = {
   workWall: 'Work Wall',
   back: 'Back to Assignments',

@@ -1,7 +1,6 @@
 // @ts-check
-/* page-work.js — View Work, with Show Marks: a returned piece's pages and the marks given on them. Moved from s/page-view.js
-   on 2026-11-30 with scripts/split/cut.mjs, as text, unchanged. StudentPageView hands
-   over what this file uses through configure(). It loads before page-view.js. */
+/* page-work.ts — View Work, with Show Marks: a returned piece's pages and the marks given on them. StudentPageView hands
+   over what this file uses through configure(). It loads before page-view.ts. */
 import { esc } from '../shared/html.ts';
 
 /** What StudentPageView hands over, in two calls (configure). */
@@ -33,7 +32,7 @@ export const StudentPageWork = (function () {
     if ('reflectButtonHtml' in h) reflectButtonHtml = h.reflectButtonHtml!;
   }
 
-  /* ── View Work, with Show Marks (S9-F3) ────────────────────
+  /* ── View Work, with Show Marks ────────────────────
      The artboard's "Student: Returned Photo With Marks" and the See Your
      Work row on Your Feedback ("2 pages · 3 notes on your work"). Since
      Nov 18 (DECISIONS, "View Work from My Learning (2026-11-18)") every
@@ -42,7 +41,7 @@ export const StudentPageWork = (function () {
      it, a row on My Learning with pages and no feedback opens it, and so
      does the card of work sent. Marks are drawn only where the `feedback`
      reply says the student was given some (piece.marks). The pages themselves are fetched by
-     whoever draws the page (s/feedback.js on the student's device, the
+     whoever draws the page (s/feedback.ts on the student's device, the
      preview from the teacher's cache) and handed in as ui.workPages:
      { id, state: 'loading' | 'ready' | 'failed', pages: [ { url, marks } ] },
      the marks being the copy the student was given, never the teacher's
@@ -52,7 +51,7 @@ export const StudentPageWork = (function () {
   // "2 pages · 3 notes on your work" (the board's); with no note, "1 page with marks" (mine).
   function marksLine(m: NonNullable<SvPiece['marks']>) {
     if (!m) return '';
-    var pages = m.pages === 1 ? '1 page' : m.pages + ' pages';
+    const pages = m.pages === 1 ? '1 page' : m.pages + ' pages';
     if (!m.notes) return pages + ' with marks';
     return pages + SEP + (m.notes === 1 ? '1 note' : m.notes + ' notes') + ' on your work';
   }
@@ -89,16 +88,16 @@ export const StudentPageWork = (function () {
      card of work sent. With Your Feedback under it, feedbackBody draws it. */
   function workPiece(view: SvView, ui: SvUi) {
     if (!view || !ui.work || feedbackPiece(view, ui)) return null;
-    var p = pieceIn(view.work, ui.work);
+    const p = pieceIn(view.work, ui.work);
     return p && p.id === ui.work && canSeeWork(p) ? p : null;
   }
 
   // Only a picture this page made or ships: a blob: address, or a drawn sample page.
-  var PAGE_URL = /^(blob:|(\.\.)?\/assets\/sample-(work|handouts)\/)[^"'<>\s]*$/;
+  const PAGE_URL = /^(blob:|(\.\.)?\/assets\/sample-(work|handouts)\/)[^"'<>\s]*$/;
 
   // The pages fetched for piece `p`, when they are in: [ { url, marks } ], or null.
   function readyPages(ui: SvUi, p: SvPiece) {
-    var got = ui.workPages && p && ui.workPages.id === p.id ? ui.workPages : null;
+    const got = ui.workPages && p && ui.workPages.id === p.id ? ui.workPages : null;
     if (!got || got.state !== 'ready') return null;
     return (Array.isArray(got.pages) ? got.pages : []).filter(function (pg: { url: string }) {
       return pg && typeof pg.url === 'string' && PAGE_URL.test(pg.url);
@@ -111,7 +110,7 @@ export const StudentPageWork = (function () {
   // The way between the pages, on the page itself: a round arrow at each side, none past the first or last.
   function arrowsHtml(i: number, n: number) {
     if (n < 2) return '';
-    let arrow = function (to: number, cls: string, label: string, off: boolean) {
+    const arrow = function (to: number, cls: string, label: string, off: boolean) {
       return (
         '<button type="button" class="sp-work-turn ' +
         cls +
@@ -173,16 +172,16 @@ export const StudentPageWork = (function () {
      it, which page this is, then every page small, Show Marks, and the notes written out. Inside Your Feedback
      (`inline`) the page's number holds the focus a turn of the page leaves on it. */
   function workPageHtml(view: SvView, ui: SvUi, pages: FbShownPage[], p: SvPiece, inline: boolean) {
-    var n = pages.length;
-    var i = Math.max(0, Math.min(n - 1, Number(ui.workPage) || 0));
-    var page = pages[i];
-    let marked = !!(p && p.marks); // Show Marks is there only on a piece the student was given marks on.
-    var showing = marked && !ui.marksOff;
-    let key = p.id + '|' + i;
-    let open = showing && noteAt.key === key ? noteAt.n : 0;
-    let drawn = showing ? WorkMarks.marksHtml(page.marks, open) : { over: '', notes: [] };
-    var alt = 'Your page ' + (i + 1) + (showing && drawn.over ? ' with your teacher’s marks' : '');
-    let num = n > 1 ? esc(i + 1 + ' / ' + n) : '';
+    const n = pages.length;
+    const i = Math.max(0, Math.min(n - 1, Number(ui.workPage) || 0));
+    const page = pages[i];
+    const marked = !!(p && p.marks); // Show Marks is there only on a piece the student was given marks on.
+    const showing = marked && !ui.marksOff;
+    const key = p.id + '|' + i;
+    const open = showing && noteAt.key === key ? noteAt.n : 0;
+    const drawn = showing ? WorkMarks.marksHtml(page.marks, open) : { over: '', notes: [] };
+    const alt = 'Your page ' + (i + 1) + (showing && drawn.over ? ' with your teacher’s marks' : '');
+    const num = n > 1 ? esc(i + 1 + ' / ' + n) : '';
     return (
       '<figure class="sp-work-page"' +
       (open ? ' data-act="work-note" data-note="0"' : '') +
@@ -206,18 +205,18 @@ export const StudentPageWork = (function () {
 
   // A tap on a note's number, or on the page with a note open: the note opens, or shuts. The page's state stays.
   function press(next: SvUi, view: SvView, act: string, el: Element | null | undefined) {
-    let p = view && next.work ? pieceIn(view.work, next.work) : null;
+    const p = view && next.work ? pieceIn(view.work, next.work) : null;
     if (!p || !p.marks) return null;
-    let n = Number((el && el.getAttribute && el.getAttribute('data-note')) || 0) || 0;
-    let key = p.id + '|' + Math.max(0, Number(next.workPage) || 0);
+    const n = Number((el && el.getAttribute && el.getAttribute('data-note')) || 0) || 0;
+    const key = p.id + '|' + Math.max(0, Number(next.workPage) || 0);
     noteAt = n && !(noteAt.key === key && noteAt.n === n) ? { key: key, n: n } : { key: '', n: 0 };
     return { ui: next, focus: noteAt.n ? '.sp-work-pin[data-note="' + n + '"]' : '.sp-work-page', stay: true };
   }
 
   // After drawing: the row of small pages slides so the one showing is in its middle.
   function settle(root: ParentNode | null) {
-    let on = root && root.querySelector ? (root.querySelector('.sp-work-th-on') as HTMLElement | null) : null;
-    let strip = on && on.parentElement;
+    const on = root && root.querySelector ? (root.querySelector('.sp-work-th-on') as HTMLElement | null) : null;
+    const strip = on && on.parentElement;
     if (!strip) return;
     strip.scrollLeft = Math.max(0, on!.offsetLeft - strip.offsetLeft - (strip.clientWidth - on!.offsetWidth) / 2);
   }
@@ -229,10 +228,10 @@ export const StudentPageWork = (function () {
 
   // The pages, or why they are not here: loading, failed, or none that can be shown.
   function bodyHtml(view: SvView, ui: SvUi, p: SvPiece, inline: boolean) {
-    var got = ui.workPages && ui.workPages.id === p.id ? ui.workPages : null;
-    let pages = readyPages(ui, p) || [];
-    // Writing sent with the work comes first, with the teacher's comments (s/writing-returned.js).
-    var wr = window.WritingReturned ? window.WritingReturned.html(ui, p) : '';
+    const got = ui.workPages && ui.workPages.id === p.id ? ui.workPages : null;
+    const pages = readyPages(ui, p) || [];
+    // Writing sent with the work comes first, with the teacher's comments (s/writing-returned.ts).
+    const wr = window.WritingReturned ? window.WritingReturned.html(ui, p) : '';
     if (got && got.state === 'failed') {
       return (
         '<p class="sp-lead sp-msg" role="alert">The work did not load. Check the internet connection and try again.</p>' +
@@ -244,7 +243,7 @@ export const StudentPageWork = (function () {
     if (!got || got.state !== 'ready') return '<p class="sp-lead sp-msg-calm" role="status">Loading Work…</p>';
     if (!pages.length) {
       // Pages that came but can't be shown still say so; writing alone needs no such line.
-      var none = '<p class="sp-lead sp-msg-calm">These pages cannot be shown here.</p>';
+      const none = '<p class="sp-lead sp-msg-calm">These pages cannot be shown here.</p>';
       return wr + (!wr || (Array.isArray(got.pages) && got.pages.length) ? none : '');
     }
     return wr + workPageHtml(view, ui, pages, p, inline);
@@ -253,8 +252,8 @@ export const StudentPageWork = (function () {
   /* View Work: the way back (to Your Feedback, the card of work sent, or My Learning, whichever it was opened
      from), the piece's title, which page this is, and the pages. */
   function seeWorkPaneHtml(view: SvView, ui: SvUi, p: SvPiece) {
-    let pages = readyPages(ui, p) || [];
-    let i = Math.max(0, Math.min(pages.length - 1, Number(ui.workPage) || 0));
+    const pages = readyPages(ui, p) || [];
+    const i = Math.max(0, Math.min(pages.length - 1, Number(ui.workPage) || 0));
     return (
       '<section class="sp-feedback sp-work" aria-labelledby="sp-work-title">' +
       '<div class="sp-work-head"><button type="button" class="sp-head-icon" data-act="work-close" aria-label="Back">' +

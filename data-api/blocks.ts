@@ -1,6 +1,6 @@
 // Who an open card on the Assignments page grades: a block for each pair or group still graded together, one for each
 // member graded separately, and one for each student in none. On work whose rows split between the group and each student,
-// whose line each row has (docs/decisions/2026-12-02-group-rows-and-student-rows.md).
+// whose line each row has (docs/decisions/topics/assignments-and-grader.md).
 import { kept } from './changes.ts';
 import { keyOf } from './classGrades.ts';
 import { may } from './access.ts';
@@ -42,7 +42,7 @@ export interface RowLines {
 }
 
 /** The students the work was given to: all but those left out by Choose Students. A left-out student has no row and can't
- * be marked (docs/decisions/2026-12-23-how-the-other-pages-work.md, Assignments 3). */
+ * be marked. */
 export const readGivenTo = kept((classId: ClassId, assessmentId: AssessmentId): readonly StudentId[] => {
   const leftOut = layer().work.read(classId, assessmentId)?.leftOut ?? [];
   return everyone(classId).flatMap(({ id }) => (leftOut.includes(id) ? [] : [id]));

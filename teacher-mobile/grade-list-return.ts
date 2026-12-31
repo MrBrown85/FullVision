@@ -29,7 +29,7 @@ const _newestFirst = (classId: ClassId): Assessment[] =>
        are counted again here, so a question answered late returns what is
        waiting now. True when any was returned. */
 function _returnDrafts(classId: ClassId, id: AssessmentId, sids: readonly StudentId[]) {
-  var waiting = holdsGrades(classId) ? readToReturn(classId, id, sids) : null;
+  const waiting = holdsGrades(classId) ? readToReturn(classId, id, sids) : null;
   if (!waiting || !giveGrades(classId, id, sids)) return false;
   phoneReturnKeeps(id, waiting.students);
   return true;
@@ -46,7 +46,7 @@ function _askReturn(
   from: HTMLElement | null | undefined,
   then: () => void,
 ) {
-  var words = returnWords(waiting.students.length);
+  const words = returnWords(waiting.students.length);
   MC.confirmSheet(
     words.question,
     [waiting.who, waiting.leftOut].filter(Boolean).join(' '),
@@ -62,9 +62,9 @@ function _askReturn(
 
 // The assessments with a draft, newest first, each with who is waiting.
 export function _toReturnRows(classId: ClassId): ToReturnRow[] {
-  var ids = _rosterIds(classId);
+  const ids = _rosterIds(classId);
   return _newestFirst(classId).flatMap(a => {
-    var waiting = readToReturn(classId, a.id, ids);
+    const waiting = readToReturn(classId, a.id, ids);
     return waiting ? { a: a, waiting: waiting.students } : [];
   });
 }
@@ -87,7 +87,7 @@ export function _toReturnSegLabel(n: number) {
 // html-safe: titles, names, the category and the class name go through MC.esc; ids are ours; counts are numbers
 export function _toReturnHtml(classId: ClassId, rows: readonly ToReturnRow[]) {
   if (!rows.length) {
-    var course = readClassDetails(classId);
+    const course = readClassDetails(classId);
     return (
       '<div class="m-empty m-to-return-empty"><div class="m-empty-title">Nothing to Return</div>' +
       '<div class="m-empty-subtitle">' +
@@ -101,9 +101,9 @@ export function _toReturnHtml(classId: ClassId, rows: readonly ToReturnRow[]) {
     '<div class="m-list m-to-return-list">' +
     rows
       .map(function (row) {
-        var a = row.a;
-        var n = row.waiting.length;
-        var meta = [_categoryName(classId, a), _dayText(a.assigned)].filter(Boolean);
+        const a = row.a;
+        const n = row.waiting.length;
+        const meta = [_categoryName(classId, a), _dayText(a.assigned)].filter(Boolean);
         return (
           '<div class="m-to-return-row" data-aid="' +
           a.id +
@@ -142,19 +142,19 @@ export function _toReturnHtml(classId: ClassId, rows: readonly ToReturnRow[]) {
 }
 /* The To Return list and its count, drawn again from the class as it is
        now: after a return, and when the Grade tab comes back from a grading
-       screen (shell.js). Nothing is drawn in a class that holds no grades. */
+       screen (shell.ts). Nothing is drawn in a class that holds no grades. */
 export function refreshToReturn(cid: string) {
-  var classId = cid ? toClassId(cid) : null;
+  const classId = cid ? toClassId(cid) : null;
   if (!classId || !holdsGrades(classId)) return;
-  var panel = document.getElementById('m-grade-to-return');
+  const panel = document.getElementById('m-grade-to-return');
   if (!panel) return;
-  var rows = _toReturnRows(classId);
-  var n = rows.reduce(function (sum: number, row: ToReturnRow) {
+  const rows = _toReturnRows(classId);
+  const n = rows.reduce(function (sum: number, row: ToReturnRow) {
     return sum + row.waiting.length;
   }, 0);
   // html-safe: built by _toReturnHtml
   panel.innerHTML = _toReturnHtml(classId, rows);
-  var seg = document.querySelector('.m-seg-btn[data-action="m-grade-seg"][data-val="toreturn"]');
+  const seg = document.querySelector('.m-seg-btn[data-action="m-grade-seg"][data-val="toreturn"]');
   if (!seg) return;
   // html-safe: built by _toReturnSegHtml
   seg.innerHTML = _toReturnSegHtml(n);
@@ -166,20 +166,20 @@ export function refreshToReturn(cid: string) {
        again; the row is gone, so the next row, or the To Return tab, takes
        the focus. */
 export function askReturnAll(cid: string, aid: string, button: HTMLElement | null | undefined) {
-  var classId = toClassId(cid);
-  var id = toAssessmentId(aid);
+  const classId = toClassId(cid);
+  const id = toAssessmentId(aid);
   if (!holdsGrades(classId)) return;
-  var ids = _rosterIds(classId);
-  var waiting = readToReturn(classId, id, ids);
+  const ids = _rosterIds(classId);
+  const waiting = readToReturn(classId, id, ids);
   if (!waiting) return refreshToReturn(cid);
   _askReturn(classId, id, waiting, ids, button, function () {
-    var rows = Array.prototype.slice.call(document.querySelectorAll('#m-grade-to-return .m-to-return-row'));
-    var at = rows.findIndex(function (r) {
+    const rows = Array.prototype.slice.call(document.querySelectorAll('#m-grade-to-return .m-to-return-row'));
+    const at = rows.findIndex(function (r) {
       return r.getAttribute('data-aid') === aid;
     });
     refreshToReturn(cid);
-    var left = document.querySelectorAll('#m-grade-to-return .m-to-return-open');
-    var next =
+    const left = document.querySelectorAll('#m-grade-to-return .m-to-return-open');
+    const next =
       left[Math.min(Math.max(at, 0), left.length - 1)] ||
       document.querySelector('.m-seg-btn[data-action="m-grade-seg"][data-val="toreturn"]');
     if (next) (next as HTMLElement).focus({ preventScroll: true });
@@ -198,11 +198,11 @@ export function returnFromCard(
   button: HTMLElement | null | undefined,
   then: () => void,
 ) {
-  var classId = toClassId(cid);
-  var id = toAssessmentId(aid);
-  var sids = [toStudentId(sid)];
+  const classId = toClassId(cid);
+  const id = toAssessmentId(aid);
+  const sids = [toStudentId(sid)];
   if (!holdsGrades(classId)) return;
-  var waiting = readToReturn(classId, id, sids);
+  const waiting = readToReturn(classId, id, sids);
   if (!waiting) return then();
   if (waiting.students.length > 1) return _askReturn(classId, id, waiting, sids, button, then);
   if (_returnDrafts(classId, id, sids)) MC.haptic();

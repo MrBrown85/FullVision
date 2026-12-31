@@ -1,5 +1,5 @@
 /**
- * Support flags — constants.js :: designationInfo(), SUPPORT_FLAGS
+ * Support flags — constants.ts :: designationInfo(), SUPPORT_FLAGS
  */
 
 import './helpers/page-names.js';

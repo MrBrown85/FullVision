@@ -1,8 +1,8 @@
 // @ts-check
-/* TakeSync: a take is saved to the server as it is recorded (docs/plans/audio-submissions-plan.md, "A take is saved
-   to the server as it is recorded"). The recorder hands each piece to push() and goes on; this file queues, retries
-   and sends them (s/take-sync-queue.js) through a half: the Demo half (s/take-sync-demo.js, in memory) in Demo Mode,
-   window.TakeSyncLive (s/take-sync-live.js) otherwise. With neither present push() only queues. Nothing here ever
+/* TakeSync: a take is saved to the server as it is recorded. The recorder hands each piece to push() and goes on;
+   this file queues, retries
+   and sends them (s/take-sync-queue.ts) through a half: the Demo half (s/take-sync-demo.ts, in memory) in Demo Mode,
+   window.TakeSyncLive (s/take-sync-live.ts) otherwise. With neither present push() only queues. Nothing here ever
    throws to the recorder, and uploading does not depend on the device's own storage working. The contract every half
    must meet is tests/helpers/take-contract.js.
 
@@ -29,11 +29,11 @@
    last 60 seconds) is said only to ANOTHER device: the same phone reopening after the app dropped gets its own take
    back at once (Colin, Dec 1 2026). */
 (function () {
-  var DAY_MS = 24 * 60 * 60 * 1000;
-  var DEVICE_KEY = 'fv-take-device';
-  var memoDevice: string = '';
-  var CODES = ['network', 'session_ended'];
-  var LIMITS = {
+  const DAY_MS = 24 * 60 * 60 * 1000;
+  const DEVICE_KEY = 'fv-take-device';
+  let memoDevice: string = '';
+  const CODES = ['network', 'session_ended'];
+  const LIMITS = {
     intervalMs: 10000,
     pieceMaxBytes: 262144,
     maxPieces: 1100,
@@ -44,7 +44,7 @@
   };
 
   function uuid() {
-    var c = globalThis.crypto;
+    const c = globalThis.crypto;
     if (c && typeof c.randomUUID === 'function') return c.randomUUID();
     return 'take-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
   }
@@ -53,9 +53,9 @@
   function tsDeviceId(o: { deviceId?: string }) {
     if (o.deviceId) return String(o.deviceId);
     try {
-      var kept = localStorage.getItem(DEVICE_KEY);
+      const kept = localStorage.getItem(DEVICE_KEY);
       if (kept) return kept;
-      var made = uuid();
+      const made = uuid();
       localStorage.setItem(DEVICE_KEY, made);
       return made;
     } catch (e) {
@@ -64,7 +64,7 @@
   }
 
   function refusal(e: Error | undefined) {
-    var code = e && CODES.indexOf(e.message) >= 0 ? e.message : 'network';
+    const code = e && CODES.indexOf(e.message) >= 0 ? e.message : 'network';
     return new Error(code);
   }
 
@@ -80,7 +80,7 @@
 
   /** The half in use, or null when there is none (queue only).*/
   function tsHalf(c: TsCtx) {
-    var w = window;
+    const w = window;
     return tsIsDemo(c) ? (w.TakeSyncDemo && w.TakeSyncDemo.half) || null : w.TakeSyncLive || null;
   }
 
@@ -94,7 +94,7 @@
   }
 
   function tsBegin(c: TsCtx, aid: string, opt: { mime?: string }) {
-    var take = {
+    const take = {
       id: uuid(),
       aid: String(aid),
       mime: String((opt && opt.mime) || ''),
@@ -123,7 +123,7 @@
     shape: (r: TsAnswer<K>) => T,
   ): Promise<T | null> {
     return (c.carrying || Promise.resolve()).then(function () {
-      var h = tsHalf(c);
+      const h = tsHalf(c);
       if (!h) return null;
       return Promise.resolve(h[call](String(aid), c.student, c.deviceId) as Promise<TsAnswer<K>>).then(shape, e =>
         Promise.reject(refusal(e)),
@@ -139,11 +139,11 @@
 
   /** Reads the device's unsent pieces and sorts them into wipe or send.*/
   async function tsCarryRows(c: TsCtx) {
-    var rows = await c.device.scan();
-    var cut = Date.now() - DAY_MS;
-    var out = { queued: 0, wiped: 0 };
-    var groups: Record<string, DeviceTakeRow[]> = {};
-    for (var r of rows) {
+    const rows = await c.device.scan();
+    const cut = Date.now() - DAY_MS;
+    const out = { queued: 0, wiped: 0 };
+    const groups: Record<string, DeviceTakeRow[]> = {};
+    for (const r of rows) {
       if (c.engine.has(r.id)) continue;
       if (r.student !== c.student || r.at < cut || c.engine.hasAid(r.aid, c.student)) {
         out.wiped++;
@@ -151,10 +151,10 @@
       } else (groups[r.id] = groups[r.id] || []).push(r);
     }
     Object.keys(groups).forEach(function (id) {
-      var g = groups[id];
+      const g = groups[id];
       // When it began is when its oldest unsent piece was kept, never now. A carried take never replaces another: if
       // the student began a newer take of the piece meanwhile (another device), that one wins (review, Dec 1 2026).
-      var take = {
+      const take = {
         id: id,
         aid: g[0].aid,
         mime: g[0].mime,
@@ -173,7 +173,7 @@
   }
 
   function tsCarry(c: TsCtx) {
-    var p = tsCarryRows(c).catch(() => ({ queued: 0, wiped: 0 }));
+    const p = tsCarryRows(c).catch(() => ({ queued: 0, wiped: 0 }));
     c.carrying = p.then(function () {
       c.carrying = null;
     });
@@ -181,7 +181,7 @@
   }
 
   function tsAs(c: TsCtx, id: string) {
-    var next = String(id || '');
+    const next = String(id || '');
     if (next !== c.student) c.engine.stopAll();
     c.student = next;
   }
@@ -192,8 +192,8 @@
   }
 
   function make(opts?: { store?: DeviceStore; student?: string; demo?: boolean | null; deviceId?: string }) {
-    var o = opts || {};
-    var c = {
+    const o = opts || {};
+    const c = {
       student: String(o.student || ''),
       forced: o.demo === undefined ? null : o.demo,
       carrying: null as Promise<void> | null,
@@ -203,7 +203,7 @@
     Object.defineProperty(c, 'deviceId', { get: () => c.devId || (c.devId = tsDeviceId(o)) });
     c.device = window.TakeSyncDevice.make(() => o.store || window.AudioRecStore);
     c.engine = window.TakeSyncQueue.create({ half: () => tsHalf(c), device: c.device });
-    var kept = (take: TakeSyncTake) => quiet(() => c.engine.drop(take));
+    const kept = (take: TakeSyncTake) => quiet(() => c.engine.drop(take));
     return {
       as: (id: string) => tsAs(c, id),
       begin: (aid: string, opt: { mime?: string }) => tsBegin(c, aid, opt),
@@ -234,7 +234,7 @@
     };
   }
 
-  var w = window;
+  const w = window;
   w.TakeSyncMake = make;
   w.TakeSync = make();
   if (typeof w.addEventListener === 'function')

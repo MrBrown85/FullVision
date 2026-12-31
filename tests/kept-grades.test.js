@@ -1,6 +1,7 @@
 /**
- * A grade: every figure, level, letter and word layer/grades/ gives, on made-up classes and quizzes, is the one it gave the
- * day shared/calc.ts was deleted. Until that day calc.ts had graded every class, and on these same classes and quizzes the
+ * A grade: every figure, level, letter and word layer/grades/ gives, on made-up classes and quizzes, is the one it
+ * gave the day the old grade math was deleted. Until that day the old one had graded every class, and on these same
+ * classes and quizzes the
  * two were compared and agreed (December 31 2026). tests/fixtures/kept-grades.json.gz holds the answers.
  *
  * It must pass unchanged in every pull request that does not say math in its title. To write the answers again, only in one

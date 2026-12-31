@@ -1,6 +1,6 @@
 // scripts/modules/entry-page.mjs: the text half of the entry generator (entry.mjs). It reads a page's script tags
 // and the entry module it may already have, and writes both back: the page with one module tag, and the entry that
-// imports the page's module files in the page's order (docs/plans/es-modules-plan.md, "Slice 10, As It Runs").
+// imports the page's module files in the page's order.
 //
 // A page's module tags all run after the page has been read, one after the other in page order, and a module runs
 // once however many tags or imports name it. An entry that imports the same files in the same order runs them in
@@ -198,7 +198,7 @@ export function entryText(page, entryRel, run) {
     GENERATED_MARK,
     `// The one module ${page} loads. It imports the page's files in the order the page runs them,`,
     "// and the browser runs each once, in that order. scripts/modules/entry.mjs wrote it from the page's script tags;",
-    '// add a new file\'s import where it should run (docs/plans/es-modules-plan.md, "Slice 10, As It Runs"). Unit tests',
+    "// add a new file's import where it should run. Unit tests",
     '// never import it, since it starts the app: tests/setup*.js read its list instead.',
     '',
   ];
@@ -283,7 +283,7 @@ function withGuardStyles(html, prefix) {
   return html.slice(0, close.index) + link + html.slice(close.index);
 }
 
-/* How the page writes a path from the site's root in a src: '/' (teacher/app.html) or '../' (the phone and the
+/* How the page writes a path from the site's root in a src: '/' or '../' (the phone and the
    student page, which work from /teacher-mobile and /teacher-mobile/ alike). Read from its own module tags. */
 function srcPrefix(page, tags) {
   const t = tags.find(x => (x.kind === 'module' || x.kind === 'entry') && x.attrs.src);

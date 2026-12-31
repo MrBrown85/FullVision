@@ -1,5 +1,5 @@
 /**
- * TakeSync on the student page (docs/plans/audio-submissions-plan.md, "A take is saved to the server as it is recorded").
+ * TakeSync on the student page.
  * Nothing calls it yet, so with the recordings flag off and on the page loads and signs in as before with no error, and
  * the seam is there with its Demo half: a take's pieces are saved and recovered, and what a dead network left unsent in the
  * device's real store (IndexedDB) is sent by the next session's carry. The contract itself is tests/take-contract.test.js.

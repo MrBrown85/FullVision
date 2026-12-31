@@ -1,5 +1,5 @@
 // Who can see what: a student has only what was returned to them.
-// The rules are from docs/decisions/2026-12-16-take-back-a-return.md, and design review points 5 and 7 (Dec 26).
+// The rules are from docs/decisions/topics/assignments-and-grader.md, and design review points 5 and 7 (Dec 26).
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, before, test } from 'node:test';
@@ -57,7 +57,7 @@ test('a student has nothing until Return, then the grade, never the Note for the
   assert.deepEqual(await whatAdaHas(), { ...nothing, level: 3, comment, parts: ['comment', 'level'] });
 });
 
-// docs/plans/reporting-parity.md, G30.
+// reporting-parity.md (git tag before-lean), G30.
 test('while a returned grade is being changed, the note it was returned with is still known', async () => {
   const noteReturned = async () => {
     const { returns } = await deviceFor(mine.owner, mine).catchUp(null);

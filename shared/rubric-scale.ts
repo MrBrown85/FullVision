@@ -1,5 +1,5 @@
 // @ts-check
-/* rubric-scale.js — a rubric's own level columns (2026-11-19).
+/* rubric-scale.ts — a rubric's own level columns (2026-11-19).
  *
  * A rubric has the four FullVision levels unless it has columns of its
  * own: rubric.scale, 2 to 6 of them, low to high, each
@@ -16,23 +16,24 @@
  * the stored pair with fromStored (the nearest column, ties to the lower).
  *
  * A level above Extending counts as Extending, stored as 4 with +1, and one below Emerging as Emerging, 1 with −1, so
- * scores given before it stay where they are (docs/decisions/2026-12-25-a-level-above-extending.md).
+ * scores given before it stay where they are (docs/decisions/topics/grades.md).
  *
  * Plain functions over plain data, no DOM. Loaded by the teacher app, the
- * phone and the student page (which loads neither constants.js nor
+ * phone and the student page (which loads neither constants.ts nor
  * calc.js), so it depends on nothing.
  */
+import { ENGLISH_COURSE_TAGS } from './english-courses.ts';
 export const RubricScale = (function () {
   'use strict';
 
-  var MAX = 6;
-  var MIN = 2;
+  const MAX = 6;
+  const MIN = 2;
   // The levels' names: constants.ts's PROF_LABELS where it is loaded, asked each time, as this file can load first.
-  var words = (): Record<number, string> =>
+  const words = (): Record<number, string> =>
     typeof PROF_LABELS !== 'undefined' ? PROF_LABELS : { 1: 'Level 1', 2: 'Level 2', 3: 'Level 3', 4: 'Level 4' };
 
   // The ten FullVision steps a column can count as, low to high (no 1− or 4+).
-  var STEPS: import('../types/strict/L0-04').RubricStep[] = [
+  const STEPS: import('../types/strict/L0-04').RubricStep[] = [
     { level: 1, mod: 0 },
     { level: 1, mod: 1 },
     { level: 2, mod: -1 },
@@ -50,7 +51,7 @@ export const RubricScale = (function () {
   /* A step's place among the ten, −1 for a level below Emerging and 10 for one above Extending. */
   function stepIndex(level: unknown, mod: unknown) {
     if (Number(level) === 4 && Number(mod) > 0) return STEPS.length;
-    for (var i = 0; i < STEPS.length; i++) {
+    for (let i = 0; i < STEPS.length; i++) {
       if (STEPS[i].level === Number(level) && STEPS[i].mod === (Number(mod) || 0)) return i;
     }
     return -1;
@@ -60,13 +61,13 @@ export const RubricScale = (function () {
   }
   // "Proficient +"
   function stepText(level: number, mod: unknown) {
-    var m = _pastEnd(level, mod) ? 0 : Number(mod) || 0;
+    const m = _pastEnd(level, mod) ? 0 : Number(mod) || 0;
     return (words()[level] || '') + (m > 0 ? ' +' : m < 0 ? ' −' : '');
   }
 
   /* The BC Ministry's six-point scale, as the council mapped it: 6 → 4,
      5 → 3+, 4 → 3, 3 → 2, 2 → 1+, 1 → 1. */
-  var BC_SIX = [
+  const BC_SIX = [
     { k: 1, name: 'Unacceptable', level: 1, mod: 0 },
     { k: 2, name: 'Inadequate', level: 1, mod: 1 },
     { k: 3, name: 'Barely Adequate', level: 2, mod: 0 },
@@ -112,7 +113,7 @@ export const RubricScale = (function () {
     rubric: import('../types/strict/L0-04').ScaleHolder | null | undefined,
     order: unknown[] | null | undefined,
   ) {
-    var ks = columns(rubric).map(function (c) {
+    const ks = columns(rubric).map(function (c) {
       return c.k;
     });
     return order && Number(order[0]) === 1 ? ks : ks.reverse();
@@ -121,27 +122,27 @@ export const RubricScale = (function () {
     return !!col(rubric, k);
   }
   function name(rubric: import('../types/strict/L0-04').ScaleHolder | null | undefined, k: unknown) {
-    var c = col(rubric, k);
+    const c = col(rubric, k);
     return c ? c.name || 'Level ' + c.k : '';
   }
   /* "5 Proficient": the column's number and name. */
   function label(rubric: import('../types/strict/L0-04').ScaleHolder | null | undefined, k: unknown) {
-    var c = col(rubric, k);
+    const c = col(rubric, k);
     return c ? c.k + ' ' + (c.name || 'Level ' + c.k) : '';
   }
   // The colour step a column is drawn in: the FullVision level it counts as.
   function tone(rubric: import('../types/strict/L0-04').ScaleHolder | null | undefined, k: unknown) {
-    var c = col(rubric, k);
+    const c = col(rubric, k);
     return c ? c.level : 0;
   }
   /* A column → { level, mod } to store; null for none. */
   function toStored(rubric: import('../types/strict/L0-04').ScaleHolder | null | undefined, k: unknown) {
-    var c = col(rubric, k);
+    const c = col(rubric, k);
     return c ? { level: c.level, mod: c.mod } : null;
   }
   /* "Proficient +": what a column counts as. */
   function countsAs(rubric: import('../types/strict/L0-04').ScaleHolder | null | undefined, k: unknown) {
-    var c = col(rubric, k);
+    const c = col(rubric, k);
     return c ? stepText(c.level, c.mod) : '';
   }
   /* A stored level and ± → its column, 0 for no level. */
@@ -150,20 +151,20 @@ export const RubricScale = (function () {
     level: unknown,
     mod: unknown,
   ) {
-    var lv = Number(level) || 0;
+    const lv = Number(level) || 0;
     if (!(lv >= 1 && lv <= 4)) return 0;
-    var m = Number(mod) > 0 ? 1 : Number(mod) < 0 ? -1 : 0;
+    const m = Number(mod) > 0 ? 1 : Number(mod) < 0 ? -1 : 0;
     return fromValue(rubric, lv + m / 3);
   }
   /* A value on the 1–4 scale (3.33 for 3+) → the nearest column, ties to
      the lower; 0 for none. */
   function fromValue(rubric: import('../types/strict/L0-04').ScaleHolder | null | undefined, value: unknown) {
-    var v = Number(value) || 0;
+    const v = Number(value) || 0;
     if (!(v > 0)) return 0;
-    var best = 0;
-    var gap = Infinity;
+    let best = 0;
+    let gap = Infinity;
     columns(rubric).forEach(function (c) {
-      var g = Math.abs(stepValue(c) - v);
+      const g = Math.abs(stepValue(c) - v);
       if (g < gap - 1e-9) {
         best = c.k;
         gap = g;
@@ -178,9 +179,9 @@ export const RubricScale = (function () {
      their column. A removal, or an insert with no free step, spreads
      Counts As evenly over the ten steps; the teacher can change any. */
   function _spread(n: number) {
-    var out = [];
-    for (var i = 0; i < n; i++) {
-      var at = n === 1 ? 9 : Math.round((i * 9) / (n - 1));
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      const at = n === 1 ? 9 : Math.round((i * 9) / (n - 1));
       out.push(STEPS[at]);
     }
     return out;
@@ -191,20 +192,20 @@ export const RubricScale = (function () {
     steps: import('../types/strict/L0-04').RubricStep[] | null | undefined,
   ) {
     return list.map(function (c, i) {
-      var st = steps ? steps[i] : c;
+      const st = steps ? steps[i] : c;
       return { k: i + 1, name: c.name, level: st.level, mod: st.mod };
     });
   }
   // Move every criterion's slot `from` to `to` (descriptors and checks).
   function _remap(rubric: import('../types/strict/L0-04').ScaleRubric, map: Record<string, number>) {
     rubric.criteria = (rubric.criteria || []).map(function (cr) {
-      var old = cr.levels || {};
-      var levels: Record<string, string> = {};
+      const old = cr.levels || {};
+      const levels: Record<string, string> = {};
       Object.keys(map).forEach(function (from) {
-        var text = old[from];
+        const text = old[from];
         if (map[from]) levels[map[from]] = text || '';
       });
-      var checks = (cr.checks || [])
+      const checks = (cr.checks || [])
         .filter(function (ch) {
           return ch && map[Number(ch.level)];
         })
@@ -220,7 +221,7 @@ export const RubricScale = (function () {
     rubric: import('../types/strict/L0-04').ScaleRubric,
     list: import('../types/strict/L0-04').RubricColumn[],
   ) {
-    var plain =
+    const plain =
       list.length === 4 &&
       list.every(function (c, i) {
         return c.k === i + 1 && c.name === words()[i + 1] && c.level === i + 1 && c.mod === 0;
@@ -229,10 +230,10 @@ export const RubricScale = (function () {
   }
   /* A new column at position `at` (0 = lowest), named `newName`. */
   function insertLevel(rubric: import('../types/strict/L0-04').ScaleRubric, at: number, newName: string) {
-    var s = columns(rubric);
+    const s = columns(rubric);
     if (s.length >= MAX) return false;
     at = Math.max(0, Math.min(s.length, at));
-    var map: Record<string, number> = {};
+    const map: Record<string, number> = {};
     s.forEach(function (c, i) {
       map[c.k] = i < at ? i + 1 : i + 2;
     });
@@ -240,17 +241,17 @@ export const RubricScale = (function () {
     // A free step between its neighbours keeps every other column as it
     // was, and so does a level past the top or the bottom; with no room,
     // all of them are spread again.
-    var lo = at > 0 ? stepIndex(s[at - 1].level, s[at - 1].mod) : -1;
-    var hi = at < s.length ? stepIndex(s[at].level, s[at].mod) : STEPS.length;
-    var steps: import('../types/strict/L0-04').RubricStep[] = s.map(function (c) {
+    const lo = at > 0 ? stepIndex(s[at - 1].level, s[at - 1].mod) : -1;
+    const hi = at < s.length ? stepIndex(s[at].level, s[at].mod) : STEPS.length;
+    let steps: import('../types/strict/L0-04').RubricStep[] = s.map(function (c) {
       return { level: c.level, mod: c.mod };
     });
-    var fresh = hi - lo > 1 ? STEPS[Math.floor((lo + hi) / 2)] : null;
+    const fresh = hi - lo > 1 ? STEPS[Math.floor((lo + hi) / 2)] : null;
     steps.splice(at, 0, fresh || STEPS[0]);
-    var list = s.slice();
+    const list = s.slice();
     list.splice(at, 0, { k: 0, name: newName || 'New Level', level: 1, mod: 0 });
     if (!fresh) {
-      var past = _pastStep(lo, hi, at, s.length);
+      const past = _pastStep(lo, hi, at, s.length);
       if (past) steps[at] = past;
       else steps = _spread(list.length);
     }
@@ -265,18 +266,18 @@ export const RubricScale = (function () {
     return null;
   }
   function removeLevel(rubric: import('../types/strict/L0-04').ScaleRubric, k: unknown) {
-    var s = columns(rubric);
+    const s = columns(rubric);
     if (s.length <= MIN) return false;
-    var at = s.findIndex(function (c) {
+    const at = s.findIndex(function (c) {
       return c.k === Number(k);
     });
     if (at < 0) return false;
-    var map: Record<string, number> = {};
+    const map: Record<string, number> = {};
     s.forEach(function (c, i) {
       map[c.k] = i === at ? 0 : i < at ? i + 1 : i;
     });
     _remap(rubric, map);
-    var list = s.filter(function (c, i) {
+    const list = s.filter(function (c, i) {
       return i !== at;
     });
     _tidy(rubric, _numbered(list, _spread(list.length)));
@@ -308,15 +309,15 @@ export const RubricScale = (function () {
   /* The steps column k may count as: above the column below it, below the
      column above it. [{ level, mod, text }] */
   function stepsFor(rubric: import('../types/strict/L0-04').ScaleHolder | null | undefined, k: unknown) {
-    var s = columns(rubric);
-    var at = s.findIndex(function (c) {
+    const s = columns(rubric);
+    const at = s.findIndex(function (c) {
       return c.k === Number(k);
     });
-    var lo = at > 0 ? stepIndex(s[at - 1].level, s[at - 1].mod) : -1;
-    var hi = at >= 0 && at < s.length - 1 ? stepIndex(s[at + 1].level, s[at + 1].mod) : STEPS.length;
-    var now = s[at];
+    const lo = at > 0 ? stepIndex(s[at - 1].level, s[at - 1].mod) : -1;
+    const hi = at >= 0 && at < s.length - 1 ? stepIndex(s[at + 1].level, s[at + 1].mod) : STEPS.length;
+    const now = s[at];
     // A level past the end has that step in place of the plain one: both read "Extending".
-    var steps = STEPS.slice(Math.max(lo + 1, 0), hi).filter(function (st) {
+    const steps = STEPS.slice(Math.max(lo + 1, 0), hi).filter(function (st) {
       return !now || !_pastEnd(now.level, now.mod) || st.level !== now.level || st.mod !== 0;
     });
     if (now && _pastEnd(now.level, now.mod)) steps[now.level === 4 ? 'push' : 'unshift'](now);
@@ -329,33 +330,8 @@ export const RubricScale = (function () {
      every English Language Arts and Social Studies course in the curriculum
      bank, grades 8 to 12 (Humanities 8 is ELA 8 + SS 8). Columns of one's
      own are offered everywhere. */
-  var COURSE_TAGS = [
-    'ELA8',
-    'ELA9',
-    'COMP10',
-    'CW10',
-    'EFPLS10',
-    'EFPNM10',
-    'EFPSL10',
-    'EFPW10',
-    'LS10',
-    'NM10',
-    'SL10',
-    'COMP11',
-    'CW11',
-    'EFPLSNM11',
-    'EFPLSSL11',
-    'EFPLSW11',
-    'LS11',
-    'NMED11',
-    'SPKN11',
-    'COMP12',
-    'CW12',
-    'EFP12',
-    'ES12',
-    'LS12',
-    'NMED12',
-    'SPKN12',
+  const COURSE_TAGS = [
+    ...ENGLISH_COURSE_TAGS,
     'SS8',
     'SS9',
     'SS10',
@@ -378,13 +354,13 @@ export const RubricScale = (function () {
     'URB12',
   ];
   function courseOffersGuides(course: { curriculumTags?: unknown[]; curriculum_tags?: unknown[] } | null | undefined) {
-    var tags = (course && (course.curriculumTags || course.curriculum_tags)) || [];
+    const tags = (course && (course.curriculumTags || course.curriculum_tags)) || [];
     return tags.some(function (t) {
       return COURSE_TAGS.indexOf(String(t).toUpperCase()) >= 0;
     });
   }
 
-  var TEMPLATES: import('../types/strict/L0-04').ScoringGuide[] = [
+  const TEMPLATES: import('../types/strict/L0-04').ScoringGuide[] = [
     {
       key: 'stand_alone',
       name: 'English 12: Stand-Alone Text',
@@ -537,19 +513,19 @@ export const RubricScale = (function () {
   /* A scoring guide as an unsaved Advanced rubric with the six-point
      columns. `newId` makes the client ids. */
   function fromTemplate(key: string, newId: (() => string) | undefined) {
-    var t = TEMPLATES.filter(function (x) {
+    const t = TEMPLATES.filter(function (x) {
       return x.key === key;
     })[0];
-    var make =
+    const make =
       typeof newId === 'function'
         ? newId
         : function () {
             return 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
           };
-    var levels: Record<string, string> = {};
-    var checks: FvRubricCheck[] = [];
+    const levels: Record<string, string> = {};
+    const checks: FvRubricCheck[] = [];
     [6, 5, 4, 3, 2, 1].forEach(function (k) {
-      var entry = t ? t.levels[k] : null;
+      const entry = t ? t.levels[k] : null;
       levels[k] = entry ? entry[0] : '';
       (entry ? entry[1] : []).forEach(function (text, i) {
         checks.push({ id: make(), level: k, label: text, displayOrder: i });

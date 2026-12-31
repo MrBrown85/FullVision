@@ -21,9 +21,9 @@ export const _drafted: Record<string, Record<string, { id: string; text: string 
 const _held = new WeakMap();
 
 function _heldIn(sentences: CbSentence[]) {
-  var memo = _held.get(sentences);
+  let memo = _held.get(sentences);
   // The same sentences, with the same ids and wording, as when kept.
-  var same =
+  const same =
     memo &&
     memo.refs.length === sentences.length &&
     sentences.every(function (s, i) {
@@ -38,10 +38,10 @@ function _heldIn(sentences: CbSentence[]) {
     _held.set(sentences, memo);
   }
   return function (text: string) {
-    var at = memo.byText.get(text);
+    let at = memo.byText.get(text);
     if (at) return at;
     if (memo.byText.size > 2000) memo.byText.clear();
-    var lower = text.toLowerCase();
+    const lower = text.toLowerCase();
     at = [];
     sentences.forEach(function (s, i) {
       if (_holds(s, text, lower)) at.push(i);
@@ -58,36 +58,36 @@ export function classUsage(
   sid: string,
   extra?: CbSentence[],
 ) {
-  var mine = sid == null ? null : String(sid);
-  var list = (comments || []).map(_comment).filter(function (c) {
+  const mine = sid == null ? null : String(sid);
+  const list = (comments || []).map(_comment).filter(function (c) {
     return c.sid == null || c.sid !== mine;
   });
-  var all = extra && extra.length ? bank.sentences.concat(extra) : bank.sentences;
-  var hits = new Array(all.length).fill(0);
-  var count = function (held: number[], at: number) {
+  const all = extra && extra.length ? bank.sentences.concat(extra) : bank.sentences;
+  const hits = new Array(all.length).fill(0);
+  const count = function (held: number[], at: number) {
     held.forEach(function (i) {
       hits[at + i]++;
     });
   };
-  var inBank = _heldIn(bank.sentences);
-  var inExtra = all !== bank.sentences ? _heldIn(extra as CbSentence[]) : null;
+  const inBank = _heldIn(bank.sentences);
+  const inExtra = all !== bank.sentences ? _heldIn(extra as CbSentence[]) : null;
   list.forEach(function (c) {
     count(inBank(c.text), 0);
     if (inExtra) count(inExtra(c.text), bank.sentences.length);
   });
-  var out: Record<string, number> = {};
-  var add: (id: string, n?: number) => void = function (id, n): void {
+  const out: Record<string, number> = {};
+  const add: (id: string, n?: number) => void = function (id, n): void {
     out[id] = (out[id] || 0) + (n || 1);
   };
   all.forEach(function (s, i) {
     if (hits[i]) add(s.id, hits[i]);
   });
   if (all !== bank.sentences) bank = { parts: bank.parts, sentences: all };
-  var record = (cid != null && _drafted[cid]) || {};
+  const record = (cid != null && _drafted[cid]) || {};
   list.forEach(function (c) {
-    var seen: Record<string, boolean> = {};
+    const seen: Record<string, boolean> = {};
     (record[c.sid as string] || []).forEach(function (x) {
-      var s = _bankSentence(bank, x.id);
+      const s = _bankSentence(bank, x.id);
       if (!s || seen[x.id] || pattern(s) || c.text.indexOf(x.text) < 0) return;
       seen[x.id] = true;
       add(x.id);

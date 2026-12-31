@@ -1,5 +1,6 @@
 /**
- * Download All My Data: tests/all-my-data-kept-answers.test.js on the live site's data layer (data-api/), which has its own code
+ * Download All My Data, against the old computer app's kept answers, on the live site's data layer (data-api/), which
+ * has its own code
  * for what goes in each sheet. The old computer app's file was recorded before that app was deleted (Dec 29, 2026).
  */
 import './setup.js';

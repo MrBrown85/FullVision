@@ -1,5 +1,5 @@
 // @ts-check
-/* grade-audio-moments.js — where a recording's comments show on the phone's grading card (slice A8; artboard 61):
+/* grade-audio-moments.ts — where a recording's comments show on the phone's grading card (slice A8; artboard 61):
    a pin on the wave for each, and under each criterion, beside its name, the moments marked for it ("2:14").
    The criteria are the ones the card already draws (the rubric's criteria, or the competencies), read from the
    card, so the Competencies | Rubric choice under ⋯ and the card's own order are followed with no second list.
@@ -10,29 +10,29 @@ import { RecordingModel } from '../shared/recording-model.ts';
 export const MGradeAudioMoments = (function () {
   'use strict';
 
-  var M = window.MGradeAudioModel;
+  const M = window.MGradeAudioModel;
 
   /** The id a criterion's group saves its comments under: a rubric criterion's id, or the competency's.*/
   function idOf(group: Element) {
-    var c = group.getAttribute('data-critid');
+    const c = group.getAttribute('data-critid');
     if (c) return c;
-    var t = group.querySelector('[data-tid]');
+    const t = group.querySelector('[data-tid]');
     return t ? t.getAttribute('data-tid') || '' : '';
   }
 
   /** The card's criterion groups.*/
   function groupsOf(box: Element): HTMLElement[] {
-    var card = box.closest('.m-swiper-card');
+    const card = box.closest('.m-swiper-card');
     return card ? Array.from(card.querySelectorAll<HTMLElement>('.m-crit-group, .m-score-group')) : [];
   }
 
   /** The criteria the card scores, in its order: [{ id, name, group }].*/
   function criteriaOn(box: Element) {
-    var out: { id: string; name: string; group: HTMLElement }[] = [];
+    const out: { id: string; name: string; group: HTMLElement }[] = [];
     groupsOf(box).forEach(function (g) {
-      var id = idOf(g);
-      var nameEl = g.querySelector('.m-crit-name');
-      var seen = out.some(function (c) {
+      const id = idOf(g);
+      const nameEl = g.querySelector('.m-crit-name');
+      const seen = out.some(function (c) {
         return c.id === id;
       });
       if (id && nameEl && !seen) out.push({ id: id, name: String(nameEl.textContent || '').trim(), group: g });
@@ -57,19 +57,19 @@ export const MGradeAudioMoments = (function () {
    * The moments under each criterion's name, drawn again from the comments.
    **/
   function paintChips(box: Element, comments: RecComment[]) {
-    var by = M.byCriterion(comments);
+    const by = M.byCriterion(comments);
     groupsOf(box).forEach(function (g) {
-      var old = g.querySelector('.m-ra-moments');
+      const old = g.querySelector('.m-ra-moments');
       if (old) old.remove();
-      var list = by[idOf(g)] || [];
-      var head = g.querySelector('.m-crit-head');
+      const list = by[idOf(g)] || [];
+      const head = g.querySelector('.m-crit-head');
       if (!list.length || !head) return;
-      var wrap = document.createElement('span');
+      const wrap = document.createElement('span');
       wrap.className = 'm-ra-moments';
       // html-safe: times are ours; the criterion's name goes through esc
       wrap.innerHTML = list
         .map(function (c) {
-          var name = String((g.querySelector('.m-crit-name') || {}).textContent || '').trim();
+          const name = String((g.querySelector('.m-crit-name') || {}).textContent || '').trim();
           return (
             '<button type="button" class="m-ra-moment" data-mga="moment" data-id="' +
             esc(c.id) +

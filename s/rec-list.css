@@ -1,4 +1,4 @@
-/* Your Recording's parts: the list and its rows, rename, upload, and a part's sheet (s/rec-home.js, s/rec-sheet.js). */
+/* Your Recording's parts: the list and its rows, rename, upload, and a part's sheet. */
 .sp-rec-list {
   list-style: none;
   margin: 0;
@@ -34,7 +34,7 @@
 .sp-rec-uploading {
   background: var(--rec-soft);
 }
-/* A row gliding to its new place (s/rec-glide.js) takes no taps until it is there. */
+/* A row gliding to its new place takes no taps until it is there. */
 .sp-rec-row.is-gliding {
   z-index: 1;
   pointer-events: none;

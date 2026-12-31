@@ -1,5 +1,6 @@
 // The rebuilt Write Comments, written in: Generate, typing, habits, the bank, approving, and what a changed mark does.
-// Demo Mode's class. Each test names the lines of docs/plans/reporting-parity.md it holds; what each part says is held by
+// Demo Mode's class. Each test names the lines of reporting-parity.md (git tag before-lean) it holds; what each part
+// says is held by
 // features/reporting/tests.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';

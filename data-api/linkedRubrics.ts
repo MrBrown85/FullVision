@@ -1,7 +1,6 @@
 // The same rubric in several of the teacher's classes: copying one, which classes have it, what the same change would be
-// there, and making it. What the other class changed for itself is left alone. The rules are today's
-// (teacher/rubric-library.ts); how many students' grades it moves there is Colin's
-// (docs/decisions/2026-12-23-how-the-other-pages-work.md, Assignments 5 and 6).
+// there, and making it. What the other class changed for itself is left alone. The rules are today's;
+// how many students' grades it moves there is Colin's.
 import { may } from './access.ts';
 import { kept } from './changes.ts';
 import type { ClassId, LinkedTagId, RowId, RubricId } from './ids.ts';

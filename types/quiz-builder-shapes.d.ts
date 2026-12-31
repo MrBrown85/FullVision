@@ -1,5 +1,4 @@
-// The Quiz card on the assessment form: the model teacher/quiz-builder.ts keeps and the files beside it
-// (teacher/quiz-creator*.ts, teacher/quiz-card-*.ts) read and change, and the results screen's model.
+// A quiz as the assessment form holds it, and as save_quiz and the results take it. Types only: nothing here runs.
 
 /** One choice (or Ordering item, or Matching extra match) of a question. */
 interface QzChoice {
@@ -28,7 +27,7 @@ interface QzPair {
   was?: string;
 }
 
-/** One question as the open form holds it (teacher/quiz-builder.ts _newQ and _fromReply). The kinds' own fields (from
+/** One question as the open form holds it. The kinds' own fields (from
  *  answers down) are set by each kind's fresh() and fromSaved(), so they are typed as present: read them only for the kind
  *  that owns them. */
 interface QzQuestion {

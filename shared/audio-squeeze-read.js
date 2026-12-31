@@ -1,6 +1,6 @@
 // @ts-check
 /* Reading the Opus packets back out of a stored recording, so the player can decode it on a device that cannot
-   play it (docs/plans/audio-submissions-plan.md, slice A12; shared/audio-squeeze-worker.js "unpack"). Pure and
+   play it (shared/audio-squeeze-worker.js "unpack"). Pure and
    unit tested (tests/audio-squeeze-webm.test.js).
 
    WebM: the files this app writes (shared/audio-squeeze-webm.js) and Chrome's MediaRecorder's (a Segment and

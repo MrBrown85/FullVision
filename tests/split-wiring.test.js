@@ -48,7 +48,7 @@ function walk(node, visit, parents = []) {
 function closuresOf(ast) {
   const out = [];
   for (const st of ast.body) {
-    /* A module's `export const Name = (function () { … })();` (docs/plans/es-modules-plan.md), or a
+    /* A module's `export const Name = (function () { … })();`, or a
        `var Name = (function () { … })();` it bridges, is the same closure under its own name. */
     const d = st.type === 'ExportNamedDeclaration' ? st.declaration : st;
     const one = d && d.type === 'VariableDeclaration' && d.declarations.length === 1 ? d.declarations[0] : null;

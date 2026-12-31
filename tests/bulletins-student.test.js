@@ -789,19 +789,19 @@ describe('Demo Mode', () => {
 describe('the four tab lists agree', () => {
   it('TABS, TAB_BODIES, TAB_IDS and newsOf name the same tabs', () => {
     const src = appSource('s/page-view.ts');
-    // A type on the var (`var X: T = …`) is blanked in appSource, so the name and the `=` are not side by side.
+    // A type on the constant (`const X: T = …`) is blanked in appSource, so the name and the `=` are not side by side.
     const block = name => {
-      const at = src.search(new RegExp('var ' + name + '\\s*='));
+      const at = src.search(new RegExp('const ' + name + '\\s*='));
       return src.slice(at, src.indexOf('};', at));
     };
     const tabsIds = [
       ...src
-        .slice(src.indexOf('var TABS = ['), src.indexOf('];', src.indexOf('var TABS = [')))
+        .slice(src.indexOf('const TABS = ['), src.indexOf('];', src.indexOf('const TABS = [')))
         .matchAll(/id: '(\w+)'/g),
     ].map(m => m[1]);
     const ids = [...block('TAB_IDS').matchAll(/(\w+): 1/g)].map(m => m[1]);
     const bodies = ['assignments'].concat([...block('TAB_BODIES').matchAll(/^\s+(\w+): \{/gm)].map(m => m[1]));
-    const news = src.match(/var n\s+= \{([^}]*)\}/)[1].match(/\w+(?=:)/g);
+    const news = src.match(/const n\s+= \{([^}]*)\}/)[1].match(/\w+(?=:)/g);
     expect(tabsIds).toEqual(['bulletins', 'assignments', 'learning', 'questionnaires']);
     expect(ids).toEqual(tabsIds);
     expect(bodies.sort()).toEqual(tabsIds.slice().sort());

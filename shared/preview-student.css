@@ -195,7 +195,7 @@
   border-radius: 2px;
 }
 
-/* A handout file open over the device's screen (shared/handout-viewer.js). */
+/* A handout file open over the device's screen. */
 .ps-device > .hv-layer {
   inset: 12px;
   overflow: hidden;

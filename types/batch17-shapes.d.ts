@@ -1,13 +1,9 @@
-// Shapes for batch 17 of the strict-types work: the Learner Profile's student-voice parts
-// (teacher/learner-profile.ts), the student's evidence page (teacher/student-evidence.ts), the
-// personal comment writer (shared/comment-personal.ts) and Returns on the Assignments page
-// (teacher/assign-returns.ts). They list the fields those files read, written so they pass
+// Shapes for batch 17 of the strict-types work: the Learner Profile's student-voice parts,
+// the student's evidence page, the
+// personal comment writer (shared/comment-personal.ts) and Returns on the Assignments page.
+// They list the fields those files read, written so they pass
 // `tsc --strict`. The data getters are untyped, so each file casts what it reads to these at the
 // call site. Types only; no running code reads this file.
-
-// ── learner-profile ──
-
-// ── student-evidence ──
 
 // ── comment-personal ──
 

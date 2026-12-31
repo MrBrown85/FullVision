@@ -1,11 +1,11 @@
 // @ts-check
-/* bulletins-edit.js — Edit and Delete on the phone's bulletins (teacher-mobile/tab-bulletins.js wires them).
+/* bulletins-edit.ts — Edit and Delete on the phone's bulletins (teacher-mobile/tab-bulletins.ts wires them).
 
    Teachers wrote a bulletin on the phone, saw a mistake and could not fix it: Delete sat at the foot of the Seen
    sheet, and there was no Edit (Dec 9 2026). Now a ⋯ under each sent bulletin opens an action sheet, as the Grade
    tab's row menu is drawn: Edit, then for a reminder Pin or Unpin and Share (as the desktop's ⋯ has them), then Delete
    This Bulletin. Edit opens Write a Bulletin on that bulletin as the
-   desktop's Edit opens its box (teacher/page-bulletins.js _edit): its words, link, Stays Pinned Until (while it is
+   desktop's Edit opens its box: its words, link, Stays Pinned Until (while it is
    pinned), Linked To and Let Students React can change; its kind and its files cannot (edit_bulletin takes neither).
    Delete asks first, as before. A bulletin still on this phone has Take It Back instead, so no ⋯. */
 import { letGoOfFiles } from '../data-api/bulletinFiles.ts';
@@ -187,7 +187,7 @@ export const MBulletinsEdit = (function () {
 
   let editing: BulletinEditing | null = null; // Edit, while its sheet is open: the bulletin and its draft (never the new bulletin's)
   const kept: Record<string, BulletinEditDraft> = {}; // bulletin id → an edit that was not saved, back in the box when Edit opens again
-  let host: BulletinsEditHost | null = null; // tab-bulletins.js: cid(), bulletinOf(cid, id), readWrite(), drawWrite(), drawFeed(), notes
+  let host: BulletinsEditHost | null = null; // tab-bulletins.ts: cid(), bulletinOf(cid, id), readWrite(), drawWrite(), drawFeed(), notes
 
   /** The edit open in class cid, or null.*/
   function current(cid: ClassId | null) {
@@ -335,12 +335,12 @@ export const MBulletinsEdit = (function () {
     host!.drawWrite();
   }
 
-  /** tab-bulletins.js's own parts, given once.*/
+  /** tab-bulletins.ts's own parts, given once.*/
   function use(h: BulletinsEditHost) {
     host = h;
   }
 
-  // ⋯, Edit and Save: their taps are handled here (tab-bulletins.js's _onClick passes over them).
+  // ⋯, Edit and Save: their taps are handled here (tab-bulletins.ts's _onClick passes over them).
   document.addEventListener('click', e => {
     const el = e.target instanceof Element ? e.target.closest('[data-m-bulletin]') : null;
     if (!el || !host || (el as HTMLButtonElement).disabled) return;

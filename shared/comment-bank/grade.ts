@@ -23,12 +23,12 @@ const CLOSE_PIECES = 6;
    the median % of the latest third below the median of the earliest
    third. Fewer than three pieces show no trend. */
 function trendingDown(pieces: CbPiece[] | undefined) {
-  var xs = (pieces || []).slice().sort(function (a, b) {
+  const xs = (pieces || []).slice().sort(function (a, b) {
     return String(a.d).localeCompare(String(b.d));
   });
-  var n = Math.floor(xs.length / 3);
+  const n = Math.floor(xs.length / 3);
   if (n < 1) return false;
-  var pct = function (p: CbPiece) {
+  const pct = function (p: CbPiece) {
     return Number(p.pct);
   };
   return _median(xs.slice(-n).map(pct)) < _median(xs.slice(0, n).map(pct));
@@ -38,9 +38,9 @@ function trendingDown(pieces: CbPiece[] | undefined) {
    gap }, or null. Only upward, only within CLOSE_POINTS of the band, with
    CLOSE_PIECES or more scored pieces and no downward trend. */
 export function closeTo(g: CbGrade) {
-  var nx = g && g.next;
+  const nx = g && g.next;
   if (!nx || g.pct == null) return null;
-  var gap = Math.round((nx.min - Number(g.pct)) * 10) / 10;
+  const gap = Math.round((nx.min - Number(g.pct)) * 10) / 10;
   if (!(gap > 0) || gap > CLOSE_POINTS) return null;
   if ((g.pieces || []).length < CLOSE_PIECES || trendingDown(g.pieces)) return null;
   return { letter: nx.letter, min: nx.min, gap: gap };
@@ -55,16 +55,16 @@ export function closeTo(g: CbGrade) {
    proficiency, ie, languageGoals, iepGoals. */
 /** @type {(f: CbFacts) => CbGradeSay | null} */
 export function gradeOf(f: CbFacts): CbGradeSay | null {
-  var g = (f && f.grade) || {};
-  var path = reportPath(f);
+  const g = (f && f.grade) || {};
+  const path = reportPath(f);
   if (path === 'ie') return { kind: 'ie' };
   if (path === 'language_goals') return { kind: 'languageGoals' };
   if (path === 'iep_goals') return { kind: 'iepGoals' };
   if (g.mode === 'proficiency') return f.standing ? { kind: 'proficiency', word: f.standing } : null;
   if (g.mode !== 'letter' && g.mode !== 'both') return null;
-  var standing = g.letter && STANDING[g.letter];
+  const standing = g.letter && STANDING[g.letter];
   if (!standing) return null;
-  var close = closeTo(g);
+  const close = closeTo(g);
   return {
     kind: (g.letter === 'C-' ? 'cminus' : 'letter') + (close ? 'Close' : ''),
     letter: g.letter as string,

@@ -30,7 +30,7 @@ export interface Receiver {
  * device: only `here` may say a student has nothing in. */
 export type WorkInState = 'coming' | 'here' | 'failed';
 
-/** As today's page has it, by this device's own clock (teacher/add-work-class.ts, `_day`). */
+/** As today's page has it, by this device's own clock. */
 export function dayOf(time: string): string {
   const day = new Date(time.length <= 10 ? `${time}T00:00:00` : time);
   return Number.isNaN(day.getTime()) ? '' : day.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });

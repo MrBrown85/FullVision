@@ -1,8 +1,6 @@
 {
-  "lines": 2616,
+  "lines": 2018,
   "functions": {
-    "demoPage": 62,
-    "demoScience": 174,
     "onClick": 61,
     "openPage": 76,
     "openPage > then callback 1": 60

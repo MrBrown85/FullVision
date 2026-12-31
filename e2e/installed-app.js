@@ -1,5 +1,5 @@
-/* The installed home-screen app, for the App Icon Count's browser tests
-   (docs/plans/badge-push-plan.md): what a page sees there and nowhere else.
+/* The installed home-screen app, for the App Icon Count's browser tests:
+   what a page sees there and nowhere else.
    Playwright opens pages in a browser tab, where display-mode is "browser",
    so this init script makes matchMedia say standalone, starts the
    notifications permission at `permission`, answers the question with

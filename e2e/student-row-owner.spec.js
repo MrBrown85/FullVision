@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { PHONE, CHROMEBOOK, fits, named, contrast } from './student-card-fake.js';
 
-/* Whose each row is (G5 of group work graded two ways; docs/plans/graded-for-plan.md; the board "The Student Page,
+/* Whose each row is (G5 of group work graded two ways; the board "The Student Page,
    Whose Each Row Is"), in Demo Mode against the built site with the live site's CSP: #demo-card-split adds a
    returned pair piece, Jigsaw, whose Notes and Highlights are Cece's own and whose Simulation is the pair's. Under
    Your Feedback each row says You or Your Group, on its own line under the row's name and level, in the page's font

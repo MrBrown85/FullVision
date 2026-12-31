@@ -1,8 +1,8 @@
 import FullVisionKit
 import SwiftUI
 
-/// The foot of Observe and Bulletins, as Messages' is: Search, and beside it the button that writes a new one
-/// (docs/decisions/2026-12-25-search-and-write.md). While it looks for something it rides on the keyboard, and the
+/// The foot of Observe and Bulletins, as Messages' is: Search, and beside it the button that writes a new one.
+/// While it looks for something it rides on the keyboard, and the
 /// button is the ✕ that ends the search. When scrolling shrinks the tabs to one, it moves down beside it. Drawn here
 /// because iOS puts its own under the tabs.
 struct SearchAndWrite: View {

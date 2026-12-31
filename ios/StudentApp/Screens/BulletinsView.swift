@@ -3,7 +3,7 @@ import StudentAPI
 import SwiftUI
 
 /// The teacher's bulletins as messages, oldest first, under the days they were posted. It opens at the bottom, on the
-/// newest, as a chat does (docs/decisions/2026-12-19-student-app-bulletins-open-at-newest.md).
+/// newest, as a chat does.
 struct BulletinsView: View {
   let page: ClassPage
   @Environment(Session.self) private var session

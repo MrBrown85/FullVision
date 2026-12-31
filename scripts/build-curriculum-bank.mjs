@@ -17,7 +17,7 @@
  * that becomes a folder at import; folder: false holds competencies with no
  * folder (Social Studies, Philosophy, a one-competency heading). path is the
  * Ministry's headings above the competencies, for the card's source line.
- * The shape is what buildLearningMapFromTags (shared/data-curriculum-index.ts) and the New
+ * The shape is what buildLearningMapFromTags and the New
  * Class wizard read; tests/helpers/bc-bank-fixture.js reads it back.
  *
  * It also builds shared/bank-comment.js, what Generate names a bank
@@ -193,7 +193,7 @@ function buildSets() {
   return { ids, rows };
 }
 
-/* A bank file is a module (docs/plans/es-modules-plan.md): the data as one exported const, typed for the type
+/* A bank file is a module: the data as one exported const, typed for the type
    check (each row's fields as shared/comment-bank/skills.ts and shared/competency-wording.ts read them), then the bridge
    that keeps window.NAME for the files that read it until they import it. */
 function bankModule(source, name, type, data) {

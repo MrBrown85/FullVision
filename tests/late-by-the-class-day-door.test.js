@@ -1,7 +1,7 @@
 /**
  * A grade: work a student sends on the day it is due isn't late, whatever hour it is and wherever the teacher's computer is.
  * The day is the class's own, also on a day its clocks change. What the Grader says of it, on the new layer the live site
- * runs on. The old Grader's rule (tests/grader-work-pane.test.js, "work sent at 5:30 pm on the due day"). Whether the
+ * runs on. The old Grader's rule. Whether the
  * server marks it Late is the database's own test (database/tests/student-send.test.mjs).
  */
 import { afterEach, beforeAll, expect, it, vi } from 'vitest';

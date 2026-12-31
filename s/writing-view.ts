@@ -1,17 +1,17 @@
 // @ts-check
-/* writing-view.js — what the Write Your Work editor draws (W4; s/writing.js): the nav bar with ‹, the piece and
+/* writing-view.ts — what the Write Your Work editor draws (W4; s/writing.ts): the nav bar with ‹, the piece and
    a quiet Saved; one toolbar (Bold, Italic, Underline | Heading, Smaller Heading | Bulleted List, Numbered List |
    Table); the question when another device saved first; the count from 55,000 characters; and the place the page
-   goes (s/writing.js keeps the page itself, across paints). Every text is escaped. */
+   goes (s/writing.ts keeps the page itself, across paints). Every text is escaped. */
 import { esc } from '../shared/html.ts';
 import type { StudentWriting } from './student.ts';
 
 export const WritingView = (function () {
   'use strict';
-  var M = window.WritingModel;
-  var SHOW_COUNT = 55000;
+  const M = window.WritingModel;
+  const SHOW_COUNT = 55000;
 
-  var TOOLS = [
+  const TOOLS = [
     ['b', 'Bold', '<path d="M7 5h6a3.5 3.5 0 0 1 0 7H7zM7 12h7a3.5 3.5 0 0 1 0 7H7z"/>'],
     ['i', 'Italic', '<path d="M10 5h8M6 19h8M14 5l-4 14"/>'],
     ['u', 'Underline', '<path d="M7 4v7a5 5 0 0 0 10 0V4M5 20h14"/>'],
@@ -61,12 +61,12 @@ export const WritingView = (function () {
   }
 
   function toolsHtml() {
-    var X = window.WritingSymbols; // Highlight, Superscript, Subscript and Symbols, with writingMarks on
-    var bar =
+    const X = window.WritingSymbols; // Highlight, Superscript, Subscript and Symbols, with writingMarks on
+    const bar =
       '<div class="sp-wr-tools" role="toolbar" aria-label="Formatting">' +
       TOOLS.map(function (t, n) {
         if (!t) return '<span class="sp-wr-gap" aria-hidden="true"></span>' + (X && n === 6 ? X.toolsHtml() : '');
-        var mark = t[0] === 'b' || t[0] === 'i' || t[0] === 'u';
+        const mark = t[0] === 'b' || t[0] === 'i' || t[0] === 'u';
         return (
           '<button type="button" class="sp-wr-tool" data-act="writing-tool" data-tool="' +
           t[0] +
@@ -98,7 +98,7 @@ export const WritingView = (function () {
 
   /** Revising: the teacher's comments on the writing returned, each with the words it was on.*/
   function commentsHtml(w: StudentWriting) {
-    var list = (w.revision && w.comments) || [];
+    const list = (w.revision && w.comments) || [];
     if (!list.length) return '';
     return (
       '<section class="sp-wr-tc" aria-labelledby="sp-wr-tc-title"><h2 class="sp-wr-tc-title" id="sp-wr-tc-title">Your Teacher’s Comments</h2><ol class="sp-wr-tc-list">' +
@@ -119,12 +119,12 @@ export const WritingView = (function () {
   }
 
   function countWords(w: StudentWriting) {
-    var n = M.charCount(w.doc as WmDoc);
+    const n = M.charCount(w.doc as WmDoc);
     return n >= SHOW_COUNT ? n.toLocaleString('en-CA') + ' of ' + M.LIMITS.chars.toLocaleString('en-CA') : '';
   }
 
   function renderWriting(state: StudentPageState) {
-    var w = state.writing;
+    const w = state.writing;
     if (!w) return '<main class="sp-main sp-main-center"><p class="sp-lead" role="status">Loading Page…</p></main>';
     return (
       '<main class="sp-main sp-wr">' +

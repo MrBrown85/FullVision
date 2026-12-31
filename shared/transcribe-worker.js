@@ -1,5 +1,5 @@
 // @ts-check
-/* The transcript worker (shared/transcribe.js starts it; docs/plans/audio-submissions-plan.md, A10).
+/* The transcript worker (shared/transcribe.ts starts it).
 
    Runs Whisper on this device with Transformers.js and ONNX Runtime Web,
    all served by fullvision.ca (vendor/transformers/README.md). The audio

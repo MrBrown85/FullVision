@@ -1,12 +1,12 @@
 // @ts-check
-/* bulletins-pin-done.js — the tick at the end of the reminder's bar on the teacher's phone, as a student has it
-   (s/bulletins.js pinDone; Colin, Dec 6 2026: "i just want the acknowledged button to clear it from the screen,
+/* bulletins-pin-done.ts — the tick at the end of the reminder's bar on the teacher's phone, as a student has it
+   (s/bulletins.ts pinDone; Colin, Dec 6 2026: "i just want the acknowledged button to clear it from the screen,
    just like the students", then "Yes, same as students").
 
    A tick hides the reminder from the bar on this phone only. The students still see it, and its bubble stays in
    the feed, marked Reminder. If another reminder is pinned, it takes the bar's place. The circle fills, the bar
    fades away (Reduce Motion: it only fades), and the feed under it stays where it is on screen.
-   teacher-mobile/bulletins-bubbles.js draws the bar and calls these. */
+   teacher-mobile/bulletins-bubbles.ts draws the bar and calls these. */
 export const MBulletinPinDone = (function () {
   'use strict';
 
@@ -31,7 +31,7 @@ export const MBulletinPinDone = (function () {
     }
   }
 
-  /** Pinned again from ⋯ (bulletins-edit.js): its bar shows on this phone again.*/
+  /** Pinned again from ⋯ (bulletins-edit.ts): its bar shows on this phone again.*/
   function forget(id: string) {
     const ids = Object.keys(done()).filter(k => k !== id);
     try {

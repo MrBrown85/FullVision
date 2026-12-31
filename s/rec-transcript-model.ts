@@ -1,8 +1,7 @@
 // @ts-check
-/* rec-transcript-model.js — the plain arithmetic behind Check With a
-   Transcript on the student page (docs/plans/audio-submissions-plan.md, slice
-   A10; artboards 35, 36 and 37). Pure functions: no page, no engine, nothing
-   kept. The words of the screens are in s/rec-transcript-view.js. */
+/* rec-transcript-model.ts — the plain arithmetic behind Check With a
+   Transcript on the student page (artboards 35, 36 and 37). Pure functions: no page, no engine, nothing
+   kept. The words of the screens are in s/rec-transcript-view.ts. */
 import type { RecTrView } from './rec-transcript.ts';
 import type { RecTrPart, RecTrProgress } from './rec-transcript-run.ts';
 /** One part's card on the transcript screen. */
@@ -17,7 +16,7 @@ export const RecTranscriptModel = (function () {
   'use strict';
 
   /** The languages the menu offers, the class's own first when it has one. */
-  var LANGS = [
+  const LANGS = [
     ['en', 'English'],
     ['fr', 'French'],
     ['pa', 'Punjabi'],
@@ -31,14 +30,14 @@ export const RecTranscriptModel = (function () {
   }
 
   function langName(code: string) {
-    var hit = LANGS.filter(l => l[0] === code)[0];
+    const hit = LANGS.filter(l => l[0] === code)[0];
     return hit ? hit[1] : 'English';
   }
 
   /** What this device is called on the screens: Phone, iPad, Tablet or Computer.*/
   function deviceWord(env: { ua?: string; platform?: string; touch?: number }) {
-    var ua = String((env && env.ua) || '');
-    var touch = Number(env && env.touch) || 0;
+    const ua = String((env && env.ua) || '');
+    const touch = Number(env && env.touch) || 0;
     if (/iPad/.test(ua) || (/Macintosh|MacIntel/.test(ua + ' ' + ((env && env.platform) || '')) && touch > 1))
       return 'iPad';
     if (/iPhone|iPod/.test(ua) || (/Android/.test(ua) && /Mobile/.test(ua))) return 'Phone';
@@ -60,7 +59,7 @@ export const RecTranscriptModel = (function () {
    * The state of a run after one progress report from the engine.
    **/
   function fold(st: RecTrView, p: RecTrProgress) {
-    var out = Object.assign({}, st);
+    const out = Object.assign({}, st);
     if (p.stage === 'model') {
       out.total = p.total;
       out.loaded = p.loaded;
@@ -79,8 +78,8 @@ export const RecTranscriptModel = (function () {
    *@param parts parts the engine was given
    **/
   function writing(st: RecTrView, parts: RecTrPart[], title: string) {
-    var part = parts[(st.index || 1) - 1];
-    var name = part && typeof part.name === 'string' ? part.name.trim() : '';
+    const part = parts[(st.index || 1) - 1];
+    const name = part && typeof part.name === 'string' ? part.name.trim() : '';
     return {
       what: 'Writing Out ' + (name || title || 'Your Recording'),
       of: st.count! > 1 ? 'Part ' + st.index + ' of ' + st.count : '',
@@ -99,7 +98,7 @@ export const RecTranscriptModel = (function () {
    *@param M RecordingModel
    */
   function sections(rec: Recording, t: RecTranscript, M: typeof RecordingModel) {
-    var lines = (t && t.lines) || [];
+    const lines = (t && t.lines) || [];
     return rec.parts.map(function (part: RecPart, i: number) {
       return {
         part: part,
@@ -115,8 +114,8 @@ export const RecTranscriptModel = (function () {
    * @param lines in time order
    **/
   function litIndex(lines: { at: number }[], ms: number) {
-    var hit = -1;
-    for (var i = 0; i < lines.length; i++) {
+    let hit = -1;
+    for (let i = 0; i < lines.length; i++) {
       if (lines[i].at <= ms) hit = i;
       else break;
     }

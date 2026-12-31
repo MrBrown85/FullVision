@@ -1,11 +1,11 @@
 // @ts-check
-/* The App Icon Count (docs/plans/badge-push-plan.md; DECISIONS, "The App
+/* The App Icon Count (DECISIONS, "The App
    Icon Count"): the number on FullVision's home-screen icon, and the switch
    that turns it on.
 
-   The teacher's number is To Grade over their classes
-   (shared/app-badge-teacher.js); a student's is everything new for them
-   (s/icon-count.js). This file is the part both share: putting the number
+   The teacher's number is To Grade over their classes;
+   a student's is everything new for them
+   (s/icon-count.ts). This file is the part both share: putting the number
    on the icon, and the switch's states.
 
    The icon carries a number only after the person turned the switch on and
@@ -16,8 +16,7 @@
 
    A teacher's number also changes while the app is closed, through push:
    pushSubscription and pushUnsubscribe here are the browser's part (a
-   subscription on the site's worker, sw.js, to the server's key below);
-   shared/app-badge-teacher.js keeps the server told
+   subscription on the site's worker, sw.js, to the server's key below); data-api/iconCount.ts keeps the server told
    (save_push_subscription, delete_push_subscription), and the server's
    badge-push sends. A student's number is never pushed (Colin, Nov 30:
    push is for teachers, and it is not tied to the card):
@@ -39,18 +38,18 @@ export const AppBadge = (function () {
   }
 
   // What the switch says when the phone has notifications off for FullVision.
-  var DENIED = "Notifications are off for FullVision in your phone's Settings.";
+  const DENIED = "Notifications are off for FullVision in your phone's Settings.";
   // The same on a computer, where the browser holds the setting.
-  var DENIED_COMPUTER = "Notifications are off for FullVision in your browser's settings.";
+  const DENIED_COMPUTER = "Notifications are off for FullVision in your browser's settings.";
   // Demo Mode has no server, so nothing can reach the icon while the app is closed.
-  var DEMO = 'Updates while FullVision is closed need a signed-in account.';
+  const DEMO = 'Updates while FullVision is closed need a signed-in account.';
   /* The server's public VAPID key (badge-push signs every push with its
      private half, a function secret). Public by design: a subscription
      made with it takes pushes only from that sender. */
-  var VAPID_PUBLIC_KEY = 'BBHgWzqUfZMoJMFL9lKg9bTVrspS8SncyWIodzJzBJvnknKnbVhJIuAea3t6HtX-W8Bwrd1aTGNBu2DzRoAEgOI';
-  var WORKER_WAIT_MS = 10000; // how long to wait for the site's worker to be running
+  const VAPID_PUBLIC_KEY = 'BBHgWzqUfZMoJMFL9lKg9bTVrspS8SncyWIodzJzBJvnknKnbVhJIuAea3t6HtX-W8Bwrd1aTGNBu2DzRoAEgOI';
+  const WORKER_WAIT_MS = 10000; // how long to wait for the site's worker to be running
 
-  var shown: number | null = null;
+  let shown: number | null = null;
 
   function canBadge() {
     return typeof nav().setAppBadge === 'function' && typeof nav().clearAppBadge === 'function';
@@ -101,7 +100,7 @@ export const AppBadge = (function () {
    **/
   function set(n: number) {
     if (!canBadge() || permission() !== 'granted') return;
-    var count = Math.max(0, Math.floor(Number(n) || 0));
+    const count = Math.max(0, Math.floor(Number(n) || 0));
     if (count === shown) return;
     shown = count;
     try {
@@ -127,18 +126,18 @@ export const AppBadge = (function () {
   /** The base64url key as the bytes pushManager.subscribe takes.
    **/
   function keyBytes(text: string) {
-    var b64 = text.replace(/-/g, '+').replace(/_/g, '/');
-    var raw = atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4));
-    var out = new Uint8Array(raw.length);
-    for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+    const b64 = text.replace(/-/g, '+').replace(/_/g, '/');
+    const raw = atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4));
+    const out = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
     return out;
   }
 
   // The site's worker (sw.js) once it is running, or null: none here, or not within WORKER_WAIT_MS.
   function worker(): Promise<ServiceWorkerRegistration | null> {
-    var sw = nav().serviceWorker;
+    const sw = nav().serviceWorker;
     if (!sw || !sw.ready || !('PushManager' in window)) return Promise.resolve(null);
-    var late = new Promise<null>(function (done) {
+    const late = new Promise<null>(function (done) {
       setTimeout(function () {
         done(null);
       }, WORKER_WAIT_MS);
@@ -163,7 +162,7 @@ export const AppBadge = (function () {
         return reg.pushManager.getSubscription().then(function (sub) {
           if (sub && !otherKey(sub)) return sub;
           if (!make) return sub || null;
-          var gone = sub ? sub.unsubscribe() : Promise.resolve();
+          const gone = sub ? sub.unsubscribe() : Promise.resolve();
           return gone.then(function () {
             return reg.pushManager.subscribe({
               userVisibleOnly: true,
@@ -180,12 +179,12 @@ export const AppBadge = (function () {
   /** A subscription made with a key that is not the server's (an old one).
    **/
   function otherKey(sub: PushSubscription | null) {
-    var k = sub && sub.options && sub.options.applicationServerKey;
+    const k = sub && sub.options && sub.options.applicationServerKey;
     if (!k) return false;
-    var have = new Uint8Array(k);
-    var want = keyBytes(VAPID_PUBLIC_KEY);
+    const have = new Uint8Array(k);
+    const want = keyBytes(VAPID_PUBLIC_KEY);
     if (have.length !== want.length) return true;
-    for (var i = 0; i < want.length; i++) if (have[i] !== want[i]) return true;
+    for (let i = 0; i < want.length; i++) if (have[i] !== want[i]) return true;
     return false;
   }
 
@@ -207,16 +206,16 @@ export const AppBadge = (function () {
   /** What the server keeps of a subscription: { endpoint, p256dh, auth }, or null.
    **/
   function subscriptionOf(sub: PushSubscription | null) {
-    var j = sub && typeof sub.toJSON === 'function' ? sub.toJSON() : null;
-    var keys = (j && j.keys) || {};
+    const j = sub && typeof sub.toJSON === 'function' ? sub.toJSON() : null;
+    const keys = (j && j.keys) || {};
     if (!j || typeof j.endpoint !== 'string' || !keys.p256dh || !keys.auth) return null;
     return { endpoint: j.endpoint, p256dh: String(keys.p256dh), auth: String(keys.auth) };
   }
 
-  /** The tap that turns it on: asks for the permission (shared/app-badge-teacher.js then subscribes a teacher's).
+  /** The tap that turns it on: asks for the permission (a teacher's device is then subscribed).
    * A promise of 'on', 'denied' (the person or the phone said no) or 'off' (closed without an answer). */
   function turnOn() {
-    var ask;
+    let ask;
     try {
       ask = permission() ? Notification.requestPermission() : null;
     } catch (e) {
@@ -227,13 +226,13 @@ export const AppBadge = (function () {
         return permission();
       })
       .then(function (answer) {
-        var now = String(answer || permission());
+        const now = String(answer || permission());
         if (now === 'denied') return 'denied';
         return now === 'granted' ? 'on' : 'off';
       });
   }
 
-  // The tap that turns it off: the number goes (shared/app-badge-teacher.js takes a teacher's device off push).
+  // The tap that turns it off: the number goes (a teacher's device is taken off push).
   function turnOff() {
     clear();
     return Promise.resolve();
@@ -246,7 +245,7 @@ export const AppBadge = (function () {
     return o && o.demo ? DEMO : '';
   }
 
-  var api = {
+  const api = {
     offered: offered,
     canBadge: canBadge,
     permission: permission,

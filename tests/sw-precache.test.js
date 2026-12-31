@@ -127,7 +127,7 @@ describe('service worker page addresses', () => {
   });
 });
 
-/* The Vite build (docs/plans/vite-plan.md, slice 3): the list comes from Vite's manifest. tests/vite-build.test.js
+/* The Vite build: the list comes from Vite's manifest. tests/vite-build.test.js
    reads the real build's list; this is the rule on a made-up one. */
 describe("the list from Vite's manifest", () => {
   const sw = "const PRECACHE_URLS = [\n  '/login.html',\n  '/shared/worker.js',\n  '/vendor/gone.js',\n];";

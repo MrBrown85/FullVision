@@ -1,7 +1,5 @@
-// Shapes for teacher/router.ts, teacher/dash-overview.ts, teacher/assign-list.ts,
-// teacher/add-work-class.ts, teacher/rubric-bank.ts and shared/report-one.ts, written so
-// those files pass `tsc --strict`. The shared client shapes (FvCourse, FvStudent,
-// FvAssessment, FvRubric and the rest) are in data-shapes.d.ts. No running code reads this file.
+// Shapes for shared/report-one.ts. The shared client shapes (FvCourse, FvStudent, FvAssessment, FvRubric and the rest)
+// are in data-shapes.d.ts. Types only: nothing here runs.
 
 /** A choice of a part's option. */
 interface ROChoice {

@@ -5,8 +5,8 @@ import StudentAPI
 
 /// Who is signed in, and the class they have open.
 ///
-/// A session has no end of its own: it lasts until Sign Out, or until the server says its card or class is over
-/// (docs/decisions/2026-12-07-card-stays-signed-in.md). Every answer is checked against `turn`, so one that lands
+/// A session has no end of its own: it lasts until Sign Out, or until the server says its card or class is over.
+/// Every answer is checked against `turn`, so one that lands
 /// after the student has signed out or switched class is dropped.
 @MainActor @Observable
 final class Session {

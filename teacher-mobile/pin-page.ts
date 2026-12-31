@@ -1,5 +1,5 @@
 // @ts-check
-/* pin-page.js — the phone app's page stays put.
+/* pin-page.ts — the phone app's page stays put.
    The page is pinned to the screen (styles.css, body.mobile-mode) and only
    each screen's content scrolls. iOS can still leave the page itself
    scrolled: it puts a scroll back after a reload, scrolls the page to show a
@@ -7,18 +7,15 @@
    lose its place on a turn. That slides the tab bar up and shows a strip
    under it, so whenever the page is found scrolled and no field is being
    typed in, it goes back to the top. */
+import { isTyping } from '../shared/page-helpers.ts';
 
 (function () {
   'use strict';
 
   function _pinPage() {
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-    function typing() {
-      var a = document.activeElement;
-      return a instanceof HTMLElement && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
-    }
     function settle() {
-      if ((window.scrollY || window.scrollX) && !typing()) window.scrollTo(0, 0);
+      if ((window.scrollY || window.scrollX) && !isTyping()) window.scrollTo(0, 0);
     }
     window.addEventListener('scroll', settle, { passive: true });
     window.addEventListener('pageshow', settle);

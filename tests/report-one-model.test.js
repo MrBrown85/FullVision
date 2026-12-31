@@ -3,7 +3,6 @@
  * what is kept for one student, the readers that turn a class's Quick
  * Report choices or built form into a model, and the one thing the form
  * engine learned for it (ReportSheets.pack: fill).
- * docs/plans/one-report-build-plan.md.
  */
 import './setup.js';
 import './helpers/page-names.js';

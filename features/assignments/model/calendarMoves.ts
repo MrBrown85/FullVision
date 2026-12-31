@@ -1,4 +1,4 @@
-// What a change to a bar does to its dates, and its words. Today's rules (teacher/assign-calendar-rules.ts):
+// What a change to a bar does to its dates, and its words. Today's rules:
 // Due is never before Assigned, nor Assigned after Due. Due moved past the last day for late work makes it Yes, Marked
 // Late, and that day moved back onto Due makes it No. Until End of Term follows a due date, and dragged becomes a day.
 import { dayWords } from '../../../data-api/dayNumbers.ts';

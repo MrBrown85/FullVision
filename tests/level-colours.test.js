@@ -4,7 +4,8 @@ import postcss from 'postcss';
 import { expect, it } from 'vitest';
 
 /* Every place in the rebuilt app that writes a grade or a level in its colour, and which of the two colours it takes.
-   Colin chose the darker one for scores and grades (docs/decisions/2026-12-23-darker-grade-words.md). A new place fails
+   Colin chose the darker one for scores and grades (docs/decisions/topics/classes-gradebook-and-settings.md). A new
+   place fails
    here until it is stated: give it the darker one. */
 const ROOT = resolve(import.meta.dirname, '..');
 const DARKER = [

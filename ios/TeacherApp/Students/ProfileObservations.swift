@@ -2,7 +2,7 @@ import FullVisionKit
 import SwiftUI
 import TeacherKit
 
-/// What You've Noticed (shared/obs-card.ts, shared/obs-follow-ups.ts): the newest observation, then all of them.
+/// What You've Noticed: the newest observation, then all of them.
 struct ProfileObservations: View {
   @Environment(Teacher.self) private var teacher
   let profile: Profile

@@ -1,10 +1,10 @@
 /**
- * Passage (Quiz Answers Board, Stage 4, slice T7; docs/decisions/2026-12-05-quiz-type-storage.md, 7): a passage's
+ * Passage (Quiz Answers Board, Stage 4, slice T7; docs/decisions/topics/quizzes.md, 7): a passage's
  * questions kept together when a try's order is made, as _quiz_new_order makes it, and as the student sees them
- * (shared/quiz-try-rules.ts); passages as save_quiz checks them, kept by Demo Mode and copied with a quiz
- * (shared/data-quiz-passages.ts); the student's page drawing the passage once above its questions with Hide Passage,
+ * (shared/quiz-try-rules.ts); passages as save_quiz checks them, kept by Demo Mode and copied with a quiz;
+ * the student's page drawing the passage once above its questions with Hide Passage,
  * in one group a screen reader names by the passage (s/quiz-passage.ts); Demo Mode's sample quizzes; the card's By
- * Question and Class Results. A passage scores nothing. The Quiz Creator: tests/quiz-creator.test.js. The edge
+ * Question and Class Results. A passage scores nothing. The edge
  * function: tests/student-submit-quiz-routes.test.js.
  */
 import { appSource } from './helpers/app-source.js';

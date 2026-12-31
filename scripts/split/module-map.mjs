@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// scripts/split/module-map.mjs — the facts a split of a module is planned from (docs/plans/data-split-map.md).
+// scripts/split/module-map.mjs — the facts a split of a module is planned from.
 //
 //   node scripts/split/module-map.mjs s/send.ts                 a summary
 //   node scripts/split/module-map.mjs s/send.ts --json          everything, as JSON

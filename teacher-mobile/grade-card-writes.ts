@@ -30,35 +30,35 @@ const _asLevel = (level: number, plusMinus: number) => ({ level: level, plusMinu
 
 /* A level tapped on a criterion; tapping the active one clears it. `key`: on a Six-Point rubric, its own score. */
 export function setCriterionScore(cid: string, sid: string, aid: string, critId: string, key: number) {
-  var found = _findCriterion(cid, aid, critId);
-  var level = found && found.marking.levels.find(one => one.key === key);
+  const found = _findCriterion(cid, aid, critId);
+  const level = found && found.marking.levels.find(one => one.key === key);
   if (!found || !level) return;
-  var cell = cellOf(cid, sid, aid);
-  var row = found.row.id;
-  var given = _keyNow(cell, row) === key ? null : _asLevel(level.level, level.plusMinus);
+  const cell = cellOf(cid, sid, aid);
+  const row = found.row.id;
+  const given = _keyNow(cell, row) === key ? null : _asLevel(level.level, level.plusMinus);
   givePhoneLevel(cell, row, given);
   _afterLevel(cell);
 }
 // − or + on a level. Tapping the active one again clears it.
 function _setSign(cell: Cell, row: RowId, now: PhoneLevelState, mod: number) {
   if (!(now.level > 0) || now.mixed) return;
-  var next = now.mod === mod ? 0 : mod;
+  const next = now.mod === mod ? 0 : mod;
   if (normalizeScoreMod(now.level, next) !== next) return;
   givePhoneSign(cell, row, _asLevel(now.level, next));
   _afterLevel(cell);
 }
 export function setCriterionMod(cid: string, sid: string, aid: string, critId: string, mod: number) {
-  var found = _findCriterion(cid, aid, critId);
+  const found = _findCriterion(cid, aid, critId);
   if (!found || found.marking.hasOwnLevels) return;
-  var cell = cellOf(cid, sid, aid);
+  const cell = cellOf(cid, sid, aid);
   _setSign(cell, found.row.id, _critState(cell, found.row.id), mod);
 }
 export function setScoreMod(cid: string, sid: string, aid: string, tid: string, mod: number) {
-  var cell = cellOf(cid, sid, aid);
+  const cell = cellOf(cid, sid, aid);
   _setSign(cell, toRowId(tid), _tagState(cell, tid), mod);
 }
 export function toggleChecklist(cid: string, sid: string, aid: string, critId: string) {
-  var key = sid + ':' + aid + ':' + critId;
+  const key = sid + ':' + aid + ':' + critId;
   if (Grading._openChecks[key]) delete Grading._openChecks[key];
   else Grading._openChecks[key] = true;
   _refreshCard(cid, sid, aid);
@@ -66,10 +66,10 @@ export function toggleChecklist(cid: string, sid: string, aid: string, critId: s
 /* A box ticked or cleared: it is saved, then the level the boxes suggest, unless the teacher picked a different one
        by hand. */
 export function tickCheck(cid: string, sid: string, aid: string, critId: string, checkId: string, on: boolean) {
-  var found = _findCriterion(cid, aid, critId);
+  const found = _findCriterion(cid, aid, critId);
   if (!found) return;
-  var row = found.row.id;
-  var cell = cellOf(cid, sid, aid);
+  const row = found.row.id;
+  const cell = cellOf(cid, sid, aid);
   typePhoneTick(cell, row, toCheckId(checkId), on);
   MC.haptic();
   _refreshCard(cid, sid, aid);
@@ -80,9 +80,9 @@ export function tickCheck(cid: string, sid: string, aid: string, critId: string,
 /* A level tapped on a competency; tapping the active one clears it. On rubric work it goes to every criterion that feeds
    the competency. */
 export function setScore(cid: string, sid: string, aid: string, tid: string, score: number) {
-  var cell = cellOf(cid, sid, aid);
-  var now = _tagState(cell, tid);
-  var cleared = !score || (now.level === score && !now.mixed);
+  const cell = cellOf(cid, sid, aid);
+  const now = _tagState(cell, tid);
+  const cleared = !score || (now.level === score && !now.mixed);
   givePhoneLevel(cell, toRowId(tid), cleared ? null : _asLevel(score, 0));
   _afterLevel(cell);
 }
@@ -90,9 +90,9 @@ export function setScore(cid: string, sid: string, aid: string, tid: string, sco
 const _STATUSES: Record<string, Status> = { NS: 'missing', EXC: 'excused', LATE: 'late' };
 
 export function setStatus(cid: string, sid: string, aid: string, status: string) {
-  var cell = cellOf(cid, sid, aid);
-  var current = _statusCode(cell) || null;
-  var newStatus = current === status ? null : status;
+  const cell = cellOf(cid, sid, aid);
+  const current = _statusCode(cell) || null;
+  const newStatus = current === status ? null : status;
   // Missing and Excused work takes no comment on a criterion: what is typed goes first.
   _saveComments(cid, sid);
   // Any status can go on any work (Colin, 2026-12-16); a score already there stays.
@@ -112,11 +112,11 @@ export function setStatus(cid: string, sid: string, aid: string, status: string)
 }
 // Tapping the active mark again clears it.
 export function setCompletion(cid: string, sid: string, aid: string, mark: string | null | undefined) {
-  var cell = cellOf(cid, sid, aid);
-  var tapped = mark === 'complete';
+  const cell = cellOf(cid, sid, aid);
+  const tapped = mark === 'complete';
   typeComplete(cell, readMark(cell).complete === tapped ? null : tapped);
   MC.haptic();
-  var group = document.querySelector('.m-cmp-group[data-sid="' + sid + '"][data-aid="' + aid + '"]');
+  const group = document.querySelector('.m-cmp-group[data-sid="' + sid + '"][data-aid="' + aid + '"]');
   // html-safe: _completionBtnsHtml is fixed markup
   if (group) group.innerHTML = _completionBtnsHtml(readMark(cell).complete);
   _updateGraded(cid, aid, sid);

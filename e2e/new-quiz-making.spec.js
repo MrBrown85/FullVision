@@ -1,5 +1,5 @@
 // Making and changing a quiz on the rebuilt assessment form (features/quizzes/web/making/). Each test names the lines of
-// docs/plans/quizzes-parity.md it holds. What is saved for each kind of question is tests/quiz-making.test.js's.
+// quizzes-parity.md (git tag before-lean) it holds.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { mockAuth } from './helpers.js';

@@ -1,7 +1,6 @@
 /**
  * The page-protection edge function (netlify/edge-functions/inject-env.js)
- * runs on every page and on no other file (docs/plans/caching-plan.md,
- * step 2).
+ * runs on every page and on no other file.
  *
  * netlify.toml's [[edge_functions]] entry is read and matched by
  * scripts/edge-function-paths.mjs with the URLPattern standard that Netlify's

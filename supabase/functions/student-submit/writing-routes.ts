@@ -1,5 +1,5 @@
-// Write Your Work on the student's page (docs/plans/student-writing-plan.md, slice W3). The database side is
-// migrations/2026112702_student_writing.sql (applied with W1): student_submit.writing, writing_save and
+// Write Your Work on the student's page. The database side is
+// 2026112702_student_writing.sql (git tag before-lean) (applied with W1): student_submit.writing, writing_save and
 // writing_start.
 //
 //   {route: 'writing', session, enrollment_id, assessment_id}

@@ -1,5 +1,5 @@
 // The rebuilt Student page (features/student/): its header, the students either side, and its tabs. Each test names the
-// lines of docs/plans/student-parity.md it holds. Every figure is held to today's by tests/student-same-as-today.test.js.
+// lines of student-parity.md (git tag before-lean) it holds.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { mockAuth, TEST_COURSE, TEST_STUDENTS } from './helpers.js';

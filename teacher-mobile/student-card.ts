@@ -1,5 +1,5 @@
 // @ts-check
-/* student-card.js — the Students card (docs/status/phone-new-look.md, L5):
+/* student-card.ts — the Students card:
    the student's My Learning, drawn as the board "Tweak Students" has it.
 
    One card: the name (a tap for All Students), the overall level in words
@@ -7,7 +7,7 @@
    + Observe and Profile, To Grade, To Return, then the five newest pieces
    with a result and All N Pieces. No mark for a piece the student has not
    opened yet (Colin, Nov 27 2026: the blue dots took up attention for nothing
-   the teacher acts on). The card's list scrolls inside it; tab-students.js
+   the teacher acts on). The card's list scrolls inside it; tab-students.ts
    says "More Below" when it runs past the bottom.
 
    Every tap is one the app already answers: m-all-students,
@@ -24,31 +24,31 @@ import { formatPoints } from '../shared/constants.ts';
 
 /** The letters of their picture: the first of the name they go by, and of the last name. */
 export function initialsOf(st: Student): string {
-  var first = st.firstName || st.shortName !== st.lastName ? st.shortName : '';
+  const first = st.firstName || st.shortName !== st.lastName ? st.shortName : '';
   return (first.charAt(0) + st.lastName.charAt(0)).toUpperCase();
 }
 
 export const MStudentCard = (function () {
   'use strict';
 
-  var W = window;
-  var WORK_ROWS = 5;
+  const W = window;
+  const WORK_ROWS = 5;
 
   function esc(s: string) {
     return W.MComponents.esc(s);
   }
-  var CHEVRON =
+  const CHEVRON =
     '<svg class="m-sc-chev" width="8" height="13" viewBox="0 0 8 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 1.5l5 5-5 5"/></svg>';
 
   // The overall grade as My Learning shows it: the level's word and four
   // bars up to it; a Letter class shows its letter and no bars.
   // html-safe: the word goes through esc; the rest is fixed markup
   function _levelHtml(classId: ClassId, sid: StudentId) {
-    var standing = standingOf(classId, sid);
+    const standing = standingOf(classId, sid);
     if (!standing) return '';
-    var bars = '';
+    let bars = '';
     if (standing.bars > 0)
-      for (var i = 1; i <= 4; i++)
+      for (let i = 1; i <= 4; i++)
         bars +=
           '<span class="m-sc-bar' +
           (i <= standing.bars ? ' is-on' : '') +
@@ -69,7 +69,7 @@ export const MStudentCard = (function () {
   /* A piece's result as a short pill: the class's level wording, the score
      out of its points, Complete, Missing or Excused. null with none. */
   function _result(classId: ClassId, sid: StudentId, a: Assessment) {
-    var cell = readCellShown(classId, sid, a.id);
+    const cell = readCellShown(classId, sid, a.id);
     if (cell.kind === 'missing') return { text: 'Missing', tone: 'miss' };
     if (cell.kind === 'excused') return { text: 'Excused', tone: 'none' };
     if (cell.kind === 'complete') return { text: 'Complete', tone: '3' };
@@ -89,12 +89,12 @@ export const MStudentCard = (function () {
   // html-safe: the title and the line go through esc; ids are escaped
   function _toReturnHtml(classId: ClassId, st: Student) {
     // By day alone, as the Grade tab lists them: two of one day keep the class's own order.
-    var byDay = readAssessments(classId)
+    const byDay = readAssessments(classId)
       .slice()
       .sort(function (a, b) {
         return b.assigned.localeCompare(a.assigned);
       });
-    var drafts = draftsOf(classId, st, byDay);
+    const drafts = draftsOf(classId, st, byDay);
     if (!drafts.length) return '';
     return (
       '<div class="m-scard-return"><div class="m-scard-return-head">To Return</div>' +
@@ -125,7 +125,7 @@ export const MStudentCard = (function () {
   /* The pieces with a result, newest first. */
   function _pieces(classId: ClassId, sid: StudentId) {
     return readNewestFirst(classId).flatMap(function (a) {
-      var r = _result(classId, sid, a);
+      const r = _result(classId, sid, a);
       return r ? [{ a: a, r: r }] : [];
     });
   }
@@ -133,8 +133,8 @@ export const MStudentCard = (function () {
   /* The five newest pieces with a result, and the way to them all. */
   // html-safe: titles and results go through esc; ids are escaped
   function _workHtml(classId: ClassId, sid: StudentId) {
-    var pieces = _pieces(classId, sid);
-    var rows = pieces
+    const pieces = _pieces(classId, sid);
+    const rows = pieces
       .slice(0, WORK_ROWS)
       .map(function (p) {
         return (
@@ -173,14 +173,15 @@ export const MStudentCard = (function () {
   }
 
   /* The card. */
-  // html-safe: names, titles and results go through esc; ids are escaped; the To Grade box is built (escaped) by grade-photos.js
+  // html-safe: names, titles and results go through esc; ids are escaped; the To Grade box is built (escaped) by
+  // grade-photos.ts
   function render(row: { id: string }, cid: string) {
-    var classId = toClassId(cid);
-    var st = readStudents(classId, 'lastName').find(function (each) {
+    const classId = toClassId(cid);
+    const st = readStudents(classId, 'lastName').find(function (each) {
       return each.id === row.id;
     });
     if (!st) return '';
-    var boxes = (W.MGradePhotos ? W.MGradePhotos.studentListHtml(cid, st) : '') + _toReturnHtml(classId, st);
+    const boxes = (W.MGradePhotos ? W.MGradePhotos.studentListHtml(cid, st) : '') + _toReturnHtml(classId, st);
     return (
       '<div class="m-scard">' +
       // The name row is the chooser: the one way to the class list.

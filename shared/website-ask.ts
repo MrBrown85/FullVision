@@ -1,9 +1,9 @@
 // @ts-check
-/* shared/website-ask.js — "Open this website in a new tab?"
+/* shared/website-ask.ts — "Open this website in a new tab?"
 
    One question, asked before any web address leaves FullVision for a new
-   tab: a link inside a handout (shared/handout-viewer.js) and a link on a
-   bulletin (s/bulletins.js; docs/plans/bulletins-plan.md, B1d). Nothing
+   tab: a link inside a handout (shared/handout-viewer.ts) and a link on a
+   bulletin (s/bulletins.ts; docs/plans/bulletins-plan.md, B1d). Nothing
    opens until the student presses Open Website, here in FullVision's own
    page, with the address in front of them; then it opens in a new tab with
    no way back to this page and no referrer.
@@ -35,10 +35,10 @@ interface AskOpts {
 export const WebsiteAsk = (function () {
   'use strict';
 
-  var openNow: { box: HTMLElement; back: HTMLElement | null; close: () => void } | null = null;
+  let openNow: { box: HTMLElement; back: HTMLElement | null; close: () => void } | null = null;
 
   function el(tag: string, cls: string, text?: string): HTMLElement & Partial<HTMLButtonElement> {
-    var e = document.createElement(tag);
+    const e = document.createElement(tag);
     if (cls) e.className = cls;
     if (text != null) e.textContent = text;
     return e;
@@ -46,7 +46,7 @@ export const WebsiteAsk = (function () {
 
   /** The address, when it is a web address: a URL, or null.*/
   function webAddress(url: unknown) {
-    var u;
+    let u;
     try {
       u = new URL(String(url || ''));
     } catch (e) {
@@ -60,30 +60,30 @@ export const WebsiteAsk = (function () {
   }
 
   function open(opts: AskOpts | null | undefined) {
-    var o = opts || {};
-    var u = webAddress(o.url);
-    var host = o.host || (typeof document !== 'undefined' ? document.body : null);
+    const o = opts || {};
+    const u = webAddress(o.url);
+    const host = o.host || (typeof document !== 'undefined' ? document.body : null);
     if (!u || !host) return null;
     close();
-    var cls = String(o.cls || 'fv-ask');
-    var box = el(
+    const cls = String(o.cls || 'fv-ask');
+    const box = el(
       'div',
       cls + (o.place === 'top' ? ' ' + cls + '-top' : o.place === 'bottom' ? ' ' + cls + '-bottom' : ''),
     );
     box.setAttribute('role', 'alertdialog');
     box.setAttribute('aria-label', 'Open a Website');
-    var line = el('p', cls + '-words', 'Open this website in a new tab?');
-    var where = el('p', cls + '-url', u.href.length > 300 ? u.href.slice(0, 300) + '…' : u.href);
-    var go = el('button', cls + '-go', 'Open Website');
-    var no = el('button', cls + '-no', 'Cancel');
+    const line = el('p', cls + '-words', 'Open this website in a new tab?');
+    const where = el('p', cls + '-url', u.href.length > 300 ? u.href.slice(0, 300) + '…' : u.href);
+    const go = el('button', cls + '-go', 'Open Website');
+    const no = el('button', cls + '-no', 'Cancel');
     go.type = no.type = 'button';
-    var back = o.backdrop ? el('button', cls + '-back') : null;
+    const back = o.backdrop ? el('button', cls + '-back') : null;
     if (back) {
       back.type = 'button';
       back.tabIndex = -1;
       back.setAttribute('aria-label', 'Cancel');
     }
-    var me = {
+    const me = {
       box: box,
       back: back,
       close: function () {
@@ -91,7 +91,7 @@ export const WebsiteAsk = (function () {
         if (back && back.parentNode) back.parentNode.removeChild(back);
         if (typeof document !== 'undefined') document.removeEventListener('keydown', onKey, true);
         if (openNow === me) openNow = null;
-        var to = o.returnTo;
+        const to = o.returnTo;
         if (to && to.isConnected && typeof to.focus === 'function') to.focus({ preventScroll: true });
         if (typeof o.onClose === 'function') o.onClose();
       },
@@ -115,9 +115,9 @@ export const WebsiteAsk = (function () {
     if (back) back.addEventListener('click', me.close);
     box.appendChild(line);
     box.appendChild(where);
-    var buttons = o.cancelFirst ? [no, go] : [go, no];
+    const buttons = o.cancelFirst ? [no, go] : [go, no];
     if (o.backdrop) {
-      var row = el('div', cls + '-buttons');
+      const row = el('div', cls + '-buttons');
       buttons.forEach(function (b) {
         row.appendChild(b);
       });
@@ -131,7 +131,7 @@ export const WebsiteAsk = (function () {
     host.appendChild(box);
     if (o.backdrop) document.addEventListener('keydown', onKey, true);
     openNow = me;
-    var first = o.focus === 'no' ? no : go;
+    const first = o.focus === 'no' ? no : go;
     if (typeof first.focus === 'function') first.focus();
     return box;
   }

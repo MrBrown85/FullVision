@@ -1,7 +1,7 @@
 // @ts-check
-/* TakeSyncDevice: where TakeSync keeps a take's UNSENT pieces on the device, tied to the student who recorded them
-   (docs/plans/audio-submissions-plan.md, "A take is saved to the server as it is recorded"). It reuses
-   AudioRecStore (shared/audio-rec-store.js) rather than a third store: one row per piece, under the key
+/* TakeSyncDevice: where TakeSync keeps a take's UNSENT pieces on the device, tied to the student who recorded them.
+   It reuses
+   AudioRecStore (shared/audio-rec-store.ts) rather than a third store: one row per piece, under the key
    'take|<student>|<take>|<piece>|<seq>' with n = 0, so one piece can be removed alone (AudioRecStore.clear takes a key).
    A piece is saved before it is sent and removed the moment the server confirms it, so what is here is only what the
    server does not hold. Every call resolves and never throws: without a store (a private window) nothing is kept and
@@ -32,7 +32,7 @@ export interface DeviceTakeRow extends DeviceRow {
 }
 
 export const TakeSyncDevice = (function () {
-  var PREFIX = 'take|';
+  const PREFIX = 'take|';
 
   function enc(s: string) {
     return encodeURIComponent(String(s));
@@ -44,7 +44,7 @@ export const TakeSyncDevice = (function () {
 
   function parse(key: string): { student: string; id: string; aid: string; seq: number } | null {
     if (String(key).indexOf(PREFIX) !== 0) return null;
-    var p = String(key).slice(PREFIX.length).split('|');
+    const p = String(key).slice(PREFIX.length).split('|');
     if (p.length !== 4) return null;
     try {
       return {
@@ -60,19 +60,19 @@ export const TakeSyncDevice = (function () {
 
   /** An AudioRecStore-shaped store held in memory: for specs, and for a second device in Demo Mode. */
   function memoryStore() {
-    var rows: Record<string, { blob: Blob; mime: string; ms: number; at: number }> = {};
+    const rows: Record<string, { blob: Blob; mime: string; ms: number; at: number }> = {};
     return {
       put: function (key: string, n: number, blob: Blob, mime: string, ms: number) {
         rows[key + '#' + n] = { blob: blob, mime: mime, ms: ms, at: Date.now() };
         return Promise.resolve(true);
       },
       pieces: function (key: string) {
-        var out = Object.keys(rows)
+        const out = Object.keys(rows)
           .filter(function (k) {
             return k.slice(0, k.lastIndexOf('#')) === key;
           })
           .map(function (k) {
-            var r = rows[k];
+            const r = rows[k];
             return {
               key: key,
               n: Number(k.slice(k.lastIndexOf('#') + 1)),
@@ -91,7 +91,7 @@ export const TakeSyncDevice = (function () {
         return Promise.resolve();
       },
       keys: function () {
-        var seen = {} as Record<string, boolean>;
+        const seen = {} as Record<string, boolean>;
         Object.keys(rows).forEach(function (k) {
           seen[k.slice(0, k.lastIndexOf('#'))] = true;
         });
@@ -109,7 +109,7 @@ export const TakeSyncDevice = (function () {
     fallback: T,
   ): Promise<T> {
     try {
-      var s = getStore();
+      const s = getStore();
       if (!s) return Promise.resolve(fallback);
       return Promise.resolve(fn(s)).then(
         function (v: T) {
@@ -128,10 +128,10 @@ export const TakeSyncDevice = (function () {
    * One row of a piece kept on the device, or null.
    **/
   function dvRow(s: DeviceStore, k: string) {
-    var id = parse(k);
+    const id = parse(k);
     if (!id) return Promise.resolve(null);
     return s.pieces(k).then(function (ps) {
-      var p = ps[0];
+      const p = ps[0];
       return p ? Object.assign({ key: k, blob: p.blob, mime: p.mime, ms: p.ms, at: p.at }, id) : null;
     });
   }
@@ -152,9 +152,9 @@ export const TakeSyncDevice = (function () {
   function make(getStore: () => DeviceStore | null | undefined) {
     // One store call at a time, in the order asked: a piece saved just before the server confirmed it must not be
     // written after it was forgotten.
-    var tail = Promise.resolve();
-    var use = function <T>(fn: (s: DeviceStore) => T | Promise<T>, fallback: T) {
-      var p = tail.then(() => dvUse(getStore, fn, fallback));
+    let tail = Promise.resolve();
+    const use = function <T>(fn: (s: DeviceStore) => T | Promise<T>, fallback: T) {
+      const p = tail.then(() => dvUse(getStore, fn, fallback));
       tail = p.then(() => undefined);
       return p;
     };

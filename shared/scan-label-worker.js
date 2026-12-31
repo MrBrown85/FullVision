@@ -1,6 +1,6 @@
 // @ts-check
-/* The sticker worker (shared/scan-label-read.js starts it the first time a
-   page is read, docs/plans/add-work-for-class-plan.md, B4). It runs the same
+/* The sticker worker (shared/scan-label-read.ts starts it the first time a
+   page is read). It runs the same
    look as the page would (shared/scan-label-look.js, jsQR), off the page's
    own thread, so a teacher can type names while a scan's stickers are read.
 

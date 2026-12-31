@@ -1,5 +1,5 @@
 // The rebuilt Quizzes page (features/quizzes/): one quiz's answers, to read. Each test names the lines of
-// docs/plans/quizzes-parity.md it holds. The figures are tests/quizzes-same-as-today.test.js's to hold to today's card.
+// quizzes-parity.md (git tag before-lean) it holds.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { NEW_APP } from './new-app.js';
@@ -257,7 +257,7 @@ test.describe('in Demo Mode', () => {
     );
 
   // Colin's rule: "The second press of a double click counts for nothing", and "a second press of its own still clears"
-  // (docs/decisions/2026-12-24-a-double-click-counts-once.md). Hannah has not sent either quiz, so nothing is saved first.
+  // (docs/decisions/topics/assignments-and-grader.md). Hannah has not sent either quiz, so nothing is saved first.
   for (const { on, id, name, given } of [
     { on: 'a level', id: PLANT, name: 'Proficient', given: [3] },
     { on: 'Complete', id: 'sci8-quiz-journal-check', name: 'Complete', given: [1] },

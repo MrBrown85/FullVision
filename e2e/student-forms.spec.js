@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { PHONE, CHROMEBOOK, fits, named, contrast } from './student-card-fake.js';
 
-/* Reflect (S4-F4; the Questionnaires tab until 2026-11-14), in Demo
+/* Reflect (the Questionnaires tab until 2026-11-14), in Demo
    Mode, against the built site with the live site's CSP. Demo Mode lists
    sample questionnaires and opens them on the slip's own screens; nothing
    is sent. Phone reports are not on the card's page any more.

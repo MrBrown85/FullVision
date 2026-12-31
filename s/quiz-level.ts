@@ -3,8 +3,8 @@
    slice T8; board Types2): the box, one line with Long Answer off; on a question assessed by level, Levels under it,
    which opens the four descriptors the teacher reads the answer against. Once returned, the level the answer was
    given, as the returned copy has it (student_submit.quiz_result, 2026120803): its name, coloured, and its descriptor.
-   The level's name is constants.js's scoreLevelText, as every level the page shows. s/quiz-model.js reads the body
-   and the level through bodyFrom and levelFrom; s/question-kinds.js draws the box and Levels; s/quiz-view.js the
+   The level's name is constants.ts's scoreLevelText, as every level the page shows. s/quiz-model.ts reads the body
+   and the level through bodyFrom and levelFrom; s/question-kinds.ts draws the box and Levels; s/quiz-view.ts the
    returned line. Text reaches the HTML only through esc. */
 import { esc, icon16 } from '../shared/html.ts';
 import type { QzLevelBody, QzReturnedQuestion } from './quiz-model.ts';
@@ -18,7 +18,7 @@ export const StudentQuizLevel = (function () {
   const MAX = 300;
   const open: Record<string, boolean> = {}; // question id → Levels open, kept across the screen's redraws
 
-  /** A level's name, "Proficient", or '' before constants.js is in (s/app.js loads it).*/
+  /** A level's name, "Proficient", or '' before constants.ts is in (s/app.ts loads it).*/
   const name = (n: number) => {
     const words = window.scoreLevelText;
     return words ? words(n, 0) : '';
@@ -73,7 +73,7 @@ export const StudentQuizLevel = (function () {
     );
   }
 
-  /** The mark and word of a returned answer given a level, as s/quiz-view.js reads MARKS.*/
+  /** The mark and word of a returned answer given a level, as s/quiz-view.ts reads MARKS.*/
   const mark = (q: QzReturnedQuestion) => ({ word: name(q.level), mark: '', cls: 'l' + q.level });
 
   /** The line under a returned answer given a level: its name and its descriptor. '' with none.*/
@@ -101,7 +101,7 @@ export const StudentQuizLevel = (function () {
   }
   document.addEventListener('click', _click);
 
-  /* Demo Mode's sample (s/quiz.js): a written answer assessed by level, returned at Proficient. */
+  /* Demo Mode's sample (s/quiz.ts): a written answer assessed by level, returned at Proficient. */
   const SAMPLE = {
     questions: [
       {

@@ -1,5 +1,5 @@
 /**
- * A copy of the app that is too old for the database (docs/plans/old-app-version-check-plan.md): the number it sends,
+ * A copy of the app that is too old for the database: the number it sends,
  * the refusal it hears (shared/app-level.ts), and when the page reloads (shared/app-old.ts). A save it refuses stays on the
  * device as any other that didn't go (tests/saves-not-going.test.js).
  */
@@ -14,13 +14,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const LEVEL = Number(/FV_APP_LEVEL = (\d+);/.exec(readFileSync(resolve(root, 'shared/app-level.ts'), 'utf-8'))[1]);
 const N = LEVEL + 1;
-/* The three files as one page runs them, with what app-level.js and app-old.js keep to themselves handed out. */
+/* The three files as one page runs them, with what app-level.ts and app-old.ts keep to themselves handed out. */
 const PAGE =
   '(function () {' +
   ['app-level', 'auto-update', 'app-old'].map(f => appSource(resolve(root, `shared/${f}.ts`))).join('\n') +
   '\nreturn { AppLevel, appFetch, countSend, reloadedForLevel, pressReload };})()';
 
-/* What PostgREST answers when fv_app_too_old raises (migrations/2026121720_app_too_old.sql). */
+/* What PostgREST answers when fv_app_too_old raises. */
 const refusal = (needs = N) =>
   new Response(
     JSON.stringify({ code: 'PT503', message: 'updated (network)', details: String(needs), hint: 'fv_app_old' }),

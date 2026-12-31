@@ -3,7 +3,7 @@
  * Colin, Nov 10: card codes become eight characters, shown K7M4-QX2P; slips
  * stay six, shown K7M-4QX; a replaced card tells the student).
  *
- * The page runs against the function's real handler (S3-E1) over a stand-in
+ * The page runs against the function's real handler over a stand-in
  * database (tests/helpers/fake-student-submit.js): the card is eight
  * characters, the database is handed its tag, and a replaced card answers
  * card_stopped.

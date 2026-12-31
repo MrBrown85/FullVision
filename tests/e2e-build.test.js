@@ -1,5 +1,5 @@
 /**
- * The build the browser specs run against: dist/, the Vite build Netlify deploys (docs/plans/vite-plan.md), and how a
+ * The build the browser specs run against: dist/, the Vite build Netlify deploys, and how a
  * spec finds a source file in it (scripts/e2e-build.mjs).
  */
 import { describe, expect, it } from 'vitest';

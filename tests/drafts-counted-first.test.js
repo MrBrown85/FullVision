@@ -1,7 +1,7 @@
 /**
  * Who can see what: a class that stops keeping grades back gives its students every one it holds, those made on the
- * teacher's other device too. So the teacher is asked about all of them first, and with no server to ask nothing changes
- * (docs/plans/class-settings-parity.md, H9). Two devices of one teacher, on the live app's layer (data-api/pageSwitches.ts).
+ * teacher's other device too. So the teacher is asked about all of them first, and with no server to ask nothing changes.
+ * Two devices of one teacher, on the live app's layer (data-api/pageSwitches.ts).
  */
 import './setup.js';
 import { beforeEach, expect, it, vi } from 'vitest';

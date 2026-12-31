@@ -227,7 +227,7 @@ test('words typed in Class Settings give way to newer ones for the same box, and
   };
   const [description, lateWork] = [page.getByLabel(/^Description/), page.getByLabel(/^Late Work/)];
   await page.goto(`/class-settings?course=${made.id}`);
-  // Newer words for the box being typed in win (docs/plans/class-settings-parity.md, A18).
+  // Newer words for the box being typed in win.
   const theirs = fresh('Room 204');
   await description.fill('Half a thought');
   await elsewhere({ description: theirs });

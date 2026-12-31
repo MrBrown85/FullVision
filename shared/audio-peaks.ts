@@ -1,7 +1,6 @@
 // @ts-check
 /* The shape of a recording: bars for the waveform, its long silences, and
-   how much quiet it starts and ends with (docs/plans/audio-submissions-plan.md,
-   "The audio engine"). AudioPeaks.fromBlob decodes the file on the device
+   how much quiet it starts and ends with. AudioPeaks.fromBlob decodes the file on the device
    with decodeAudioData; fromBuffer is the pure part, unit tested on a
    synthetic buffer. AudioPeaks.wav turns decoded sound into a WAV file, which
    AudioPlayer plays when the device cannot play the original.
@@ -25,18 +24,18 @@ export type BufferLike = {
 };
 
 export const AudioPeaks = (function () {
-  var SILENCE_MS = 1500; // a silence is a quiet stretch longer than this
-  var WINDOW_MS = 50; // loudness is measured over windows this long
-  var QUIET = 0.01; // RMS under this (about -40 dBFS) is quiet
+  const SILENCE_MS = 1500; // a silence is a quiet stretch longer than this
+  const WINDOW_MS = 50; // loudness is measured over windows this long
+  const QUIET = 0.01; // RMS under this (about -40 dBFS) is quiet
 
   /** The loudest sample of all channels at each index range, as one mono array of absolute values.*/
   function mono(buf: BufferLike) {
-    var n = buf.numberOfChannels || 1;
+    const n = buf.numberOfChannels || 1;
     if (n === 1) return buf.getChannelData(0);
-    var out = new Float32Array(buf.length);
-    for (var c = 0; c < n; c++) {
-      var d = buf.getChannelData(c);
-      for (var i = 0; i < d.length; i++) out[i] = Math.max(out[i], Math.abs(d[i]));
+    const out = new Float32Array(buf.length);
+    for (let c = 0; c < n; c++) {
+      const d = buf.getChannelData(c);
+      for (let i = 0; i < d.length; i++) out[i] = Math.max(out[i], Math.abs(d[i]));
     }
     return out;
   }
@@ -45,21 +44,21 @@ export const AudioPeaks = (function () {
    * Bars: the loudest sound in each slice, 0–100, the loudest bar at 100.
    **/
   function barsOf(data: Float32Array, bars: number) {
-    var count = Math.max(1, Math.min(bars, data.length || 1));
-    var raw = [];
-    var top = 0;
-    for (var b = 0; b < count; b++) {
-      var lo = Math.floor((b * data.length) / count);
-      var hi = Math.floor(((b + 1) * data.length) / count);
-      var m = 0;
-      for (var i = lo; i < hi; i++) {
-        var v = Math.abs(data[i]);
+    const count = Math.max(1, Math.min(bars, data.length || 1));
+    const raw = [];
+    let top = 0;
+    for (let b = 0; b < count; b++) {
+      const lo = Math.floor((b * data.length) / count);
+      const hi = Math.floor(((b + 1) * data.length) / count);
+      let m = 0;
+      for (let i = lo; i < hi; i++) {
+        const v = Math.abs(data[i]);
         if (v > m) m = v;
       }
       raw.push(m);
       if (m > top) top = m;
     }
-    var scale = top > 0 ? 100 / top : 0;
+    const scale = top > 0 ? 100 / top : 0;
     return raw.map(function (m) {
       return Math.round(m * scale);
     });
@@ -69,12 +68,12 @@ export const AudioPeaks = (function () {
    * Quiet windows, as booleans, one per WINDOW_MS.
    **/
   function quietWindows(data: Float32Array, rate: number) {
-    var size = Math.max(1, Math.round((rate * WINDOW_MS) / 1000));
-    var out = [];
-    for (var lo = 0; lo < data.length; lo += size) {
-      var hi = Math.min(data.length, lo + size);
-      var sum = 0;
-      for (var i = lo; i < hi; i++) sum += data[i] * data[i];
+    const size = Math.max(1, Math.round((rate * WINDOW_MS) / 1000));
+    const out = [];
+    for (let lo = 0; lo < data.length; lo += size) {
+      const hi = Math.min(data.length, lo + size);
+      let sum = 0;
+      for (let i = lo; i < hi; i++) sum += data[i] * data[i];
       out.push(Math.sqrt(sum / (hi - lo)) < QUIET);
     }
     return out;
@@ -84,9 +83,9 @@ export const AudioPeaks = (function () {
    * Runs of quiet windows as [startMs, endMs], every length.
    **/
   function quietRuns(quiet: boolean[], ms: number) {
-    var runs = [];
-    var start = -1;
-    for (var w = 0; w <= quiet.length; w++) {
+    const runs = [];
+    let start = -1;
+    for (let w = 0; w <= quiet.length; w++) {
       if (w < quiet.length && quiet[w]) {
         if (start < 0) start = w;
       } else if (start >= 0) {
@@ -104,11 +103,11 @@ export const AudioPeaks = (function () {
     buf: BufferLike,
     bars: number,
   ): { ms: number; peaks: number[]; silences: number[][]; lead: number; tail: number } {
-    var data = mono(buf);
-    var ms = Math.round((buf.length / buf.sampleRate) * 1000);
-    var runs = quietRuns(quietWindows(data, buf.sampleRate), ms);
-    var first = runs[0];
-    var last = runs[runs.length - 1];
+    const data = mono(buf);
+    const ms = Math.round((buf.length / buf.sampleRate) * 1000);
+    const runs = quietRuns(quietWindows(data, buf.sampleRate), ms);
+    const first = runs[0];
+    const last = runs[runs.length - 1];
     return {
       ms: ms,
       peaks: barsOf(data, bars || 400),
@@ -121,17 +120,17 @@ export const AudioPeaks = (function () {
   }
 
   function decodeError(message: string) {
-    var err = new Error(message) as Error & { code?: string };
+    const err = new Error(message) as Error & { code?: string };
     err.code = 'decode';
     return err;
   }
 
-  var ctx: AudioContext | null = null;
+  let ctx: AudioContext | null = null;
   /** One context for decoding, made on first use. */
   function context() {
     if (ctx) return ctx;
-    var w = window as Window & { AudioContext?: typeof AudioContext; webkitAudioContext?: typeof AudioContext };
-    var Ctx = w.AudioContext || w.webkitAudioContext;
+    const w = window as Window & { AudioContext?: typeof AudioContext; webkitAudioContext?: typeof AudioContext };
+    const Ctx = w.AudioContext || w.webkitAudioContext;
     if (!Ctx) throw decodeError('This device cannot read recordings.');
     ctx = new Ctx() as AudioContext;
     return ctx;
@@ -144,10 +143,10 @@ export const AudioPeaks = (function () {
   function decode(blob: Blob): Promise<AudioBuffer> {
     return blob.arrayBuffer().then(function (bytes) {
       return new Promise(function (resolve, reject) {
-        var fail = function () {
+        const fail = function () {
           reject(decodeError('This device cannot read this recording.'));
         };
-        var c;
+        let c;
         try {
           c = context();
         } catch (e) {
@@ -155,7 +154,7 @@ export const AudioPeaks = (function () {
           return;
         }
         try {
-          var p = c.decodeAudioData(bytes, resolve, fail);
+          const p = c.decodeAudioData(bytes, resolve, fail);
           if (p && typeof p.then === 'function') p.then(resolve, fail);
         } catch (e) {
           fail();
@@ -171,17 +170,17 @@ export const AudioPeaks = (function () {
   }
 
   function ascii(view: DataView, at: number, text: string) {
-    for (var i = 0; i < text.length; i++) view.setUint8(at + i, text.charCodeAt(i));
+    for (let i = 0; i < text.length; i++) view.setUint8(at + i, text.charCodeAt(i));
   }
 
   /**
    * Decoded sound as a 16-bit PCM WAV file (mono, or stereo when the sound
    * has two channels or more).*/
   function wav(buf: BufferLike): Blob {
-    var channels = Math.min(2, buf.numberOfChannels || 1);
-    var length = buf.length;
-    var bytes = new ArrayBuffer(44 + length * channels * 2);
-    var view = new DataView(bytes);
+    const channels = Math.min(2, buf.numberOfChannels || 1);
+    const length = buf.length;
+    const bytes = new ArrayBuffer(44 + length * channels * 2);
+    const view = new DataView(bytes);
     ascii(view, 0, 'RIFF');
     view.setUint32(4, 36 + length * channels * 2, true);
     ascii(view, 8, 'WAVEfmt ');
@@ -194,12 +193,12 @@ export const AudioPeaks = (function () {
     view.setUint16(34, 16, true);
     ascii(view, 36, 'data');
     view.setUint32(40, length * channels * 2, true);
-    var data = [];
-    for (var c = 0; c < channels; c++) data.push(buf.getChannelData(c));
-    var at = 44;
-    for (var i = 0; i < length; i++) {
-      for (var k = 0; k < channels; k++) {
-        var s = Math.max(-1, Math.min(1, data[k][i]));
+    const data = [];
+    for (let c = 0; c < channels; c++) data.push(buf.getChannelData(c));
+    let at = 44;
+    for (let i = 0; i < length; i++) {
+      for (let k = 0; k < channels; k++) {
+        const s = Math.max(-1, Math.min(1, data[k][i]));
         view.setInt16(at, s < 0 ? s * 0x8000 : s * 0x7fff, true);
         at += 2;
       }

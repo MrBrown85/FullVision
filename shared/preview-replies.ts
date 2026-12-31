@@ -48,7 +48,7 @@ export interface PreviewReplies {
 function sourceOf(from: PreviewReplies): PreviewSource {
   let open = '';
   StudentQuizPicture.setSource(id => from.quizPicture(open, id));
-  const quiz = (cid: string, aid: string) => from.quiz(cid, aid) as unknown as ReturnType<PreviewSource['quiz']>;
+  const quiz = (cid: string, aid: string) => from.quiz(cid, aid) as ReturnType<PreviewSource['quiz']>;
   return {
     built(cid, sid, opts) {
       open = cid;
@@ -58,10 +58,10 @@ function sourceOf(from: PreviewReplies): PreviewSource {
       const page = StudentView.unopened(all.page as unknown as SvReplyPage) as SvReplyPage;
       // A phone has the few words of the comment bank its page brings. Here the bank itself is open.
       const bank = window.CommentBank;
-      const read = StudentData.fromServer(page as unknown as Parameters<typeof StudentData.fromServer>[0]);
+      const read = StudentData.fromServer(page as Parameters<typeof StudentData.fromServer>[0]);
       StudentData.use(read);
       window.CommentBank = bank;
-      const view = StudentView.fromPage(page, read as unknown as SvStudentPage, all.work, all.feedback, all.groups);
+      const view = StudentView.fromPage(page, read as SvStudentPage, all.work, all.feedback, all.groups);
       return { ready: true, reply: page, feedback: all.feedback, work: all.work, view };
     },
     student: (cid, sid) => {
@@ -69,7 +69,7 @@ function sourceOf(from: PreviewReplies): PreviewSource {
       return student ? ({ id: sid, ...student } as FvStudent) : undefined;
     },
     isPaused: from.isPaused,
-    bulletins: cid => from.bulletins(cid) as unknown as ReturnType<PreviewSource['bulletins']>,
+    bulletins: cid => from.bulletins(cid) as ReturnType<PreviewSource['bulletins']>,
     bulletinPage: from.bulletinPage,
     handouts: (cid, piece) => [...from.handouts(cid, piece)],
     handoutPage: from.handoutPage,
@@ -77,7 +77,7 @@ function sourceOf(from: PreviewReplies): PreviewSource {
     pages: (cid, sid, aid) =>
       from.pages(cid, sid, aid).map(({ open, marks }) => ({ open, marks: marks.length ? { v: 1, marks } : null })),
     quiz,
-    quizBack: (cid, sid, aid) => from.quizBack(cid, sid, aid) as unknown as PvBack | null,
+    quizBack: (cid, sid, aid) => from.quizBack(cid, sid, aid) as PvBack | null,
     quizTurn: from.quizStands,
     quizDays(cid, aid, sid) {
       const stands = from.quizStands(cid, sid, aid);

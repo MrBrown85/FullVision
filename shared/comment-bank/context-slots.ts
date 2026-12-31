@@ -203,10 +203,10 @@ export function habitSlots(r: Readings) {
 }
 export function recordSlots(r: Readings) {
   const { f } = r;
-  var missingN = _missingCount(f);
-  var absentN = Math.floor(Number(f.absent)) || 0;
-  var att = attendanceSlots(f.absent, f.late);
-  var ms = missingN > 0 ? missingSlots(f.notHandedIn) : { title: '', titles: '', many: '', group: '' };
+  const missingN = _missingCount(f);
+  const absentN = Math.floor(Number(f.absent)) || 0;
+  const att = attendanceSlots(f.absent, f.late);
+  const ms = missingN > 0 ? missingSlots(f.notHandedIn) : { title: '', titles: '', many: '', group: '' };
   return {
     // "missed three classes and been late once", either half left out
     // when its field is empty or zero (plan, Sentence grammar).

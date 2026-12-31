@@ -8,20 +8,20 @@ import { levelStepOf, nextSkillOf } from './strengths.ts';
    counted across the students. { text, count, total }, or null when no
    step is shared by two or more. opts: { termId, students }. */
 export function sharedNextStep(cid: string, opts: CbOpts) {
-  var counts: Record<string, number> = {};
-  var order: string[] = [];
-  var total = 0;
+  const counts: Record<string, number> = {};
+  const order: string[] = [];
+  let total = 0;
   ((opts && opts.students) || []).forEach(function (st) {
-    var f = facts(cid, st, opts.termId as string);
+    const f = facts(cid, st, opts.termId as string);
     total++;
-    var ls = levelStepOf(f);
-    var ns = ls ? null : nextSkillOf(f);
-    var text = ls ? ls.text : ns ? ns.skill : '';
+    const ls = levelStepOf(f);
+    const ns = ls ? null : nextSkillOf(f);
+    const text = ls ? ls.text : ns ? ns.skill : '';
     if (!text) return;
     if (!counts[text]) order.push(text);
     counts[text] = (counts[text] || 0) + 1;
   });
-  var best = null as string | null;
+  let best = null as string | null;
   order.forEach(function (t) {
     if (!best || counts[t] > counts[best]) best = t;
   });

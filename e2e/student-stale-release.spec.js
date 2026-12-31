@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-/* A student page left open across a release (docs/plans/vite-plan.md, slice 3; shared/stale-release.ts). Vite's
+/* A student page left open across a release (shared/stale-release.ts). Vite's
    loader fires vite:preloadError when an import() fails; the test fires it.
    The page reloads only when the site now serves another release, and the student is still signed in after it:
    the session is the one thing the page keeps on the device (s/app.ts; Demo Mode keeps its own for the tab). */

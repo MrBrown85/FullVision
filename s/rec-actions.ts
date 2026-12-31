@@ -1,17 +1,17 @@
 // @ts-check
 import type { RecScreen } from './rec.ts';
 import type { RecTake } from './rec-flow.ts';
-/* rec-actions.js — the presses on Your Recording that change something: open a
+/* rec-actions.ts — the presses on Your Recording that change something: open a
    part's sheet, rename, move up or down (by tap, by arrow key or by the
    handle's drag), record it again, delete, send, unsend, play, change the
-   speed or the script's size. Each asks s/rec-data.js, then draws the screen
+   speed or the script's size. Each asks s/rec-data.ts, then draws the screen
    again from what it answers. A refusal is said in plain words on the screen
    (`R.msg`), never lost. */
 import type { StudentPageState } from './student.ts';
 export const RecActions = (function () {
   'use strict';
   /**
-   * A refusal in plain words (s/rec-words.js).
+   * A refusal in plain words (s/rec-words.ts).
    **/
   function said(R: RecScreen, err: { code?: string; message?: string; retryAfter?: number }) {
     R.msg = window.RecWords.say(err, 'The change was not saved. Try again.');
@@ -34,17 +34,17 @@ export const RecActions = (function () {
   }
 
   function sourceFor(R: RecScreen, key: string) {
-    var M = window.RecordingModel;
-    var P = window.RecPlay;
+    const M = window.RecordingModel;
+    const P = window.RecPlay;
     if (key === 'all') {
       return { segments: M.segments(M.ready(R.rec.parts)), urlOf: (p: RecPart) => R.urls[p.id] };
     }
     if (key.indexOf('part:') === 0) {
-      var p = R.rec.parts[partIndex(R, key.slice(5))];
+      const p = R.rec.parts[partIndex(R, key.slice(5))];
       return P.oneSource(p, R.urls);
     }
-    var t = (key === 'take' ? R.take : R.saved) as RecTake;
-    var keep = window.RecTrim ? window.RecTrim.keepOf(t) : [[0, t.ms]];
+    const t = (key === 'take' ? R.take : R.saved) as RecTake;
+    const keep = window.RecTrim ? window.RecTrim.keepOf(t) : [[0, t.ms]];
     return P.oneSource({ id: key, ms: t.ms, keep: keep } as RecPart, { [key]: t.url });
   }
 
@@ -53,7 +53,7 @@ export const RecActions = (function () {
   }
 
   /**
-   * Moves a part to just before another (null is the end), at once on the screen (s/rec-glide.js).
+   * Moves a part to just before another (null is the end), at once on the screen (s/rec-glide.ts).
    **/
   function moveTo(R: RecScreen, id: string, before: string | null) {
     if (window.RecGlide) window.RecGlide.moved(R, id, before); // drawn now in the new order; the parts glide
@@ -64,11 +64,11 @@ export const RecActions = (function () {
    * One step up or down.
    **/
   function step(R: RecScreen, id: string, dir: number) {
-    var parts = R.rec.parts;
-    var i = partIndex(R, id);
-    var j = i + dir;
+    const parts = R.rec.parts;
+    const i = partIndex(R, id);
+    const j = i + dir;
     if (i < 0 || j < 0 || j >= parts.length) return;
-    var before = dir < 0 ? parts[j].id : parts[j + 1] ? parts[j + 1].id : null;
+    const before = dir < 0 ? parts[j].id : parts[j + 1] ? parts[j + 1].id : null;
     return moveTo(R, id, before);
   }
 
@@ -80,7 +80,7 @@ export const RecActions = (function () {
   }
 
   function closeSheet(R: RecScreen) {
-    var id = R.sheet;
+    const id = R.sheet;
     R.sheet = '';
     R.sheetAsk = '';
     window.RecStudent.paint('[data-act="rec-sheet"][data-part="' + id + '"]');
@@ -90,17 +90,17 @@ export const RecActions = (function () {
     R.renaming = R.sheet;
     R.sheet = '';
     window.RecStudent.paint('#sp-rec-name');
-    var box = document.getElementById('sp-rec-name') as HTMLInputElement | null;
+    const box = document.getElementById('sp-rec-name') as HTMLInputElement | null;
     if (box) box.select();
   }
 
   /** The new name, from the box in the row.*/
   function saveName(R: RecScreen) {
-    var box = document.getElementById('sp-rec-name') as HTMLInputElement | null;
-    var id = R.renaming;
+    const box = document.getElementById('sp-rec-name') as HTMLInputElement | null;
+    const id = R.renaming;
     R.renaming = '';
     if (!box || !id) return window.RecStudent.paint();
-    var name = box.value.trim().slice(0, 30);
+    const name = box.value.trim().slice(0, 30);
     return run(R, () => window.RecData.updatePart(R.aid, id, { name: name }));
   }
 
@@ -114,7 +114,7 @@ export const RecActions = (function () {
   }
 
   function remove(R: RecScreen) {
-    var id = R.sheet;
+    const id = R.sheet;
     R.sheet = '';
     R.sheetAsk = '';
     window.RecPlay.stop();
@@ -126,7 +126,7 @@ export const RecActions = (function () {
     window.RecPlay.stop();
     R.msg = '';
     if (window.RecordingModel.uploading(R.rec.parts)) return Promise.resolve(said(R, { code: 'uploading' }));
-    var opts = window.RecTranscript ? window.RecTranscript.sendOpts(R) : {};
+    const opts = window.RecTranscript ? window.RecTranscript.sendOpts(R) : {};
     return window.RecData.send(R.aid, opts).then(
       function (rec: Recording) {
         if (window.RecTranscript) window.RecTranscript.clear(R);
@@ -152,7 +152,7 @@ export const RecActions = (function () {
 
   /** The speed button: 1× and 1.5×.*/
   function speed(el: Element) {
-    var r = window.RecPlay.setRate(window.RecPlay.rate() === 1 ? 1.5 : 1);
+    const r = window.RecPlay.setRate(window.RecPlay.rate() === 1 ? 1.5 : 1);
     el.textContent = r === 1 ? '1×' : '1.5×';
     el.setAttribute('aria-label', 'Playback speed, ' + (r === 1 ? '1 time' : '1.5 times'));
   }
@@ -161,7 +161,7 @@ export const RecActions = (function () {
    * A failed upload: again, or let go of it.
    **/
   function upload(S: StudentPageState, R: RecScreen, id: string, again: boolean) {
-    var up = (R.uploads || []).filter(u => u.id === id)[0];
+    const up = (R.uploads || []).filter(u => u.id === id)[0];
     if (!up) return;
     if (again) {
       up.failed = false;

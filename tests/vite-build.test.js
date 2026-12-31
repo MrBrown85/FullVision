@@ -1,5 +1,5 @@
 /**
- * The Vite build (npm run build:vite; docs/plans/vite-plan.md, slice 1; docs/decisions/2026-12-11-vite.md).
+ * The Vite build (npm run build:vite; docs/decisions/topics/how-we-build.md).
  *
  * scripts/build-vite.sh is run once, into a folder of its own, and the result is read: the four pages and their
  * bundles from vite.config.mjs, and the files the script copies as written. Netlify deploys this build
@@ -37,7 +37,7 @@ const PAGES = ['login.html', 'teacher-mobile/index.html', 's/index.html', 'healt
 /** The pages with no entry module, copied as written. */
 const COPIED_PAGES = ['index.html', 'launch.html', 'privacy.html'];
 
-/* The files kept classic on purpose (docs/plans/es-modules-plan.md, "What stays classic"): the workers and what they
+/* The files kept classic on purpose: the workers and what they
    load with importScripts, the scripts that run before the first paint, and the guard, which must run when the entry
    cannot. Vite bundles modules only, so each of these is copied. A file added here needs a line in
    scripts/build-vite.sh; a file that becomes a module comes off both. */

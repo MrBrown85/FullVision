@@ -1,5 +1,5 @@
 // @ts-check
-/* tab-students.js — the Students tab: the card stack, the All Students sheet and the profile */
+/* tab-students.ts — the Students tab: the card stack, the All Students sheet and the profile */
 
 import { readClassObservations } from '../data-api/classObservations.ts';
 import { type ClassId, type StudentId, toClassId } from '../data-api/ids.ts';
@@ -10,15 +10,15 @@ import { MStudentCard } from './student-card.ts';
 export const MStudents = (function () {
   'use strict';
 
-  var MC = window.MComponents;
-  var ListUI = window.MStudentsList;
-  var DetailUI = window.MStudentDetail;
-  var _sortMode = 'alpha'; // 'alpha' | 'proficiency' | 'missing' | 'lastObserved'
-  var _activeCid: string | null = null;
+  const MC = window.MComponents;
+  const ListUI = window.MStudentsList;
+  const DetailUI = window.MStudentDetail;
+  let _sortMode = 'alpha'; // 'alpha' | 'proficiency' | 'missing' | 'lastObserved'
+  let _activeCid: string | null = null;
 
   /* ── Shared helpers ──────────────────────────────────────────── */
   function _renderBadges(st: Student) {
-    var badges = '';
+    let badges = '';
     st.designations.forEach(function (des) {
       if (des.needsIep) badges += '<span class="m-badge m-badge-iep">IEP</span>';
       if (des.isModified) badges += '<span class="m-badge m-badge-mod">MOD</span>';
@@ -29,14 +29,14 @@ export const MStudents = (function () {
 
   // The class as it is sorted: by last name, or those who tie as they were added.
   function _inOrder(cid: string): readonly Student[] {
-    var classId = toClassId(cid);
+    const classId = toClassId(cid);
     if (_sortMode === 'alpha') return readStudents(classId, 'lastName');
     if (_sortMode === 'lastObserved') return _byLastObserved(classId);
     return readStudentsAsAdded(classId, _sortMode === 'missing' ? 'missing' : 'proficiency');
   }
 
   function _byLastObserved(classId: ClassId) {
-    var last = new Map<StudentId, string>();
+    const last = new Map<StudentId, string>();
     readClassObservations(classId).forEach(function (note) {
       if (note.written > (last.get(note.studentId) || '')) last.set(note.studentId, note.written);
     });
@@ -54,15 +54,15 @@ export const MStudents = (function () {
   }
 
   /* ── Init card stack after DOM render ─────────────────────── */
-  var _stackInstance: { goTo: Function; destroy: Function; refresh: Function; getCurrentIndex: Function } | null = null;
+  let _stackInstance: { goTo: Function; destroy: Function; refresh: Function; getCurrentIndex: Function } | null = null;
 
   function initCardStack(cid: string) {
     destroyCardStack();
 
-    var container = document.getElementById('m-student-card-stack');
+    const container = document.getElementById('m-student-card-stack');
     if (!container) return;
 
-    var students = _inOrder(cid);
+    const students = _inOrder(cid);
     if (!students.length) return;
 
     _stackInstance = MCardStack.create(container, students.slice(), {
@@ -83,16 +83,16 @@ export const MStudents = (function () {
   /* A card whose list runs past its bottom says so: "More Below" over a
      fade, until it is scrolled to the end. Checked when cards are drawn
      and as a card's list scrolls. */
-  var _moreObserver: MutationObserver | null = null;
-  var _moreScrollOn = false;
+  let _moreObserver: MutationObserver | null = null;
+  let _moreScrollOn = false;
   function _markMoreBelow(box: Element) {
-    var more = box.scrollHeight - box.scrollTop - box.clientHeight > 4;
+    const more = box.scrollHeight - box.scrollTop - box.clientHeight > 4;
     box.classList.toggle('m-more-below', more);
     // The cue is drawn by the box around the list, which doesn't scroll (students.css).
     if (box.parentElement) box.parentElement.classList.toggle('m-more-below', more);
   }
   function _watchMoreBelow(container: Element) {
-    var check = function () {
+    const check = function () {
       container.querySelectorAll('.m-sc-scroll').forEach(_markMoreBelow);
     };
     requestAnimationFrame(check);
@@ -108,7 +108,7 @@ export const MStudents = (function () {
       document.addEventListener(
         'scroll',
         function (e) {
-          var box = e.target as Element | null;
+          const box = e.target as Element | null;
           if (box && box.classList && box.classList.contains('m-sc-scroll')) _markMoreBelow(box);
         },
         true,
@@ -129,8 +129,8 @@ export const MStudents = (function () {
   function jumpToStudent(sid: string) {
     MC.dismissSheet();
     if (!_stackInstance) return;
-    var students = _inOrder(_activeCid as string);
-    for (var i = 0; i < students.length; i++) {
+    const students = _inOrder(_activeCid as string);
+    for (let i = 0; i < students.length; i++) {
       if (students[i].id === sid) {
         _stackInstance.goTo(i);
         return;
@@ -146,7 +146,7 @@ export const MStudents = (function () {
     if (_stackInstance) _stackInstance.goTo(idx);
   }
 
-  // The cards drawn again where they are, after a Return on one (S1-F3).
+  // The cards drawn again where they are, after a Return on one.
   function refreshCards() {
     if (_stackInstance) _stackInstance.goTo(_stackInstance.getCurrentIndex());
   }
@@ -165,15 +165,15 @@ export const MStudents = (function () {
   }
 
   function showSortSheet() {
-    var labels: Record<string, string> = {
+    const labels: Record<string, string> = {
       alpha: 'Name',
       proficiency: 'Proficiency',
       missing: 'Missing Work',
       lastObserved: 'Last Observed',
     };
-    var opts = ['alpha', 'proficiency', 'missing', 'lastObserved']
+    const opts = ['alpha', 'proficiency', 'missing', 'lastObserved']
       .map(function (m) {
-        var check = _sortMode === m ? ' <span style="color:var(--link)">✓</span>' : '';
+        const check = _sortMode === m ? ' <span style="color:var(--link)">✓</span>' : '';
         return (
           '<button class="m-sheet-row-btn" data-action="m-set-sort" data-mode="' +
           m +
@@ -204,13 +204,13 @@ export const MStudents = (function () {
 
   /* ── Handle search filtering ────────────────────────────────── */
   function filterList(query: string) {
-    var q = (query || '').toLowerCase().trim();
-    var matches = 0;
+    const q = (query || '').toLowerCase().trim();
+    let matches = 0;
     (document.querySelectorAll('#m-student-list .m-cell') as NodeListOf<HTMLElement>).forEach(function (cell) {
       // The shown name, then every name the student goes by (data-search).
-      var name = (cell.querySelector('.m-cell-title') || {}).textContent || '';
-      var names = (name + ' ' + (cell.getAttribute('data-search') || '')).toLowerCase();
-      var match = names.indexOf(q) >= 0;
+      const name = (cell.querySelector('.m-cell-title') || {}).textContent || '';
+      const names = (name + ' ' + (cell.getAttribute('data-search') || '')).toLowerCase();
+      const match = names.indexOf(q) >= 0;
       if (match) matches++;
       cell.style.display = match ? '' : 'none';
     });
@@ -219,9 +219,9 @@ export const MStudents = (function () {
 
   // "No students match “zz”." under the list when a search finds no one.
   function _showNoMatch(query: string) {
-    var list = document.getElementById('m-student-list');
+    const list = document.getElementById('m-student-list');
     if (!list) return;
-    var el = document.getElementById('m-student-search-empty');
+    let el = document.getElementById('m-student-search-empty');
     if (!query) {
       if (el) el.remove();
       return;

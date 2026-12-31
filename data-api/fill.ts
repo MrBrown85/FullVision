@@ -27,7 +27,7 @@ const isGraded = (cell: Cell): boolean => {
 };
 
 /** What a cell holds. Blank is no grade, no status and no comment, but a comment written to the whole group is not the
-    student's own: they are still blank, as in shared/data-quiz-later.ts. */
+    student's own: they are still blank. */
 export function kindOf(cell: Cell): RowKind | null {
   const { parts } = markOn(cell);
   const status = parts['status/']?.put;

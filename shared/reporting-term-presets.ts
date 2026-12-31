@@ -1,10 +1,10 @@
 // @ts-check
-/* shared/reporting-term-presets.js — BC secondary schools' reporting
+/* shared/reporting-term-presets.ts — BC secondary schools' reporting
    periods, offered as one-click presets in Class Settings
    (docs/DECISIONS.md, "Reporting periods"). Schools are grouped by
    district: Surrey (SD36) and Campbell River (SD72). None is the default:
    a class has no school until the teacher picks one
-   (docs/decisions/2026-12-18-no-default-school.md).
+   (docs/decisions/topics/classes-gradebook-and-settings.md).
 
    Surrey: every date comes from the school's published calendar on
    surreyschools.ca (read 2026-10-17) or the district's 2026-27 calendar.
@@ -44,7 +44,7 @@
 
 export type ReportingTermRow = { ordinal?: number | string; starts_on?: string; ends_on?: string };
 
-export var REPORTING_TERM_PRESETS = {
+export const REPORTING_TERM_PRESETS = {
   schoolYear: '2026-2027',
   // In menu order. `termRule` is the line under a class's terms when they
   // are one of the district's schools' dates.
@@ -212,11 +212,11 @@ export var REPORTING_TERM_PRESETS = {
 /** The school year a date falls in, as 'YYYY-YYYY'. August and later start a new year.
  **/
 export function reportingSchoolYear(date: unknown) {
-  var d = String(date || '');
-  var y = parseInt(d.slice(0, 4), 10);
-  var m = parseInt(d.slice(5, 7), 10);
+  const d = String(date || '');
+  const y = parseInt(d.slice(0, 4), 10);
+  const m = parseInt(d.slice(5, 7), 10);
   if (!y || !m) return null;
-  var start = m >= 8 ? y : y - 1;
+  const start = m >= 8 ? y : y - 1;
   return start + '-' + (start + 1);
 }
 
@@ -280,9 +280,9 @@ export function reportingTermSchoolGroups() {
  * */
 export function reportingTermPreset(schoolId: string | null | undefined, date: string) {
   // Today on this device (BC), not UTC's: UTC is tomorrow from 5 p.m.
-  var year = reportingSchoolYear(date || new Date().toLocaleDateString('en-CA'));
+  const year = reportingSchoolYear(date || new Date().toLocaleDateString('en-CA'));
   if (year && year !== REPORTING_TERM_PRESETS.schoolYear) return null;
-  var school = REPORTING_TERM_PRESETS.schools.find(function (s) {
+  const school = REPORTING_TERM_PRESETS.schools.find(function (s) {
     return s.id === schoolId;
   });
   if (!school) return null;
@@ -298,9 +298,9 @@ export function reportingTermPreset(schoolId: string | null | undefined, date: s
  **/
 export function reportingTermsSchoolMatch(terms: ReportingTermRow[] | null | undefined) {
   if (!Array.isArray(terms) || !terms.length) return null;
-  var school = REPORTING_TERM_PRESETS.schools.find(function (s) {
+  const school = REPORTING_TERM_PRESETS.schools.find(function (s) {
     return terms.every(function (t) {
-      var st = s.terms[Number(t.ordinal) - 1];
+      const st = s.terms[Number(t.ordinal) - 1];
       return !!st && st.starts_on === t.starts_on && st.ends_on === t.ends_on;
     });
   });
@@ -319,7 +319,7 @@ export function reportingTermsSchoolMatch(terms: ReportingTermRow[] | null | und
  * for a term with no published report.
  **/
 export function reportingTermReportNames(terms: ReportingTermRow[]) {
-  var match = reportingTermsSchoolMatch(terms);
+  const match = reportingTermsSchoolMatch(terms);
   if (!match) return null;
   return terms.map(function (t) {
     return (match as { school: { terms: { report?: string }[] } }).school.terms[Number(t.ordinal) - 1].report || '';

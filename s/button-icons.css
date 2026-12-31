@@ -1,7 +1,7 @@
 /* An icon on every worded button on the student's page (Colin's rule: an icon on every worded button). The buttons
    whose HTML draws none get one here, by what the button does (its data-act), drawn before the words in the words'
    colour, as s/quiz.css draws Send Answers'. A button that already holds an icon
-   (an <svg> or <img>) is left as it is. The icons are the page's own 24 px line icons (s/page-view.js PILL_ICON and
+   (an <svg> or <img>) is left as it is. The icons are the page's own 24 px line icons (s/page-view.ts PILL_ICON and
    their family): 20 px on a button, 16 px on a link-like button.
 
    Not here, on purpose: choices (an answer's options, Text Size, To Do and Coming Up, a step or level to pick, a

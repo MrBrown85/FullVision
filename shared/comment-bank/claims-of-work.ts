@@ -17,7 +17,7 @@ import { _ended, _quote, numberIn, tenths } from './words.ts';
    lowest named. */
 function _atTop<T>(named: (T | undefined)[], all: T[], key: keyof T) {
   if (!named.length || !named.every(Boolean)) return false;
-  var floor = Math.min.apply(
+  const floor = Math.min.apply(
     null,
     (named as T[]).map(function (x) {
       return tenths(x[key]);
@@ -33,10 +33,10 @@ function _atTop<T>(named: (T | undefined)[], all: T[], key: keyof T) {
    or calling every habit excellent with it among them. Only on the IE
    path (claim checks). */
 function _completesClaim(pv: CbProv, eff: Record<string, number> | undefined) {
-  var v = (pv && pv.values) || {};
+  const v = (pv && pv.values) || {};
   if (!pv || !v) return false;
   if (Number(v['when.completes']) === CONSISTENTLY) return true;
-  var names = function (slot: string) {
+  const names = function (slot: string) {
     return _has(pv, slot) && _ids(pv, slot, 'habit').indexOf('completes') >= 0;
   };
   if (names('habitStrengths') || names('strongHabits')) return true;
@@ -48,11 +48,11 @@ export const WORK_CLAIMS: Record<string, (pv: CbProv, f: CbFacts, ctx: CbCtx) =>
   bestPiece: function (pv, f) {
     // The top mark as it prints (markRank): in a Letter class a 90% piece
     // is not the highest beside a 100% one.
-    var top = _maxMark(f);
-    var checks = [];
+    const top = _maxMark(f);
+    const checks = [];
     // The whole best-piece sentence: the top piece, said with its note.
     if (_has(pv, 'bestPiece')) {
-      var bw = _byId(f.work, _ids(pv, 'bestPiece', 'work')[0]);
+      const bw = _byId(f.work, _ids(pv, 'bestPiece', 'work')[0]);
       checks.push(
         !!bw &&
           markRank(f, bw) === top &&
@@ -72,13 +72,13 @@ export const WORK_CLAIMS: Record<string, (pv: CbProv, f: CbFacts, ctx: CbCtx) =>
     // frame says it scored highest, and what it shows the competency it
     // scored highest on (bestPieceSkillOf), in its phrase or label.
     if (_has(pv, 'piece')) {
-      var pw = _byId(f.work, _ids(pv, 'piece', 'work')[0]);
+      const pw = _byId(f.work, _ids(pv, 'piece', 'work')[0]);
       checks.push(!!pw && markRank(f, pw) === top && !!pv.values.piece && pv.values.piece === pieceTitle(pw));
       if (_has(pv, 'pieceTest')) checks.push(!!pw && pieceIsTest(pw));
       if (_has(pv, 'pieceWork')) checks.push(!!pw && !pieceIsTest(pw));
       ['pieceSkill', 'pieceComp'].forEach(function (slot) {
         if (!_has(pv, slot)) return;
-        var ps = pw ? bestPieceSkillOf(f, pw) : null;
+        const ps = pw ? bestPieceSkillOf(f, pw) : null;
         checks.push(
           !!ps &&
             _ids(pv, slot, 'comp')[0] === String(ps.comp.id) &&
@@ -88,13 +88,13 @@ export const WORK_CLAIMS: Record<string, (pv: CbProv, f: CbFacts, ctx: CbCtx) =>
     }
     ['assignment', 'seeWork'].forEach(function (slot) {
       if (!_has(pv, slot)) return;
-      var w = _byId(f.work, _ids(pv, slot, 'work')[0]);
+      const w = _byId(f.work, _ids(pv, slot, 'work')[0]);
       checks.push(!!w && w.title === pv.values[slot] && markRank(f, w) === top);
       if (w && slot === 'assignment' && _has(pv, 'level')) checks.push(pv.values.level === workMark(f, w));
     });
     // The Note for the Report as a slot: the top piece's note, as written.
     if (_has(pv, 'bestNote')) {
-      var bn = _byId(f.work, _ids(pv, 'bestNote', 'work')[0]);
+      const bn = _byId(f.work, _ids(pv, 'bestNote', 'work')[0]);
       checks.push(!!bn && markRank(f, bn) === top && !!pv.values.bestNote && pv.values.bestNote === noteSlot(bn.note));
     }
     if (_has(pv, 'strongWorks'))
@@ -111,10 +111,10 @@ export const WORK_CLAIMS: Record<string, (pv: CbProv, f: CbFacts, ctx: CbCtx) =>
   },
   // Work marked below the best this term.
   weakPiece: function (pv, f) {
-    var top = _maxTenths(f.work, 'v');
-    var checks = [];
+    const top = _maxTenths(f.work, 'v');
+    const checks = [];
     if (_has(pv, 'assignment2')) {
-      var w = _byId(f.work, _ids(pv, 'assignment2', 'work')[0]);
+      const w = _byId(f.work, _ids(pv, 'assignment2', 'work')[0]);
       checks.push(!!w && w.title === pv.values.assignment2 && tenths(w.v) < top);
       if (w && _has(pv, 'level2')) checks.push(pv.values.level2 === workMark(f, w));
     }
@@ -122,7 +122,7 @@ export const WORK_CLAIMS: Record<string, (pv: CbProv, f: CbFacts, ctx: CbCtx) =>
       checks.push(
         _ids(pv, 'weakWorks', 'work').length > 0 &&
           _ids(pv, 'weakWorks', 'work').every(function (id) {
-            var x = _byId(f.work, id);
+            const x = _byId(f.work, id);
             return !!x && tenths(x.v) < top;
           }),
       );
@@ -131,11 +131,11 @@ export const WORK_CLAIMS: Record<string, (pv: CbProv, f: CbFacts, ctx: CbCtx) =>
   // Two pieces in the Focus Area: the one to show is marked at least as
   // high there as the one to talk about.
   focusWork: function (pv, f) {
-    var compId = _ids(pv, 'seeWork', 'comp').concat(_ids(pv, 'aboutWork', 'comp'))[0];
-    var c = _byId(f.comps, compId) as CbComp;
+    const compId = _ids(pv, 'seeWork', 'comp').concat(_ids(pv, 'aboutWork', 'comp'))[0];
+    const c = _byId(f.comps, compId) as CbComp;
     if (!c) return false;
-    var marks = function (slot: string) {
-      var id = _ids(pv, slot, 'work')[0];
+    const marks = function (slot: string) {
+      const id = _ids(pv, slot, 'work')[0];
       return (c.termScores || c.scores)
         .filter(function (sc) {
           return id != null && String(sc.id) === id && sc.title === pv.values[slot];
@@ -144,8 +144,8 @@ export const WORK_CLAIMS: Record<string, (pv: CbProv, f: CbFacts, ctx: CbCtx) =>
           return sc.v;
         });
     };
-    var see = _has(pv, 'seeWork') ? marks('seeWork') : null;
-    var about = _has(pv, 'aboutWork') ? marks('aboutWork') : null;
+    const see = _has(pv, 'seeWork') ? marks('seeWork') : null;
+    const about = _has(pv, 'aboutWork') ? marks('aboutWork') : null;
     if ((see && !see.length) || (about && !about.length) || (!see && !about)) return false;
     return !see || !about || Math.max.apply(null, see) >= Math.min.apply(null, about);
   },
@@ -156,28 +156,28 @@ export const WORK_CLAIMS: Record<string, (pv: CbProv, f: CbFacts, ctx: CbCtx) =>
     // A sentence bound to one skill without naming it (a For the Family
     // sentence, `when.nextSkill`): that skill is the next step's.
     if (_has(pv, 'when.nextSkill') && !_has(pv, 'nextSkill')) {
-      var ns = stepSkillOf(f);
+      const ns = stepSkillOf(f);
       return !!ns && ns.key === pv.values['when.nextSkill'];
     }
     // A tentative next step from thin evidence (tentSkillOf): the same
     // competency and wording.
     if (_has(pv, 'tentStep')) {
-      var tn = tentSkillOf(f);
+      const tn = tentSkillOf(f);
       return !!tn && _ids(pv, 'tentStep', 'comp')[0] === String(tn.comp.id) && pv.values.tentStep === tn.text;
     }
     // The bank's next step at the student's level (levelStepOf).
     if (_has(pv, 'levelStep')) {
-      var ls = levelStepOf(f);
+      const ls = levelStepOf(f);
       return !!ls && _ids(pv, 'levelStep', 'comp')[0] === String(ls.comp.id) && pv.values.levelStep === ls.text;
     }
     if (_has(pv, 'nextSkill')) {
-      var n = nextSkillOf(f);
+      const n = nextSkillOf(f);
       if (!n || _ids(pv, 'nextSkill', 'comp')[0] !== String(n.comp.id) || pv.values.nextSkill !== n.skill) return false;
       // A frame for one skill: the next step is still that skill.
       return !_has(pv, 'when.nextSkill') || pv.values['when.nextSkill'] === n.key;
     }
-    var compId = _ids(pv, 'focus', 'comp').concat(_ids(pv, 'nextStep', 'comp'))[0];
-    var c = _byId(f.comps, compId);
+    const compId = _ids(pv, 'focus', 'comp').concat(_ids(pv, 'nextStep', 'comp'))[0];
+    const c = _byId(f.comps, compId);
     if (!c) return false;
     if (_has(pv, 'focus') && pv.values.focus !== c.name) return false;
     if (_has(pv, 'nextStep'))
@@ -193,11 +193,11 @@ export const WORK_CLAIMS: Record<string, (pv: CbProv, f: CbFacts, ctx: CbCtx) =>
   // The habit ratings the sentence was matched on or names: the habits
   // sentence says what habitSummary gives for the ratings in force.
   habits: function (pv, f, ctx) {
-    var eff = ctx._habits || {};
-    var sum = habitSummary(eff);
-    var checks = [];
+    const eff = ctx._habits || {};
+    const sum = habitSummary(eff);
+    const checks = [];
     Object.keys(pv.values).forEach(function (k) {
-      var m = k.match(/^when\.(\w+)$/);
+      const m = k.match(/^when\.(\w+)$/);
       if (
         m &&
         [
@@ -216,8 +216,8 @@ export const WORK_CLAIMS: Record<string, (pv: CbProv, f: CbFacts, ctx: CbCtx) =>
       )
         checks.push(eff[m[1]] === pv.values[k]);
     });
-    var chose = HC.chosen((ctx._picks || {}).habitChoice);
-    var named: (slot: string, ok: number[], want: string[], loose?: boolean) => boolean = function (
+    const chose = HC.chosen((ctx._picks || {}).habitChoice);
+    const named: (slot: string, ok: number[], want: string[], loose?: boolean) => boolean = function (
       slot,
       ok,
       want,
@@ -235,12 +235,12 @@ export const WORK_CLAIMS: Record<string, (pv: CbProv, f: CbFacts, ctx: CbCtx) =>
     // Consistently, Usually, Sometimes, or Sometimes or Rarely for the
     // habits that would help), and they are the ones habitPlan names for
     // today's ratings (the help: habitSummary's one or two to build).
-    var plan = habitPlan(eff, f.family || '', ctx._rated || {});
+    const plan = habitPlan(eff, f.family || '', ctx._rated || {});
     if (_has(pv, 'habitStrengths')) checks.push(named('habitStrengths', [CONSISTENTLY], plan.ie));
     if (_has(pv, 'strongHabits')) checks.push(named('strongHabits', [CONSISTENTLY], plan.ie));
     Object.keys(HABIT_SLOTS).forEach(function (slot) {
       if (!_has(pv, slot)) return;
-      var part = _planPart(plan, slot);
+      const part = _planPart(plan, slot);
       checks.push((!!part || chose) && named(slot, HABIT_SLOTS[slot].at, part ? part.keys : [], true));
       if (part && !chose && HABIT_SLOTS[slot].form === 'help')
         checks.push(
@@ -270,9 +270,9 @@ export const WORK_CLAIMS: Record<string, (pv: CbProv, f: CbFacts, ctx: CbCtx) =>
     if (_has(pv, 'missingCount') && pv.values.missingCount !== String(_missingCount(f))) return false;
     // The Not Handed In frames: each slot as the facts give it now, and
     // present (a frame for one title is false once there are two).
-    var ms = missingSlots(f.notHandedIn);
-    var slots = { missingTitle: 'title', missingTitles: 'titles', missingMany: 'many', missingGroup: 'group' };
-    for (var k in slots)
+    const ms = missingSlots(f.notHandedIn);
+    const slots = { missingTitle: 'title', missingTitles: 'titles', missingMany: 'many', missingGroup: 'group' };
+    for (const k in slots)
       if (
         _has(pv, k) &&
         (!ms[(slots as Record<string, string>)[k]] || pv.values[k] !== ms[(slots as Record<string, string>)[k]])
@@ -282,7 +282,7 @@ export const WORK_CLAIMS: Record<string, (pv: CbProv, f: CbFacts, ctx: CbCtx) =>
   },
   // Marks on fewer of the class's marked work: the counts as said.
   marks: function (pv, f) {
-    var m = (f.grade && f.grade.marked) || {};
+    const m = (f.grade && f.grade.marked) || {};
     if (!(m.all > 0 && m.mine < m.all)) return false;
     if (_has(pv, 'markedMine') && pv.values.markedMine !== numberIn(m.mine)) return false;
     if (_has(pv, 'markedClass') && pv.values.markedClass !== numberIn(m.all)) return false;
@@ -301,25 +301,25 @@ export const WORK_CLAIMS: Record<string, (pv: CbProv, f: CbFacts, ctx: CbCtx) =>
   // The IE's deadline as the teacher picked it: never a sentence without
   // a real date ([date], or none picked).
   deadline: function (pv, f) {
-    var want = deadlineText(f.grade && f.grade.ieDeadline);
+    const want = deadlineText(f.grade && f.grade.ieDeadline);
     return reportPath(f) === 'ie' && !!want && _has(pv, 'ieDeadline') && pv.values.ieDeadline === want;
   },
   // The absences and lates as said: "missed three classes and been late
   // once", from the teacher's attendance for the term.
   attendance: function (pv, f) {
-    var checks = [];
+    const checks = [];
     if (_has(pv, 'attendance')) {
-      var want = attendanceText(f.absent, f.late);
+      const want = attendanceText(f.absent, f.late);
       checks.push(!!want && pv.values.attendance === want);
     }
     // A teacher's own sentence with the classes missed as a number.
     if (_has(pv, 'absentCount')) {
-      var a = Math.floor(Number(f.absent)) || 0;
+      const a = Math.floor(Number(f.absent)) || 0;
       checks.push(a > 0 && pv.values.absentCount === String(a));
     }
     // The attendance frames: each slot as the counts give it now, and
     // present (an absences-only frame is false once a late is entered).
-    var att = attendanceSlots(f.absent, f.late);
+    const att = attendanceSlots(f.absent, f.late);
     ['absentClasses', 'lateTimes', 'absentOnly', 'lateOnly'].forEach(function (k) {
       if (_has(pv, k)) checks.push(!!att[k] && pv.values[k] === att[k]);
     });
@@ -327,8 +327,8 @@ export const WORK_CLAIMS: Record<string, (pv: CbProv, f: CbFacts, ctx: CbCtx) =>
   },
   // The student's own words and self-assessment.
   studentWords: function (pv, f) {
-    var checks: boolean[] = [];
-    var said = { selfGood: 'good', selfHard: 'hard', goal: 'goal', plan: 'plan' };
+    const checks: boolean[] = [];
+    const said = { selfGood: 'good', selfHard: 'hard', goal: 'goal', plan: 'plan' };
     Object.keys(said).forEach(function (slot) {
       if (_has(pv, slot))
         checks.push(
@@ -337,7 +337,7 @@ export const WORK_CLAIMS: Record<string, (pv: CbProv, f: CbFacts, ctx: CbCtx) =>
               _quote((f.voice as unknown as Record<string, string>)[(said as Record<string, string>)[slot]]),
         );
     });
-    var conf = f.confidence || [];
+    const conf = f.confidence || [];
     (
       [
         ['selfStrong', 1],
@@ -345,7 +345,7 @@ export const WORK_CLAIMS: Record<string, (pv: CbProv, f: CbFacts, ctx: CbCtx) =>
       ] as [string, number][]
     ).forEach(function (pair) {
       if (!_has(pv, pair[0])) return;
-      var e = _byId(conf, _ids(pv, pair[0], 'confidence')[0]);
+      const e = _byId(conf, _ids(pv, pair[0], 'confidence')[0]);
       checks.push(
         !!e &&
           conf.length > 1 &&

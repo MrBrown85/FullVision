@@ -1,5 +1,5 @@
 /**
- * A real student card on the student page (S0-W1): s/app.ts asks the
+ * A real student card on the student page: s/app.ts asks the
  * student-submit edge function for the card, the check, the page, what was
  * opened, and Done.
  *
@@ -122,7 +122,7 @@ describe('a real card: the code, Is This You?, the Assignments list', () => {
     await page.click('[data-act="card-yes"]');
     // The page opens on Assignments.
     expect(page.root().querySelector('.sp-page-title').textContent).toBe('Assignments');
-    // `forms` is S4-F4's: the Reflections tab.
+    // `forms`: the Reflections tab.
     expect(routes(page)).toEqual(['card', 'verify', 'page', 'bulletins', 'quiz-list', 'rec-list', 'work', 'forms']);
     await scrollThroughAll(page);
     expect(routes(page)).toEqual([
@@ -159,7 +159,7 @@ describe('a real card: the code, Is This You?, the Assignments list', () => {
 
     // Scrolling through My Learning's rows left the page there.
     expect(page.root().querySelector('.sp-page-title').textContent).toBe('My Learning');
-    // The class's name and its block, as the board draws them (S4-F1).
+    // The class's name and its block, as the board draws them.
     expect(page.root().querySelector('.sp-head-title').textContent).toBe('Science 8');
     expect(page.root().querySelector('.sp-pill').textContent).toBe('Block B');
     // To Do, the oldest due date first; then Coming Up; then My Learning's Your Work, newest first.
@@ -1192,7 +1192,7 @@ describe('two pieces with the same date: the one made later counts later', () =>
     const sent = [piece(1, 'Sent First'), piece(2, 'Sent Second'), piece(3, 'Sent Third')];
     expect(await titles(sent)).toEqual(['Sent First', 'Sent Second', 'Sent Third']);
     expect(await titles(sent.slice().reverse())).toEqual(['Sent Third', 'Sent Second', 'Sent First']);
-    // The order assignments.js had before this change, for the same pieces.
+    // The order assignments.ts had before this change, for the same pieces.
     const before = list =>
       list
         .slice()
@@ -1225,8 +1225,7 @@ describe('two pieces with the same date: the one made later counts later', () =>
   });
 });
 
-/* The nine keys S4-M1 added to the page (migrations/local-test/
-   s4-m1-contract.md). The database sends them; the function's allow-list
+/* The nine keys added to the page on November 11 2026. The database sends them; the function's allow-list
    passes eight and never the teacher's name (DECISIONS, Nov 11). Demo Mode
    sends them, as the database does. */
 const S4M1 = {
@@ -1285,8 +1284,7 @@ describe('Demo Mode and a real card cannot drift', () => {
     // The sample class's reply before anything was opened (the walk above has opened its own).
     const sent = realIds(openStudentPage().T.demoPage(system));
     // The allow-list drops nothing the list reads: only the class id Demo Mode adds, and the
-    // teacher's name, which the function never sends (DECISIONS, Nov 11). The other eight
-    // S4-M1 keys pass.
+    // teacher's name, which the function never sends (DECISIONS, Nov 11). The other eight keys pass.
     const passed = cardReply(CARD_ROUTES.page, sent);
     const dropped = JSON.parse(JSON.stringify(sent));
     delete dropped.course.id;
@@ -1328,7 +1326,7 @@ describe('Demo Mode and a real card cannot drift', () => {
       Object.keys(samplePage(TODAY)).concat(['learning', 'show_my_learning']).sort(),
     );
     expect(reply.show_my_learning).toBe(true);
-    // The database's shape since S4-M1: every key the page had, and the five new ones on each piece.
+    // The database's shape since November 11 2026: every key the page had, and the five new ones on each piece.
     expect(Object.keys(contract).sort()).toEqual(
       Object.keys(samplePage(TODAY).assessments[0])
         .concat(S4M1.assessments)
@@ -1397,7 +1395,14 @@ describe('the page sends nothing anywhere else', () => {
       'https://cdn.example.com/x.js',
     ]);
     expect(html).toContain('<meta name="referrer" content="no-referrer" />');
-    for (const f of ['s/app.ts', 's/assignments.ts', 's/student-data.ts', 's/settings.ts', 's/icon-count.ts']) {
+    for (const f of [
+      's/app.ts',
+      's/demo-answers.ts',
+      's/assignments.ts',
+      's/student-data.ts',
+      's/settings.ts',
+      's/icon-count.ts',
+    ]) {
       const src = read(f);
       // The two things asked of `navigator`: the browser's lock that keeps Done
       // to one tab, and on a Chromebook the camera (Scan the Code With the
@@ -1415,14 +1420,17 @@ describe('the page sends nothing anywhere else', () => {
     // session (`b`, true or false), so Sign Out takes them all.
     const app = read('s/app.ts');
     expect(app.match(/localStorage\.setItem\(/g)).toHaveLength(1);
-    expect(app.match(/sessionStorage\./g)).toHaveLength(3);
-    expect(app).toContain('var kept = { t: s.token, x: s.expires, e: s.enrollment, z: z, b: s.badge };');
+    expect(app).not.toMatch(/sessionStorage/);
+    expect(read('s/demo-answers.ts').match(/sessionStorage\./g)).toHaveLength(3);
+    expect(app).toContain('const kept = { t: s.token, x: s.expires, e: s.enrollment, z: z, b: s.badge };');
     expect(app).toContain('localStorage.setItem(SESSION_KEY, JSON.stringify(kept));');
-    expect(app).toContain('var z = sizeOf(s.size) || undefined;');
+    expect(app).toContain('const z = sizeOf(s.size) || undefined;');
     expect(read('s/settings.ts')).toContain("return z === 'large' || z === 'larger' ? z : '';");
     expect(
       read('s/assignments.ts') + read('s/student-data.ts') + read('s/settings.ts') + read('s/icon-count.ts'),
     ).not.toMatch(/localStorage/);
+    // Demo Mode's answers hand the device's storage to StudentData to read its switches, and never write there.
+    expect(read('s/demo-answers.ts')).not.toMatch(/localStorage\./);
     // The address is only ever set to the page's own path.
     expect(app.match(/replaceState\(/g)).toHaveLength(1);
     expect(app).toContain("history.replaceState(null, '', location.pathname)");

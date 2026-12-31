@@ -8,10 +8,10 @@ import { SKILLS } from './skill-table.ts';
    skill }, or null when the table has none for its label. */
 /** @type {(family: string, label: string) => CbSkillRow | null} */
 export function skillOf(family: string, label: string): CbSkillRow | null {
-  var rows = SKILLS[family] || [];
-  var t = String(label || '');
+  const rows = SKILLS[family] || [];
+  const t = String(label || '');
   if (NO_SKILL_SET[family] && NO_SKILL_SET[family][t.toLowerCase()]) return null;
-  for (var i = 0; t && i < rows.length; i++)
+  for (let i = 0; t && i < rows.length; i++)
     if (rows[i].match.test(t)) return { key: rows[i].key, name: rows[i].name, skill: rows[i].skill };
   return null;
 }
@@ -22,8 +22,8 @@ export function skillOf(family: string, label: string): CbSkillRow | null {
    A cluster with no SKILLS key gets its own key, so no line written for a
    table skill is bound to it. null when the id is not in the bank. */
 export function bankEntry(bankId: string) {
-  var i = BANK_COMMENT.ids[bankId];
-  var row = i != null ? BANK_COMMENT.clusters[i] : null;
+  const i = BANK_COMMENT.ids[bankId];
+  const row = i != null ? BANK_COMMENT.clusters[i] : null;
   if (!row) return null;
   return {
     key: row[1] || 'bank.' + i,
@@ -42,9 +42,9 @@ export function bankEntry(bankId: string) {
    loaded. */
 /** @type {(bankId: string) => CbSetEntry | null} */
 export function setEntry(bankId: string): CbSetEntry | null {
-  var b = globalThis.BANK_SETS;
-  var i = b && b.ids && bankId ? b.ids[bankId] : null;
-  var r = i != null && b && b.rows ? b.rows[i] : null;
+  const b = globalThis.BANK_SETS;
+  const i = b && b.ids && bankId ? b.ids[bankId] : null;
+  const r = i != null && b && b.rows ? b.rows[i] : null;
   if (!r) return null;
   return {
     key: r[0],
@@ -58,7 +58,7 @@ export function setEntry(bankId: string): CbSetEntry | null {
 }
 
 export function isSensitive(c: Pick<CbComp, 'bankId'> | null | undefined) {
-  var e = c && c.bankId ? setEntry(c.bankId) : null;
+  const e = c && c.bankId ? setEntry(c.bankId) : null;
   return !!(e && e.sensitive);
 }
 
@@ -67,7 +67,7 @@ export function isSensitive(c: Pick<CbComp, 'bankId'> | null | undefined) {
 let _setsLoading = false;
 
 export function loadSets() {
-  var page = globalThis.document;
+  const page = globalThis.document;
   if (_setsLoading || globalThis.BANK_SETS || !page || !page.head || !page.createElement) return;
   _setsLoading = true;
   _fetchSets().then(function (ok) {
@@ -97,13 +97,13 @@ function _fetchSets(): Promise<boolean> {
 /** @type {(f: CbFacts, c: CbComp | null | undefined) => CbSkillRow | null} */
 export function skillFor(f: CbFacts, c: CbComp | null | undefined): CbSkillRow | null {
   if (!c || isSensitive(c)) return null;
-  var se = c.bankId ? setEntry(c.bankId) : null;
+  const se = c.bankId ? setEntry(c.bankId) : null;
   // A course set's own key, so no line written for a table skill (a
   // History frame for an Ethics competency) is bound to it.
-  var said = SkillWords.sayable;
+  const said = SkillWords.sayable;
   if (se && !SkillWords.canSay(se.phrase)) return null;
   if (se) return { key: 'set:' + se.key, name: c.name, skill: se.phrase, steps: said(se.steps), set: se };
-  var e = c.bankId ? bankEntry(c.bankId) : null;
+  const e = c.bankId ? bankEntry(c.bankId) : null;
   if (e && !SkillWords.canSay(e.phrase)) return null;
   if (e) return { key: e.key, name: c.name, skill: e.phrase, steps: said(e.steps) };
   return skillOf(f.family, c.name);

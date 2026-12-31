@@ -1,7 +1,7 @@
-/* Bulletins on the student's page (s/bulletins-view.js; docs/plans/
+/* Bulletins on the student's page (docs/plans/
    bulletins-plan.md B1d; the Bulletins Artboard, C1 to C3). Loaded by the
-   student page (s/index.html) and by the teacher's Preview as Student
-   (teacher/app.html). Every rule is under .sp-view (or is the question over
+   student page (s/index.html) and by the teacher's Preview as Student.
+   Every rule is under .sp-view (or is the question over
    the page, .sp-bulletin-ask) and every name starts sp-bulletin-, so nothing
    here touches a screen that is not Bulletins, and no ad blocker's list
    names it (tests/fixtures/adblock-hidden-names.txt).
@@ -115,7 +115,7 @@
   opacity: 0;
   transition: opacity 150ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
-/* Ticked: the circle fills dark and the check shows white, then the bar fades away (s/bulletins.js). */
+/* Ticked: the circle fills dark and the check shows white, then the bar fades away. */
 .sp-view .sp-bulletin-pinbar-ticked .sp-bulletin-pinbar-tick-icon circle {
   fill: #2b1d00;
 }
@@ -171,7 +171,7 @@
   font-size: 12px;
   font-weight: 700;
   color: #c0000f;
-  /* Brought into view, it stops below the header and the reminder's bar (s/bulletins.js measures both). */
+  /* Brought into view, it stops below the header and the reminder's bar (s/bulletins.ts measures both). */
   scroll-margin-top: calc(var(--sp-bulletin-under, 69px) + var(--sp-bulletin-pin, 0px) + 16px);
 }
 .sp-view .sp-bulletin-new::before,
@@ -206,7 +206,7 @@
   background: #e9e9eb;
   font-size: 15px;
   line-height: 1.4;
-  /* Brought into view, it stops below the header and the reminder's bar (s/bulletins.js measures both). */
+  /* Brought into view, it stops below the header and the reminder's bar (s/bulletins.ts measures both). */
   scroll-margin-top: calc(var(--sp-bulletin-under, 69px) + var(--sp-bulletin-pin, 0px) + 16px);
   scroll-margin-bottom: 96px;
 }
@@ -535,7 +535,7 @@
   font-weight: 700;
 }
 
-/* "Open this website in a new tab?" over the page (shared/website-ask.js),
+/* "Open this website in a new tab?" over the page,
    wholly above or wholly below the card that was tapped
    (StudentBulletinsView.placeAsk sets its top from the card's box). On
    <body>, outside the page and not zoomed, so its top is in the screen's own

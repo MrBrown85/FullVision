@@ -1,10 +1,9 @@
 /* Every message the teacher's Bulletins functions raise while they run, copied
-   from migrations/2026111801_bulletins.sql on the branch
+   from 2026111801_bulletins.sql (git tag before-lean) on the branch
    origin/claude/bulletins-b1a-database at commit fb3bebfa (B1a, migration M1).
    That file is not on this branch, so this list is a copy: when M1 changes, a
    message added or reworded there is added or reworded here, and
-   tests/bulletins-refusals.test.js checks that shared/data-bulletins.ts
-   (_BLT_REFUSALS) gives each one its own plain sentence.
+   tests/bulletins-refusals.test.js checks that the app gives each one its own plain sentence.
 
    raised   the message as the SQL writes it (a % is filled in by the server)
    example  the message as the server sends it

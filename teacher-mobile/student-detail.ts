@@ -1,5 +1,5 @@
 // @ts-check
-/* student-detail.js — Mobile student detail rendering helpers */
+/* student-detail.ts — Mobile student detail rendering helpers */
 import { readNewestFirst } from '../data-api/assessments.ts';
 import { onChange } from '../data-api/changes.ts';
 import { readClassObservations } from '../data-api/classObservations.ts';
@@ -23,15 +23,15 @@ import { initialsOf } from './student-card.ts';
 export const MStudentDetail = (function () {
   'use strict';
 
-  var MC = window.MComponents;
+  const MC = window.MComponents;
 
-  var LEVELS = PROF_LABELS as Record<number, string>;
+  const LEVELS = PROF_LABELS as Record<number, string>;
 
   /* What comes later (students' answers, the curriculum bank's wording) is drawn once, when it is here. */
-  var _waiting: Record<string, () => void> = {};
+  const _waiting: Record<string, () => void> = {};
   function _drawWhen(what: string, isHere: () => boolean, draw: () => void) {
     if (_waiting[what]) _waiting[what]();
-    var stop = onChange(function () {
+    const stop = onChange(function () {
       if (!isHere()) return;
       stop();
       delete _waiting[what];
@@ -42,9 +42,9 @@ export const MStudentDetail = (function () {
 
   /* The five newest scores, the oldest of them first. Those of one piece stay in the order it lists what it measures. */
   function _newestScores(all: CompetencyScores['scores']) {
-    var runs: CompetencyScores['scores'][number][][] = [];
+    const runs: CompetencyScores['scores'][number][][] = [];
     all.forEach(function (s) {
-      var run = runs[0];
+      const run = runs[0];
       if (run && run[0].date === s.date && run[0].assessmentId === s.assessmentId) run.push(s);
       else runs.unshift([s]);
     });
@@ -58,7 +58,7 @@ export const MStudentDetail = (function () {
       '<div class="m-sec-timeline">' +
       _newestScores(all)
         .map(function (s) {
-          var shortDate = new Date(s.date + 'T00:00:00').toLocaleDateString('en-CA', {
+          const shortDate = new Date(s.date + 'T00:00:00').toLocaleDateString('en-CA', {
             month: 'short',
             day: 'numeric',
           });
@@ -91,18 +91,18 @@ export const MStudentDetail = (function () {
      teacher marked Missing or Excused says so, and only the rest is "not yet scored". */
   // html-safe: the words are the levels' names and counts
   function _insightHtml(classId: ClassId, sid: StudentId, standing: CompetencyStanding, scores: CompetencyScores) {
-    var run = scores.run;
+    const run = scores.run;
     if (!run) {
-      var words = scores.scores.length ? '' : unscored(classId, standing.id, readPieces(classId, sid));
+      const words = scores.scores.length ? '' : unscored(classId, standing.id, readPieces(classId, sid));
       return words
         ? '<div class="m-sec-insight m-sec-insight-alert">' + words.split('\n').map(MC.esc).join('<br>') + '</div>'
         : '';
     }
-    var first = '<strong>' + LEVELS[run.first] + '</strong>';
+    const first = '<strong>' + LEVELS[run.first] + '</strong>';
     if (run.isSame)
       return '<div class="m-sec-insight">Consistently ' + first + ' across ' + run.count + ' assessments</div>';
     if (run.first === run.last) return '';
-    var isUp = run.last > run.first;
+    const isUp = run.last > run.first;
     return (
       '<div class="m-sec-insight ' +
       (isUp ? 'm-sec-insight-up">Improving' : 'm-sec-insight-down">Dropped') +
@@ -116,7 +116,7 @@ export const MStudentDetail = (function () {
 
   // html-safe: the name goes through MC.esc; the level's words are the data layer's; the rest is built escaped above
   function _renderSectionCard(classId: ClassId, sid: StudentId, standing: CompetencyStanding) {
-    var scores = readCompetencyScores(classId, sid, standing.id);
+    const scores = readCompetencyScores(classId, sid, standing.id);
     return (
       '<div class="m-section-card" role="button" tabindex="0" aria-expanded="false" data-action="m-toggle-section" data-sec="' +
       MC.esc(standing.id) +
@@ -145,13 +145,13 @@ export const MStudentDetail = (function () {
      the level's descriptor and the next step toward the level above. The
      level word follows the class's grading style. A bank competency's
      wording loads the first time and fills in place. */
-  var _bankAsked = false;
+  let _bankAsked = false;
   // The class last drawn, for the refresh once the bank's wording lands.
-  var _nowClass: ClassId | null = null;
+  let _nowClass: ClassId | null = null;
   // html-safe: the level word, the descriptor and the step go through MC.esc
   function _secNowHtml(classId: ClassId, sid: StudentId, standing: CompetencyStanding) {
     _nowClass = classId;
-    var words = readCompetencyScores(classId, sid, standing.id);
+    const words = readCompetencyScores(classId, sid, standing.id);
     if (!words.canDo && !words.next) return '';
     if (words.awaitsWording && !_bankAsked) {
       _bankAsked = true;
@@ -164,7 +164,7 @@ export const MStudentDetail = (function () {
       );
       askForWording();
     }
-    var word = standing.now.word;
+    const word = standing.now.word;
     return (
       '<div class="m-sec-now" data-sid="' +
       MC.esc(sid) +
@@ -177,14 +177,14 @@ export const MStudentDetail = (function () {
     );
   }
   function _refreshNow() {
-    var classId = _nowClass;
+    const classId = _nowClass;
     if (!classId) return;
-    var here = classId;
+    const here = classId;
     document.querySelectorAll('.m-section-card[data-sec] .m-sec-now').forEach(function (box) {
-      var card = box.closest('.m-section-card') as Element;
-      var sid = box.getAttribute('data-sid');
+      const card = box.closest('.m-section-card') as Element;
+      const sid = box.getAttribute('data-sid');
       if (!sid) return;
-      var one = readCompetencyStandings(here, toStudentId(sid)).competencies.find(function (each) {
+      const one = readCompetencyStandings(here, toStudentId(sid)).competencies.find(function (each) {
         return each.id === card.getAttribute('data-sec');
       });
       // html-safe: _secNowHtml escapes the level word, descriptor and step (MC.esc)
@@ -194,15 +194,15 @@ export const MStudentDetail = (function () {
 
   function _shortDay(dateStr: string | null | undefined) {
     if (!dateStr) return '';
-    var d = new Date(String(dateStr).slice(0, 10) + 'T00:00:00');
-    return isNaN(d as unknown as number) ? '' : d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
+    const d = new Date(String(dateStr).slice(0, 10) + 'T00:00:00');
+    return isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
   }
 
   /* ── The student's own words (questionnaires) ─────────────── */
   function _voiceDay(iso: string | null | undefined) {
     if (!iso) return '';
-    var t = new Date(String(iso).length === 10 ? iso + 'T12:00:00' : iso);
-    return isNaN(t as unknown as number) ? '' : t.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
+    const t = new Date(String(iso).length === 10 ? iso + 'T12:00:00' : iso);
+    return isNaN(t.getTime()) ? '' : t.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
   }
   /* ── The profile ─────────────────────────────────────────────────
      The student's own words first (the board "Profile New"): who they are
@@ -210,15 +210,15 @@ export const MStudentDetail = (function () {
      what you have noticed, their reflections, then All Work and
      Competencies, each opening in place (<details>, so a tap needs no
      script). To Grade is not here: it is the Students card's. */
-  var CHEVRON =
+  const CHEVRON =
     '<svg class="m-sp-chev" width="8" height="13" viewBox="0 0 8 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 1.5l5 5-5 5"/></svg>';
-  var LOCK =
+  const LOCK =
     '<svg width="16" height="18" viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="8" width="12" height="9" rx="2"/><path d="M5 8V5.5a3 3 0 016 0V8"/></svg>';
 
   // html-safe: the words go through MC.esc
   function _bubble(text: string, clamp: boolean) {
     // The cut is on the text inside the bubble: padding on the cut box would show a sixth line.
-    var bubble =
+    const bubble =
       '<div class="m-sp-bubble">' +
       (clamp ? '<div class="m-sp-clamp">' + MC.esc(text) + '</div>' : MC.esc(text)) +
       '</div>';
@@ -283,7 +283,7 @@ export const MStudentDetail = (function () {
     return String(text)
       .split(/([-\s]+)/)
       .map(function (part) {
-        var shout = part.length > 1 && /[A-Z]/.test(part) && part === part.toUpperCase();
+        const shout = part.length > 1 && /[A-Z]/.test(part) && part === part.toUpperCase();
         return shout ? '<b>' + MC.esc(part) + '</b>' : MC.esc(part);
       })
       .join('');
@@ -300,7 +300,7 @@ export const MStudentDetail = (function () {
 
   // What they answered to one of the questions every class is asked, '' when they didn't.
   function _aboutPart(about: AboutMe | null, part: AboutMe['answers'][number]['part']) {
-    var found = about
+    const found = about
       ? about.answers.find(function (each) {
           return each.part === part;
         })
@@ -317,17 +317,17 @@ export const MStudentDetail = (function () {
 
   // html-safe: titles, dates and answers go through MC.esc
   function _reflectionsHtml(classId: ClassId, sent: Voice['sent']) {
-    var answered: string[] = [];
-    var rows = '';
+    const answered: string[] = [];
+    let rows = '';
     sent.forEach(function (one) {
       if (!one.answers.length) return;
       answered.push(one.id);
-      var qa = one.answers.map(function (each) {
+      const qa = one.answers.map(function (each) {
         return _qa(each.question, each.answer, false);
       });
       rows += _row(one.title || 'Reflection', _voiceDay(one.at), qa.join(''));
     });
-    var missing = _unanswered(classId, answered)
+    const missing = _unanswered(classId, answered)
       .map(function (one) {
         return _flatRow(one.title || 'Reflection', 'Not Answered');
       })
@@ -357,16 +357,16 @@ export const MStudentDetail = (function () {
 
   // html-safe: names, answers, titles and dates go through MC.esc; the badges, the observation cards, the work and the competencies are built escaped below and by MObserve.studentCards
   function _profileHtml(p: Profile) {
-    var st = p.st;
-    var cid = p.cid;
-    var first = st.shortName || st.name;
-    var a = p.voice ? p.voice.about : null;
-    var c = p.voice ? p.voice.checkIn : null;
+    const st = p.st;
+    const cid = p.cid;
+    const first = st.shortName || st.name;
+    const a = p.voice ? p.voice.about : null;
+    const c = p.voice ? p.voice.checkIn : null;
 
     // Who they are.
-    var say = a ? a.sayName : '';
-    var line = (say ? _sayHtml(say) : '') + (say && st.pronouns ? ' · ' : '') + MC.esc(st.pronouns);
-    var alerts =
+    const say = a ? a.sayName : '';
+    const line = (say ? _sayHtml(say) : '') + (say && st.pronouns ? ' · ' : '') + MC.esc(st.pronouns);
+    const alerts =
       p.badges +
       (st.flagged ? '<span class="m-sp-chip m-sp-chip-alert">Flagged</span>' : '') +
       (p.concerns
@@ -379,9 +379,9 @@ export const MStudentDetail = (function () {
           (p.concerns === 1 ? ' Open Concern' : ' Open Concerns') +
           ' ›</span></button>'
         : '');
-    var langs = _aboutPart(a, 'languages');
-    var learns = _aboutPart(a, 'learns');
-    var facts =
+    const langs = _aboutPart(a, 'languages');
+    const learns = _aboutPart(a, 'learns');
+    const facts =
       (langs
         ? langs
             .split(/,\s*/)
@@ -391,7 +391,7 @@ export const MStudentDetail = (function () {
             })
             .join('')
         : '') + (learns ? '<span class="m-sp-chip">' + MC.esc('Learns Best ' + _titleCase(learns)) + '</span>' : '');
-    var who =
+    const who =
       '<section class="m-sp-card m-sp-who"><div class="m-sp-who-top"><span class="m-sp-avatar" style="background:' +
       MC.avatarColor(st.id) +
       '">' +
@@ -410,8 +410,8 @@ export const MStudentDetail = (function () {
       '">+ Observe</button></section>';
 
     // The private note, behind a tap.
-    var note = a ? a.note : '';
-    var noteHtml = note
+    const note = a ? a.note : '';
+    const noteHtml = note
       ? '<details class="m-sp-card m-sp-note"><summary>' +
         LOCK +
         '<span class="m-sp-row-label">' +
@@ -424,25 +424,25 @@ export const MStudentDetail = (function () {
       : '';
 
     // Their goal: the course goal and its check-in, then a Core Competency goal.
-    var goalBody = '';
-    var goal = a ? a.goal : '';
+    let goalBody = '';
+    const goal = a ? a.goal : '';
     if (goal) goalBody += _bubble(goal, true);
-    var status = c ? c.status : '';
-    var next = c ? c.next : '';
+    const status = c ? c.status : '';
+    const next = c ? c.next : '';
     if (status) goalBody += '<span class="m-sp-chip m-sp-chip-status">' + MC.esc(status) + '</span>';
     if (next) goalBody += _bubble(next, true);
-    var core = c ? c.core : '';
-    var coreGoal = c ? c.coreGoal : '';
+    const core = c ? c.core : '';
+    const coreGoal = c ? c.coreGoal : '';
     if (core)
       goalBody +=
         '<div class="m-sp-label">' +
         MC.esc('Core Competency: ' + core) +
         '</div>' +
         (coreGoal ? _bubble(coreGoal, true) : '');
-    var goalHtml = goalBody ? _card(first + '’s Goal', _voiceDay((c && c.at) || (a && a.at)), goalBody) : '';
+    const goalHtml = goalBody ? _card(first + '’s Goal', _voiceDay((c && c.at) || (a && a.at)), goalBody) : '';
 
     // About Me: what they are good at, what is hard, outside school, then the rest.
-    var aboutBody = '';
+    let aboutBody = '';
     if (a) {
       [
         { question: 'Good At', answer: _aboutPart(a, 'goodAt') },
@@ -458,11 +458,11 @@ export const MStudentDetail = (function () {
           if (each.answer) aboutBody += _qa(each.question, each.answer, true);
         });
     }
-    var aboutHtml = aboutBody ? _card('About Me', _voiceDay(a && a.at), aboutBody) : '';
+    const aboutHtml = aboutBody ? _card('About Me', _voiceDay(a && a.at), aboutBody) : '';
 
     // What you have noticed: the newest observation, then all of them.
-    var notes = p.notes;
-    var noticed = notes.length
+    const notes = p.notes;
+    const noticed = notes.length
       ? _card(
           'What You’ve Noticed',
           '',
@@ -473,8 +473,8 @@ export const MStudentDetail = (function () {
         )
       : '';
 
-    var reflections = p.voice ? _reflectionsHtml(toClassId(cid), p.voice.sent) : '';
-    var tail =
+    const reflections = p.voice ? _reflectionsHtml(toClassId(cid), p.voice.sent) : '';
+    const tail =
       '<section class="m-sp-card m-sp-rows">' +
       _row('All Work', '', p.assessHtml) +
       _row('Competencies', '', p.compsHtml) +
@@ -485,7 +485,7 @@ export const MStudentDetail = (function () {
   /* One piece in All Work, opening its grading screen on this student. */
   // html-safe: the title, the score, the day and the category go through MC.esc; ids are escaped
   function _workRowHtml(classId: ClassId, sid: StudentId, piece: StudentPiece, hasCategory: boolean) {
-    var cell = readCellShown(classId, sid, piece.id);
+    const cell = readCellShown(classId, sid, piece.id);
     return (
       '<div class="m-assess-compact" role="button" tabindex="0" data-action="m-assess-grade" data-sid="' +
       MC.esc(sid) +
@@ -528,8 +528,8 @@ export const MStudentDetail = (function () {
 
   // html-safe: a count, and rows built escaped above
   function _allWorkHtml(classId: ClassId, sid: StudentId) {
-    var pieces = readPieces(classId, sid);
-    var missing = pieces.filter(function (piece) {
+    const pieces = readPieces(classId, sid);
+    const missing = pieces.filter(function (piece) {
       return piece.status === 'missing';
     }).length;
     return (
@@ -539,7 +539,7 @@ export const MStudentDetail = (function () {
         : '<div class="m-empty" style="padding:20px"><div class="m-empty-subtitle">No assessments yet</div></div>') +
       readNewestFirst(classId)
         .map(function (a) {
-          var piece = pieces.find(function (each) {
+          const piece = pieces.find(function (each) {
             return each.id === a.id;
           });
           return piece ? _workRowHtml(classId, sid, piece, a.categoryId !== null) : '';
@@ -552,8 +552,8 @@ export const MStudentDetail = (function () {
   // html-safe: a folder's name and note go through MC.esc; its level's words are the data layer's
   function _competenciesHtml(classId: ClassId, sid: StudentId) {
     _bankAsked = false; // asked again with each profile, since it doesn't come without the internet
-    var all = readCompetencyStandings(classId, sid);
-    var cards = function (ids: CompetencyStanding['id'][] | readonly CompetencyStanding['id'][]) {
+    const all = readCompetencyStandings(classId, sid);
+    const cards = function (ids: CompetencyStanding['id'][] | readonly CompetencyStanding['id'][]) {
       return all.competencies
         .filter(function (each) {
           return ids.indexOf(each.id) >= 0;
@@ -604,14 +604,14 @@ export const MStudentDetail = (function () {
   // html-safe: names, titles, goals, reflections and observation text go through MC.esc; colours are the data layer's or constants; MObserve.studentCards is checked.
   function renderDetail(opts: { cid: string; sid: string; renderBadges: (st: Student) => string }) {
     if (!_isRedrawn) hideWords(); // hidden again each time the page opens
-    var classId = toClassId(opts.cid);
-    var st = readStudents(classId, 'lastName').find(function (each) {
+    const classId = toClassId(opts.cid);
+    const st = readStudents(classId, 'lastName').find(function (each) {
       return each.id === opts.sid;
     });
     if (!st) return '<div class="m-screen"><div class="m-empty">Student not found</div></div>';
 
     // The sync dot is where a sync problem shows.
-    var nav = MC.navBar({
+    const nav = MC.navBar({
       id: 'student-detail',
       title: st.name,
       backLabel: 'Students',
@@ -619,7 +619,7 @@ export const MStudentDetail = (function () {
     });
     // Each Ministry designation by its code and name ("P Gifted"), as the desktop header shows them, then the IEP / MOD /
     // ELL badges. A support flag, ELL among them, is only its badge.
-    var desPills = st.designations
+    const desPills = st.designations
       .filter(function (des) {
         return des.code in BC_DESIGNATIONS;
       })
@@ -653,9 +653,9 @@ export const MStudentDetail = (function () {
      (the class is-long); opened, it keeps its button, now Less. A
      ResizeObserver measures it when it is laid out, and again if the
      width or the text size changes. */
-  var _measure: ResizeObserver | null = null;
+  let _measure: ResizeObserver | null = null;
   function _fits(box: HTMLElement) {
-    var answer = box.closest('.m-sp-answer');
+    const answer = box.closest('.m-sp-answer');
     if (!answer || box.classList.contains('is-open')) return;
     answer.classList.toggle('is-long', box.scrollHeight > box.clientHeight + 1);
   }
@@ -684,28 +684,28 @@ export const MStudentDetail = (function () {
   }
 
   /* Draws the open profile again in place, where it is scrolled. */
-  var _isRedrawn = false;
+  let _isRedrawn = false;
   function refreshPanels(cid: string) {
-    var screen = document.getElementById('m-screen-student-detail');
+    const screen = document.getElementById('m-screen-student-detail');
     if (!screen) return;
-    var desc: { sid?: string } | null = null;
+    let desc: { sid?: string } | null = null;
     try {
       desc = JSON.parse(screen.getAttribute('data-restore') || 'null');
     } catch (e) {
       desc = null;
     }
     if (!desc || !desc.sid) return;
-    var tmp = document.createElement('div');
+    const tmp = document.createElement('div');
     if (!window.MStudents || !MStudents.renderDetail) return;
     // html-safe: MStudents.renderDetail escapes its text (checked where the shell places it).
     _isRedrawn = true;
     tmp.innerHTML = MStudents.renderDetail(cid, desc.sid);
     _isRedrawn = false;
-    var fresh = tmp.querySelector('#m-st-panel-profile');
-    var panel = screen.querySelector('#m-st-panel-profile');
+    const fresh = tmp.querySelector('#m-st-panel-profile');
+    const panel = screen.querySelector('#m-st-panel-profile');
     if (fresh && panel) {
       // A row the teacher has open stays open.
-      var open = Array.prototype.map.call(panel.querySelectorAll('details'), function (d) {
+      const open = Array.prototype.map.call(panel.querySelectorAll('details'), function (d) {
         return d.open;
       });
       // html-safe: the panel comes from MStudents.renderDetail above.
@@ -736,22 +736,22 @@ export const MStudentDetail = (function () {
      makes. The sheet closes and the profile is drawn again, so the chip's
      count is right at once. */
   function followUp(cid: string, sid: string, obId: string, kind: string) {
-    var classId = toClassId(cid);
-    var noteId = toObservationId(obId);
-    var named = FOLLOW_UPS.find(function (each) {
+    const classId = toClassId(cid);
+    const noteId = toObservationId(obId);
+    const named = FOLLOW_UPS.find(function (each) {
       return each.id === kind;
     });
-    var all = function () {
-      var note = readClassObservations(classId).find(function (each) {
+    const all = function () {
+      const note = readClassObservations(classId).find(function (each) {
         return each.id === noteId && each.studentId === sid;
       });
       return note ? note.followUps : [];
     };
-    var had = all().map(function (each) {
+    const had = all().map(function (each) {
       return each.id;
     });
     if (!saveFollowUp(classId, noteId, null, { kind: named ? (named.id as FollowUpKind) : null, text: '' })) return;
-    var added = all().find(function (each) {
+    const added = all().find(function (each) {
       return had.indexOf(each.id) < 0;
     });
     MC.dismissSheet();
@@ -766,14 +766,14 @@ export const MStudentDetail = (function () {
 
   if (typeof document !== 'undefined')
     document.addEventListener('click', function (e) {
-      var el = e.target && (e.target as Element).closest ? (e.target as Element).closest('[data-sp-action]') : null;
+      const el = e.target && (e.target as Element).closest ? (e.target as Element).closest('[data-sp-action]') : null;
       if (!el) return;
-      var action = el.getAttribute('data-sp-action');
-      var cid = el.getAttribute('data-cid');
-      var sid = el.getAttribute('data-sid');
+      const action = el.getAttribute('data-sp-action');
+      const cid = el.getAttribute('data-cid');
+      const sid = el.getAttribute('data-sid');
       if (action === 'more') {
-        var box = (el.parentNode as Node & ParentNode).querySelector('.m-sp-clamp');
-        var openNow = (box as Element).classList.toggle('is-open');
+        const box = (el.parentNode as Node & ParentNode).querySelector('.m-sp-clamp');
+        const openNow = (box as Element).classList.toggle('is-open');
         el.setAttribute('aria-expanded', String(openNow));
         el.textContent = openNow ? 'Less' : 'More';
       } else if (action === 'observe') observeFrom(cid as string, sid as string);

@@ -1,12 +1,9 @@
 /**
  * The student page as a browser loads it: a context of its own holding the
- * scripts s/index.html runs (its classic tags, then its entry's files), in its order, and nothing else. tests/setup.js
- * loads shared/data.ts for every test file; this context has no data layer,
- * so shared/calc.ts runs here on s/student-data.ts alone, as it does on a
- * student's phone.
+ * scripts s/index.html runs (its classic tags, then its entry's files), in its order, and nothing else. It has no
+ * data layer, as on a student's phone.
  *
- * A module the page imports later (an import() in its files, docs/plans/
- * es-modules-plan.md slice 9) is fetched as a browser would: its path from
+ * A module the page imports later (an import() in its files) is fetched as a browser would: its path from
  * s/ goes on `fetched` (its address with any ?retry=N on `fetchedAs`), and
  * it runs in the context a moment later; a second import of the same address
  * gets the same run, and one that failed is fetched again, as today's
@@ -20,8 +17,8 @@
  * fetchedAs, net, store, start, click, type, choose, submit, tick, settle, run,
  * watchGlobals, showAll }.
  * fetch is a stand-in for the student-submit function. It records every
- * call and answers from `replies`, with one exception. Since S0-W1 the page
- * puts every typed or scanned code to the function's `card` route before it
+ * call and answers from `replies`, with one exception. The page puts every typed or scanned code to the function's
+ * `card` route before it
  * opens it as a slip. The stand-in answers that question as the real
  * function answers a slip's code or one nobody holds, { ok: false, error:
  * 'not_found' }, and records it in `probes`, so `calls` and `replies` stay
@@ -57,8 +54,7 @@
  * false) tells every observer which of the rows it watches are in view.
  *
  * watchGlobals(files) finds every global name those files read that the
- * page does not define (a reader the teacher's apps get from
- * shared/data.ts, say) and returns a Set that fills with each such name as
+ * page does not define and returns a Set that fills with each such name as
  * the page's code reaches for it, behind a `typeof` guard or not.
  * spyGlobals(names) returns a Set that fills with each of those globals as
  * the page's code reads it.
@@ -122,13 +118,24 @@ function engineCode(file) {
    so its own names stay its own, as in a browser, and what it offers reaches the page through its bridge. */
 export function asScript(file) {
   const module = sourceTypeOf(codeOf(String(file), readFileSync(file, 'utf8'))) === 'module';
-  const text = withImports(appSource(file), relative(ROOT, file), module);
-  return module ? '{' + engineCode(file) + text + '\n}' : text;
+  const text = withImports(appSource(file, { own: true }), relative(ROOT, file), module);
+  return module ? '{' + engineCode(file) + text + '\n' + sharedConstants(file) + '}' : text;
+}
+
+/* A module's exported constants, put on the page's window for the files that import them. Its functions are there
+   already: one declared in a block reaches the window by itself. */
+function sharedConstants(file) {
+  const ast = parse(codeOf(String(file), readFileSync(file, 'utf8')), { ecmaVersion: 'latest', sourceType: 'module' });
+  return ast.body
+    .filter(st => st.type === 'ExportNamedDeclaration' && st.declaration?.type === 'VariableDeclaration')
+    .flatMap(st => st.declaration.declarations.map(d => d.id.name))
+    .map(name => `if (window.${name} === undefined) window.${name} = ${name};\n`)
+    .join('');
 }
 
 /** The scripts s/index.html runs, as paths from the repo root, in the order a browser runs them: its classic tags
     (all ahead of its entry), then the files its one entry module imports, in the entry's order (s/entry.js, written
-    by scripts/modules/entry.mjs; docs/plans/es-modules-plan.md, slice 10). shared/entry-guard.js is left out: it
+    by scripts/modules/entry.mjs). shared/entry-guard.js is left out: it
     watches the entry's own tag, which no test loads. */
 export function studentPageScripts() {
   const html = readFileSync(resolve(ROOT, 's/index.html'), 'utf8');
@@ -532,7 +539,7 @@ export function openStudentPage(opts = {}) {
       find(sel).dispatchEvent(new window.Event('click', { bubbles: true }));
       await settle();
     },
-    /* All Assignments (the header's list button, S4-F1): every piece in one
+    /* All Assignments (the header's list button): every piece in one
        list, as the page drew it before To Do, Sent and Back. A tab's
        switch draws at once, so nothing needs waiting for. Nothing happens
        when it is already showing, or when no card's page is up. */

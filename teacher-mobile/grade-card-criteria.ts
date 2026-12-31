@@ -30,7 +30,7 @@ const _critIds = (cell: Cell, row: MarkingRow) =>
 function _sixBtnsHtml(cell: Cell, { marking, row }: FoundCriterion, current: number) {
   return marking.levels
     .map(function (level) {
-      var on = current === level.key;
+      const on = current === level.key;
       return (
         '<button class="m-score-btn m-level-btn m-six-btn' +
         (on ? ' m-score-active' : '') +
@@ -56,27 +56,27 @@ const _suggestedKey = (cell: Cell, row: MarkingRow): number | null =>
   readSuggested(cell.classId, cell.studentId, cell.assessmentId)[row.id] ?? null;
 
 export function _checklistHtml(cell: Cell, { marking, row }: FoundCriterion) {
-  var ticked = readMarked(cell.classId, cell.studentId, cell.assessmentId).ticked;
-  var suggested = _suggestedKey(cell, row) || 0;
+  const ticked = readMarked(cell.classId, cell.studentId, cell.assessmentId).ticked;
+  const suggested = _suggestedKey(cell, row) || 0;
   // On a Six-Point rubric the levels are its six scores, in their words.
-  var cur = _keyNow(cell, row.id);
-  var name = function (level: MarkingLevel | undefined) {
+  const cur = _keyNow(cell, row.id);
+  const name = function (level: MarkingLevel | undefined) {
     return marking.hasOwnLevels ? _ownLabel(level) : level ? _levelName(level.key) : '';
   };
-  var head = suggested ? 'Suggested: ' + name(_levelAt(marking, suggested)) : 'No Level Suggested Yet';
-  var hint = !suggested
+  const head = suggested ? 'Suggested: ' + name(_levelAt(marking, suggested)) : 'No Level Suggested Yet';
+  const hint = !suggested
     ? 'Tick what you saw. A level is suggested when all of its boxes are ticked.'
     : cur && cur !== suggested
       ? 'You picked ' + name(_levelAt(marking, cur)) + '. Ticks keep your choice until you clear the level.'
       : // The level already matches the ticks: nothing to explain.
         '';
-  var html =
+  let html =
     '<div class="m-checklist"><div class="m-checklist-head">' +
     MC.esc(head) +
     '</div>' +
     (hint ? '<div class="m-checklist-hint">' + MC.esc(hint) + '</div>' : '');
   marking.levels.forEach(function (level) {
-    var boxes = row.levels.find(({ key }) => key === level.key)?.checks || [];
+    const boxes = row.levels.find(({ key }) => key === level.key)?.checks || [];
     if (!boxes.length) return;
     html +=
       '<div class="m-checklist-level"><div class="m-checklist-level-name l' +
@@ -106,8 +106,8 @@ export function _notScoredHtml(cell: Cell, { marking, rows }: OwnRubric) {
     '<div class="m-paper-crits">' +
     rows
       .map(function (row, i: number) {
-        var level = _critState(cell, row.id).level;
-        var now = !level
+        const level = _critState(cell, row.id).level;
+        const now = !level
           ? 'Not scored'
           : marking.hasOwnLevels
             ? _ownLabel(_levelAt(marking, _keyNow(cell, row.id)))
@@ -149,9 +149,9 @@ function _critLevelBtnsHtml(cell: Cell, { marking, row }: FoundCriterion, state:
        like for this criterion, in the order of the track. */
 // html-safe: titles and descriptors go through MC.esc; tones and levels are numbers
 function _levelWordsHtml({ marking, row }: FoundCriterion) {
-  var items = marking.levels
+  const items = marking.levels
     .map(function (level) {
-      var text = (row.levels.find(({ key }) => key === level.key)?.words || '').trim();
+      const text = (row.levels.find(({ key }) => key === level.key)?.words || '').trim();
       if (!text) return '';
       return (
         '<div class="m-level-words-item l' +
@@ -171,7 +171,7 @@ function _levelWordsHtml({ marking, row }: FoundCriterion) {
        in its own head). */
 // html-safe: the words go through MC.esc; the tone is a number
 function _suggestedHtml(cell: Cell, { marking, row }: FoundCriterion) {
-  var level = _levelAt(marking, _suggestedKey(cell, row) || 0);
+  const level = _levelAt(marking, _suggestedKey(cell, row) || 0);
   return level
     ? '<div class="m-crit-suggested l' +
         level.level +
@@ -184,10 +184,10 @@ function _suggestedHtml(cell: Cell, { marking, row }: FoundCriterion) {
        it, an Advanced Rubric's checklist or a Standard rubric's level words. */
 // html-safe: the name goes through MC.esc; ids are ours; the count is a number
 function _critNameHtml(cell: Cell, row: MarkingRow, more: { advanced: boolean; open: boolean } | null) {
-  var name = MC.esc(row.name);
+  const name = MC.esc(row.name);
   if (!more) return '<span class="m-crit-name">' + name + '</span>';
-  var ticked = readMarked(cell.classId, cell.studentId, cell.assessmentId).ticked;
-  var count = row.levels.flatMap(({ checks }) => checks).filter(({ id }) => ticked.includes(id)).length;
+  const ticked = readMarked(cell.classId, cell.studentId, cell.assessmentId).ticked;
+  const count = row.levels.flatMap(({ checks }) => checks).filter(({ id }) => ticked.includes(id)).length;
   return (
     '<button type="button" class="m-crit-name m-crit-toggle" data-action="m-grade-checks"' +
     _critIds(cell, row) +
@@ -202,20 +202,20 @@ function _critNameHtml(cell: Cell, row: MarkingRow, more: { advanced: boolean; o
   );
 }
 /* One criterion: its name, − and + and the comment beside it, then the track.
-       `more`: a ⋯ after the comment button (a row of a group's split card, teacher-mobile/grade-group-rows.js). */
+       `more`: a ⋯ after the comment button (a row of a group's split card, teacher-mobile/grade-group-rows.ts). */
 // html-safe: names and descriptors go through MC.esc; ids and levels are ours or numbers; _checklistHtml, _levelWordsHtml, MCritOwn.html and MC.levelButtonsHTML are checked
 export function _criterionGroupHtml(cell: Cell, critId: string, more?: string) {
-  var found = _findCriterion(cell.classId, cell.assessmentId, critId);
+  const found = _findCriterion(cell.classId, cell.assessmentId, critId);
   if (!found) return '';
-  var row = found.row;
-  var state = _critState(cell, row.id);
+  const row = found.row;
+  const state = _critState(cell, row.id);
   // A Six-Point criterion: six scores, no ±, an Advanced checklist.
-  var six = found.marking.hasOwnLevels;
-  var current = six ? _levelAt(found.marking, _keyNow(cell, row.id)) : undefined;
-  var btns = six ? _sixBtnsHtml(cell, found, current ? current.key : 0) : _critLevelBtnsHtml(cell, found, state);
-  var advanced = found.marking.kind === 'advanced' && row.levels.some(({ checks }) => checks.length > 0);
-  var detail = advanced || row.levels.some(({ words }) => !!words.trim());
-  var open = detail && !!Grading._openChecks[cell.studentId + ':' + cell.assessmentId + ':' + row.id];
+  const six = found.marking.hasOwnLevels;
+  const current = six ? _levelAt(found.marking, _keyNow(cell, row.id)) : undefined;
+  const btns = six ? _sixBtnsHtml(cell, found, current ? current.key : 0) : _critLevelBtnsHtml(cell, found, state);
+  const advanced = found.marking.kind === 'advanced' && row.levels.some(({ checks }) => checks.length > 0);
+  const detail = advanced || row.levels.some(({ words }) => !!words.trim());
+  const open = detail && !!Grading._openChecks[cell.studentId + ':' + cell.assessmentId + ':' + row.id];
   return (
     '<div class="m-score-group m-crit-group" data-sid="' +
     cell.studentId +
@@ -255,7 +255,7 @@ export function _criterionGroupHtml(cell: Cell, critId: string, more?: string) {
        that is open, the last comment the teacher wrote on this criterion
        waits as a suggestion (MGradeLook.suggestion); a tap fills it in. */
 function _critCommentHtml(cell: Cell, row: MarkingRow) {
-  var text = _critComment(cell, row.id);
+  const text = _critComment(cell, row.id);
   return (
     '<textarea class="m-crit-comment" rows="1" maxlength="500" placeholder="Comment" aria-label="Comment on ' +
     MC.esc(row.name) +
@@ -276,7 +276,7 @@ function _critCommentHtml(cell: Cell, row: MarkingRow) {
        the levels. */
 // html-safe: the name goes through MC.esc; the ids are ours; the rest is fixed markup.
 function _critCommentBtnHtml(cell: Cell, row: MarkingRow) {
-  var has = !!_critComment(cell, row.id) || MCritOwn.hasLines(cell, row.id);
+  const has = !!_critComment(cell, row.id) || MCritOwn.hasLines(cell, row.id);
   return (
     '<button type="button" class="m-crit-comment-btn' +
     (has ? ' is-on' : '') +

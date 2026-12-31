@@ -198,5 +198,3 @@ interface MkState {
   laid?: { w: number; h: number; ox: number; oy: number } | null;
   frame?: number;
 }
-
-// ── shared/grade-state.ts: the Draft and Returned rule ──

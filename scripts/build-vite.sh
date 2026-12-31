@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The Vite build (docs/plans/vite-plan.md), into dist-vite/ or the folder named. scripts/build.sh, which Netlify runs,
+# The Vite build, into dist-vite/ or the folder named. scripts/build.sh, which Netlify runs,
 # calls this for dist/ and then adds what only a deploy needs. The four pages and their bundles come from
 # vite.config.mjs; the rest is copied here as written. tests/vite-build.test.js runs this into a folder of its own and
 # fails if a page, or an address the app loads by text, is missing.
@@ -22,7 +22,7 @@ copy index.html launch.html privacy.html manifest.json s/manifest.json sw.js fav
 copy curriculum_data.js curriculum_by_course.json curriculum_crosswalk.json
 copy vendor assets shared/handout-frame.html
 
-# The files kept classic on purpose (es-modules-plan.md, "What stays classic"): the workers and what they load with
+# The files kept classic on purpose: the workers and what they load with
 # importScripts, the scripts that run before the first paint, and the guard that speaks when an entry cannot run.
 copy shared/audio-squeeze-{worker,opus,pcm,read,resample,stream,webm}.js
 copy shared/scan-label-{worker,look}.js shared/transcribe-worker.js

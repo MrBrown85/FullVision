@@ -1,4 +1,4 @@
-// What belongs to the whole of the new web app and not to a page (docs/plans/settings-parity.md, "The Whole App"). Each
+// What belongs to the whole of the new web app and not to a page. Each
 // test names its line there.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';

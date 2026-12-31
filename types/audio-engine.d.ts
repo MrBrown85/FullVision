@@ -1,4 +1,4 @@
-// Globals for the audio-engine slice (docs/plans/audio-submissions-plan.md). Declared here, read through types/globals.d.ts.
+// Globals for the audio-engine slice. Declared here, read through types/globals.d.ts.
 
 /** A kept range of one part's file, placed on the whole timeline (RecordingModel.segments). */
 interface AudioSegment {

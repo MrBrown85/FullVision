@@ -1,8 +1,8 @@
 // @ts-check
 import type { RecScreen } from './rec.ts';
-/* rec-script.js — "Show Script" while recording (artboards 28 and 11): the
+/* rec-script.ts — "Show Script" while recording (artboards 28 and 11): the
    student's own Write in FullVision writing for this piece, read from the writing
-   already on the device (s/writing-drafts.js), drawn as lines in a card with
+   already on the device (s/writing-drafts.ts), drawn as lines in a card with
    the line being read in a band. A− and A+ change its size; Scroll by Itself
    moves it at Slow, Medium or Fast while the recording runs, and the student's
    own scrolling takes over from where they left it.
@@ -15,12 +15,12 @@ import type { RecLive } from './rec-flow.ts';
 import type { StudentPageState } from './student.ts';
 export const RecScript = (function () {
   'use strict';
-  var U = window.RecUi;
-  var SIZES = [16, 18, 20, 24, 28, 32];
-  var SPEEDS = { slow: 14, medium: 28, fast: 48 }; // pixels a second at 20 px type
-  var raf = 0;
-  var pos = 0;
-  var last = 0;
+  const U = window.RecUi;
+  const SIZES = [16, 18, 20, 24, 28, 32];
+  const SPEEDS = { slow: 14, medium: 28, fast: 48 }; // pixels a second at 20 px type
+  let raf = 0;
+  let pos = 0;
+  let last = 0;
 
   /**
    * A send-shaped key for the writing already kept for this piece.
@@ -33,11 +33,11 @@ export const RecScript = (function () {
    * The script's lines, or null when this piece has no writing.
    **/
   function linesOf(S: StudentPageState, R: RecScreen) {
-    var W = window.Writing;
-    var M = window.WritingModel;
-    var d = W && W.on() ? W.draftOf(keyOf(S, R)) : null;
+    const W = window.Writing;
+    const M = window.WritingModel;
+    const d = W && W.on() ? W.draftOf(keyOf(S, R)) : null;
     if (!d || !d.chars || !M) return null;
-    var lines = M.plainText(d.doc as WmDoc)
+    const lines = M.plainText(d.doc as WmDoc)
       .split(/\n+/)
       .map((t: string) => t.trim())
       .filter(Boolean);
@@ -48,7 +48,7 @@ export const RecScript = (function () {
    * Asks for the writing, then calls back with its lines once (or null).
    **/
   function prefetch(S: StudentPageState, R: RecScreen, done: (lines: string[] | null) => void) {
-    var W = window.Writing;
+    const W = window.Writing;
     if (!W || !W.on()) return done(null);
     Promise.resolve(W.prefetch(keyOf(S, R))).then(
       function () {
@@ -64,8 +64,8 @@ export const RecScript = (function () {
    * The script card and its controls.
    **/
   function html(live: RecLive, lines: string[]) {
-    var sc = live.script;
-    var speed = { slow: 'Slow', medium: 'Medium', fast: 'Fast' } as Record<string, string>;
+    const sc = live.script;
+    const speed = { slow: 'Slow', medium: 'Medium', fast: 'Fast' } as Record<string, string>;
     return (
       '<div class="sp-rec-script-head"><span class="sp-rec-script-title">Script</span><div class="sp-rec-sizes">' +
       '<button type="button" class="sp-rec-size" data-act="rec-script-smaller" aria-label="Smaller text"' +
@@ -104,11 +104,11 @@ export const RecScript = (function () {
 
   /** Marks the line being read: the one across the card's upper third.*/
   function band(box: Element) {
-    var at = box.getBoundingClientRect().top + box.clientHeight * 0.33;
-    var found = false;
+    const at = box.getBoundingClientRect().top + box.clientHeight * 0.33;
+    let found = false;
     box.querySelectorAll('.sp-rec-line').forEach(function (el) {
-      var r = el.getBoundingClientRect();
-      var now = !found && r.bottom > at;
+      const r = el.getBoundingClientRect();
+      const now = !found && r.bottom > at;
       if (now) found = true;
       el.classList.toggle('is-now', now);
       el.classList.toggle('is-past', !found);
@@ -125,9 +125,9 @@ export const RecScript = (function () {
    **/
   function run(live: RecLive, moving: () => boolean) {
     stop();
-    var found = document.getElementById('sp-rec-script');
+    const found = document.getElementById('sp-rec-script');
     if (!found) return;
-    var box = found;
+    const box = found;
     pos = box.scrollTop;
     last = 0;
     band(box);
@@ -137,7 +137,7 @@ export const RecScript = (function () {
     };
     function step(t: number) {
       if (!document.body.contains(box)) return;
-      var sc = live.script;
+      const sc = live.script;
       if (last && sc.auto && moving()) {
         pos = Math.min(
           box.scrollHeight,
@@ -156,9 +156,9 @@ export const RecScript = (function () {
    * A press on the script's own controls, changed in place so the script keeps its place.
    **/
   function control(act: string, el: Element, R: RecScreen) {
-    var live = R.live;
+    const live = R.live;
     if (!live || !live.script) return;
-    var sc = live.script;
+    const sc = live.script;
     if (act === 'rec-script-toggle') {
       sc.on = !sc.on;
       return window.RecStudent.paint();
@@ -166,7 +166,7 @@ export const RecScript = (function () {
     if (act === 'rec-script-auto') {
       sc.auto = !sc.auto;
       el.setAttribute('aria-checked', String(sc.auto));
-      var sw = el.querySelector('.sp-rec-switch');
+      const sw = el.querySelector('.sp-rec-switch');
       if (sw) sw.classList.toggle('on', sc.auto);
     }
     if (act === 'rec-script-speed') {
@@ -177,10 +177,10 @@ export const RecScript = (function () {
     }
     if (act === 'rec-script-smaller' || act === 'rec-script-larger') {
       sc.size = Math.max(0, Math.min(SIZES.length - 1, sc.size + (act === 'rec-script-larger' ? 1 : -1)));
-      var card = document.getElementById('sp-rec-script');
+      const card = document.getElementById('sp-rec-script');
       if (card) card.style.fontSize = SIZES[sc.size] + 'px';
-      var s1 = document.querySelector('[data-act="rec-script-smaller"]');
-      var s2 = document.querySelector('[data-act="rec-script-larger"]');
+      const s1 = document.querySelector('[data-act="rec-script-smaller"]');
+      const s2 = document.querySelector('[data-act="rec-script-larger"]');
       if (s1) (s1 as HTMLButtonElement).disabled = sc.size <= 0;
       if (s2) (s2 as HTMLButtonElement).disabled = sc.size >= SIZES.length - 1;
     }

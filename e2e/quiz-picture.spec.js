@@ -7,7 +7,7 @@ import { openDemo } from './student-screens.js';
    Escape, Close or a press outside it close it, the focus back on View Full Size; the picture, its card and View Full
    Size fit at each Text Size in the page's font and a wide one, at 390 px and the 246 px the largest Text Size lays
    out at; then sent, returned, and the picture under its question read back. In WebKit too
-   (e2e/webkit/student/quiz-picture.txt). The Quiz Creator's side: e2e/quiz-creator-picture.spec.js.
+   (e2e/webkit/student/quiz-picture.txt).
    QUIZ_SHOTS=<folder> keeps a picture of each. */
 
 const WIDE =

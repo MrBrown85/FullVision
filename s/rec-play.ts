@@ -1,7 +1,7 @@
 // @ts-check
-/* rec-play.js — playing on the student's Your Recording screens: one part,
+/* rec-play.ts — playing on the student's Your Recording screens: one part,
    the whole recording (Play All), a take on Listen Back, or the saved bit of
-   a stopped recording. One player at a time (shared/audio-player.js, which
+   a stopped recording. One player at a time (shared/audio-player.ts, which
    plays the kept ranges of several files as one timeline); starting another
    stops the first.
 
@@ -14,9 +14,9 @@
 export const RecPlay = (function () {
   'use strict';
 
-  var cur: { key: string; player: AudioPlayerApi; total: number; off: () => void; root: Element | null } | null = null;
-  var host: Element | null = null;
-  var rate = 1;
+  let cur: { key: string; player: AudioPlayerApi; total: number; off: () => void; root: Element | null } | null = null;
+  let host: Element | null = null;
+  let rate = 1;
 
   function fmt(ms: number) {
     return window.RecordingModel.fmt(Math.max(0, ms));
@@ -27,8 +27,8 @@ export const RecPlay = (function () {
    **/
   function show(key: string, ms: number, playing: boolean) {
     if (!host) return;
-    var total = cur ? cur.total : 0;
-    var q =
+    const total = cur ? cur.total : 0;
+    const q =
       '[data-play="' + key + '"],[data-ptime="' + key + '"],[data-pbars="' + key + '"],[data-pwords="' + key + '"]';
     host.querySelectorAll<HTMLElement>(q).forEach(function (el: HTMLElement) {
       if (el.dataset.play) el.classList.toggle('is-playing', playing);
@@ -36,8 +36,8 @@ export const RecPlay = (function () {
       if (el.dataset.ptime) el.textContent = fmt(ms) + ' / ' + fmt(total);
       if (el.dataset.pwords) el.textContent = playing ? 'Pause · ' + fmt(ms) : el.dataset.idle || '';
       if (el.dataset.pbars) {
-        var on = Math.floor((total ? ms / total : 0) * el.children.length);
-        for (var i = 0; i < el.children.length; i++)
+        const on = Math.floor((total ? ms / total : 0) * el.children.length);
+        for (let i = 0; i < el.children.length; i++)
           el.children[i].classList.toggle('on', i < on && (playing || ms > 0));
       }
     });
@@ -45,7 +45,7 @@ export const RecPlay = (function () {
 
   function stop() {
     if (!cur) return;
-    var c = cur;
+    const c = cur;
     cur = null;
     c.off();
     try {
@@ -80,10 +80,10 @@ export const RecPlay = (function () {
       return;
     }
     stop();
-    var src = source();
-    var player = window.AudioPlayer.create(src);
-    var total = player.duration();
-    var offs = [
+    const src = source();
+    const player = window.AudioPlayer.create(src);
+    const total = player.duration();
+    const offs = [
       player.on('time', function (ms: number) {
         if (cur && cur.player === player) show(key, ms, player.playing());
       }),

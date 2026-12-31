@@ -25,7 +25,7 @@ async function make(say: Say, save: (file: Blob, name: string) => void): Promise
 
 const excel = (): unknown => fieldsOf(globalThis)['ExcelJS'];
 
-/** The Mac has ExcelJS packed with the rest (scripts/teacher-pack/mac.mjs), and is never without it. */
+/** The Mac has ExcelJS packed with the rest, and is never without it. */
 function library(): Promise<unknown> {
   if (excel()) return Promise.resolve(excel());
   return new Promise((resolve, reject) => {

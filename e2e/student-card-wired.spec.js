@@ -23,7 +23,7 @@ import {
 } from './student-card-fake.js';
 
 /* A real student card on the student page, /s/#CODE (docs/plans/
-   student-page-build-plan.md, S0-W1), against the built site with the live
+   student-page-build-plan.md), against the built site with the live
    site's CSP. The student-submit function is not deployed with the card's
    routes and nothing here calls it: every request to it is answered in the
    test by the function's own handler and routes with a stand-in database

@@ -2,10 +2,10 @@
 /* A quiz's Ordering on the student page (Quiz Answers Board, Stage 4, slice T4; board Types2): the items in a list,
    each with Move Up and Move Down. They start in the order the student's try shows them (the server mixes them once,
    when the try starts, so the right order turns up only by chance), and that order is not an answer: the first move
-   makes one, every item's id once in the student's order (shared/quiz-order.js). A move swaps the item with its
+   makes one, every item's id once in the student's order (shared/quiz-order.ts). A move swaps the item with its
    neighbour where it stands, glides both (FLIP; a fade under Reduce Motion), keeps the focus on the button pressed
-   and says the new place to a screen reader. s/quiz-model.js reads the reply and the answer through kept, s/question-
-   kinds.js draws through body, s/quiz.js moves through pressed and place. Text reaches the HTML only through esc. */
+   and says the new place to a screen reader. s/quiz-model.ts reads the reply and the answer through kept, s/question-
+   kinds.ts draws through body, s/quiz.ts moves through pressed and place. Text reaches the HTML only through esc. */
 import { ICON16_GRIP, icon16 } from '../shared/html.ts';
 import { quizOrderForm, quizOrderText, quizOrderWords } from '../shared/quiz-order.ts';
 import { quizTryChoices } from '../shared/quiz-try-rules.ts';
@@ -131,8 +131,8 @@ export const StudentQuizOrder = (function () {
     });
   }
 
-  /* Demo Mode's sample quiz asks this last when the quizTypes switch is on (s/quiz.js): the question as the `quiz`
-     route sends it, its items mixed as a try mixes them (shared/quiz-try-rules.js), its key, and the answer its
+  /* Demo Mode's sample quiz asks this last when the quizTypes switch is on (s/quiz.ts): the question as the `quiz`
+     route sends it, its items mixed as a try mixes them (shared/quiz-try-rules.ts), its key, and the answer its
      returned try holds, two of the four steps kept. */
   const STEPS = ['Ask a question', 'Make a prediction', 'Run the test', 'Record the results', 'Draw a conclusion'];
   const items = STEPS.map((t, i) => ({ id: 'dq9-s' + (i + 1), text: t }));

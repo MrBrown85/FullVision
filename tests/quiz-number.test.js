@@ -1,10 +1,10 @@
 /**
- * Number With a Unit (Quiz Answers Board, Stage 4, slice T5; docs/decisions/2026-12-05-quiz-type-storage.md, 6): a
+ * Number With a Unit (Quiz Answers Board, Stage 4, slice T5; docs/decisions/topics/quizzes.md, 6): a
  * number typed as text read the same way on both sides (shared/quiz-number.ts), the body and rules as save_quiz checks
- * them (shared/data-quiz-kinds.ts), Count As Right's form, how the student's page reads, draws and keeps it (the unit
+ * them, Count As Right's form, how the student's page reads, draws and keeps it (the unit
  * beside the box, the "= 2.25" read-back, the keyboard), and Demo Mode's sample quizzes with their rows, the points
- * given by hand To Assess, and Class Results. The marking: tests/quiz-overrides-golden.test.js. The edge function:
- * tests/student-submit-quiz-routes.test.js. The Quiz Creator: tests/quiz-creator.test.js.
+ * given by hand To Assess, and Class Results. The edge function:
+ * tests/student-submit-quiz-routes.test.js.
  */
 import { appSource } from './helpers/app-source.js';
 import './setup.js';

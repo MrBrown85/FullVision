@@ -1,7 +1,6 @@
 // Sending the work a teacher adds for a student, and what became of it. Pages are kept on this device first and go up by
 // themselves. Until the server has answered nobody is told that they are in. Replace Them names the work the teacher saw,
-// so whenever it lands it can take the place of nothing else (Colin, Dec 23 2026, docs/plans/add-work-parity.md, "Faults in
-// Today's Add Work").
+// so whenever it lands it can take the place of nothing else (Colin, Dec 23 2026).
 import type { Cell } from './marks.ts';
 import type { WorkPage } from './workPages.ts';
 import { may } from './access.ts';

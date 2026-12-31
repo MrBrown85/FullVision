@@ -1,5 +1,5 @@
 /**
- * The audio engine (docs/plans/audio-submissions-plan.md, slice A1) on a real
+ * The audio engine on a real
  * page: the student page, served with the live site's CSP (media-src 'self'
  * blob:), before any card signs in. Chromium's fake microphone plays a beep.
  *

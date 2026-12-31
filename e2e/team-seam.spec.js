@@ -1,6 +1,6 @@
 /**
- * Work Together's data seam in the real pages, in Demo Mode (docs/plans/audio-submissions-plan.md, "The teams
- * seam"): the student page's TeamData and the teacher apps' TeamRequests load with the page, answer, and change
+ * Work Together's data seam in the real pages, in Demo Mode: the student page's TeamData and the teacher apps'
+ * TeamRequests load with the page, answer, and change
  * the piece's own groups so the grader's units follow. With the flag off nothing changes: the sample's Light
  * Refraction Lab keeps its one pair. No screen is drawn here; G2 and G3 build them on this seam.
  */

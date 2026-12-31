@@ -1,5 +1,5 @@
 // Print from the rebuilt Grader, in Demo Mode: the app's own print box over it, on the student who is open, and the mark by
-// their name after it. The lines are docs/plans/grader-parity.md's.
+// their name after it. The lines are grader-parity.md (git tag before-lean)'s.
 import { expect, test } from '@playwright/test';
 import { openDemo } from './new-app-demo.js';
 import { comment, grader, HANNAH, nameShown, openGradebook, openGrader } from './new-grader.js';

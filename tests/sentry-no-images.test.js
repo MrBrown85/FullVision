@@ -1,5 +1,5 @@
 /**
- * Sentry never receives an image (S8-F2). A photo of student work can show a
+ * Sentry never receives an image. A photo of student work can show a
  * name, a face or a hand, and Sentry's region is not Canada. The same harness
  * as tests/sentry-scrub.test.js: shared/sentry-init.js run with a stub
  * Sentry, its beforeSend and beforeBreadcrumb fed a real JPEG (one of Demo

@@ -1,6 +1,6 @@
 // @ts-check
 /* A Matching question's answer, read the same way on the student page and in the teacher's app (Quiz Answers Board,
-   Stage 4, slice T3; docs/decisions/2026-12-05-quiz-type-storage.md 4). Its body is { items, reuse }: the items to
+   Stage 4, slice T3; docs/decisions/topics/quizzes.md 4). Its body is { items, reuse }: the items to
    match, each { id, text }, and Matches Can Repeat; its choices are the matches, Extra Matches among them. An answer
    is each item's id to a match's id, an item not matched left out. Nothing here marks an answer: layer/grades/ does
    (quizMatchRight). */

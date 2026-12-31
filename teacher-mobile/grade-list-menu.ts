@@ -20,11 +20,11 @@ function _shortNames(classId: ClassId, sids: readonly StudentId[]) {
     .join(', ');
 }
 /* The ⋯ on a row: Grade the N Waiting (from the first waiting), Add
-       Work for the N Not In (the not-in pile, S7-F3), Work Wall (S14-F1,
+       Work for the N Not In (the not-in pile), Work Wall (
        work-wall.ts) and Grade Everyone (the whole class, in roster
        order). */
 // The row menu's icons (paths inside a 24-unit box).
-var _MENU_ICONS = {
+const _MENU_ICONS = {
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
   grid: '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
@@ -32,21 +32,21 @@ var _MENU_ICONS = {
   scan: '<path d="M7 3h7l4 4v14H7z"/><path d="M4 12h16"/>',
 };
 export function openRowMenu(cid: string, aid: string, from: HTMLElement | null | undefined) {
-  var classId = toClassId(cid);
-  var id = toAssessmentId(aid);
-  var a = readAssessment(classId, id);
+  const classId = toClassId(cid);
+  const id = toAssessmentId(aid);
+  const a = readAssessment(classId, id);
   if (!a || MGradeQuiz.menu(cid, a)) return;
-  var takes = takesWork(classId, id);
-  var waiting = takes ? (readReturnLists(classId, id)?.toGrade ?? []) : [];
-  var students = readStudents(classId, 'lastName');
+  const takes = takesWork(classId, id);
+  const waiting = takes ? (readReturnLists(classId, id)?.toGrade ?? []) : [];
+  const students = readStudents(classId, 'lastName');
   // no "27/27 graded" count (Colin, Dec 6 2026, the grey text audit)
-  var meta = [_categoryName(classId, a), _dayText(a.assigned)].filter(Boolean);
-  var firstSt = students.find(st => st.id === waiting[0]);
-  var notIn = _notIn(classId, id);
+  const meta = [_categoryName(classId, a), _dayText(a.assigned)].filter(Boolean);
+  const firstSt = students.find(st => st.id === waiting[0]);
+  const notIn = _notIn(classId, id);
   // Split a Scan is offered where the computer offers Add Work for the Class: someone hands in their own.
-  var units = readGradeUnits(classId, id);
-  var splits = a.scoring !== 'dibels' && (!units || units.some(unit => !unit.group));
-  var item = function (attrs: string, title: string, sub: string, action: string | null, icon: string) {
+  const units = readGradeUnits(classId, id);
+  const splits = a.scoring !== 'dibels' && (!units || units.some(unit => !unit.group));
+  const item = function (attrs: string, title: string, sub: string, action: string | null, icon: string) {
     return (
       '<button type="button" class="m-tg-menu-item" data-action="' +
       (action || 'm-grade-assess') +

@@ -1,5 +1,5 @@
 // The rules every score in the rebuilt Gradebook keeps (features/gradebook/), its undo, and what is beside a name, in
-// Demo Mode. Each test names the lines of docs/plans/gradebook-parity.md it holds.
+// Demo Mode. Each test names the lines of gradebook-parity.md (git tag before-lean) it holds.
 import { expect, test } from '@playwright/test';
 import { NEW_APP } from './new-app.js';
 import { chooseCell, grader } from './new-grader.js';

@@ -21,7 +21,7 @@ const MC = window.MComponents;
        does not take the focus from a field, so Return saves them first:
        nothing typed is left behind as a new draft on a grade just returned. */
 export function _saveTyped(cid: string, sid: string) {
-  var card = document.querySelector('.m-swiper-card[data-sid="' + sid + '"]');
+  const card = document.querySelector('.m-swiper-card[data-sid="' + sid + '"]');
   if (!card) return;
   (card.querySelectorAll('.m-pts-input') as NodeListOf<HTMLInputElement>).forEach(function (inp) {
     commitPointsInput(cid, inp);
@@ -30,8 +30,8 @@ export function _saveTyped(cid: string, sid: string) {
 }
 /* The same for the comments alone, points being half typed until their field is left. */
 export function _saveComments(cid: string, sid: string) {
-  var mark = document.querySelector('.m-swiper-card [data-sid="' + sid + '"]');
-  var card = mark && mark.closest('.m-swiper-card');
+  const mark = document.querySelector('.m-swiper-card [data-sid="' + sid + '"]');
+  const card = mark && mark.closest('.m-swiper-card');
   if (!card) return;
   (card.querySelectorAll('.m-crit-comment') as NodeListOf<HTMLTextAreaElement>).forEach(function (el) {
     _saveCritComment(cid, el);
@@ -46,16 +46,16 @@ export function _saveComments(cid: string, sid: string) {
 // Comment tapped: show the criterion's box and put the cursor in it.
 export function openCritComment(btn: HTMLElement) {
   if (MCritOwn.openOwnRow(btn)) return; // a member's own row: their line alone
-  var group = btn.closest('.m-crit-group');
-  var box = (group && group.querySelector('.m-crit-comment')) as HTMLTextAreaElement | null;
+  const group = btn.closest('.m-crit-group');
+  const box = (group && group.querySelector('.m-crit-comment')) as HTMLTextAreaElement | null;
   if (!box) return;
   box.hidden = false;
-  var own = (group as Element).querySelector('.m-crit-own-wrap') as HTMLElement | null;
+  const own = (group as Element).querySelector('.m-crit-own-wrap') as HTMLElement | null;
   if (own) own.hidden = false;
   // The last comment written on this criterion waits under an empty box.
-  var suggest = (group as Element).querySelector('.m-crit-suggest') as HTMLElement | null;
+  const suggest = (group as Element).querySelector('.m-crit-suggest') as HTMLElement | null;
   if (suggest) {
-    var last = MGradeLook.suggestion(
+    const last = MGradeLook.suggestion(
       Grading._swiperCid as string,
       Grading._swiperAid as string,
       suggest.dataset.critid as string,
@@ -67,8 +67,8 @@ export function openCritComment(btn: HTMLElement) {
 }
 // The suggestion tapped: it becomes this student's comment.
 export function useSuggestion(btn: HTMLElement) {
-  var group = btn.closest('.m-crit-group');
-  var box = (group && group.querySelector('.m-crit-comment')) as HTMLTextAreaElement | null;
+  const group = btn.closest('.m-crit-group');
+  const box = (group && group.querySelector('.m-crit-comment')) as HTMLTextAreaElement | null;
   if (!box) return;
   box.hidden = false;
   box.value = ((btn.querySelector('span') as HTMLElement).textContent as string).trim();
@@ -82,22 +82,22 @@ export function useSuggestion(btn: HTMLElement) {
 // and the tap would land on what moved into its place.
 export function _closeEmptyCritComment(el: HTMLTextAreaElement) {
   if (el.value.trim()) return;
-  var group = el.closest && el.closest('.m-crit-group');
-  var own = (group && group.querySelector('.m-crit-own-wrap')) as HTMLElement | null;
+  const group = el.closest && el.closest('.m-crit-group');
+  const own = (group && group.querySelector('.m-crit-own-wrap')) as HTMLElement | null;
   if (own && !own.hidden) return;
   // A tap on the suggestion is not leaving: it ends the box's focus first.
-  var suggest = (group && group.querySelector('.m-crit-suggest')) as HTMLElement | null;
+  const suggest = (group && group.querySelector('.m-crit-suggest')) as HTMLElement | null;
   if (suggest && !suggest.hidden) return;
   el.hidden = true;
 }
 export function _saveCritComment(cid: string, el: HTMLTextAreaElement) {
-  var key = el.dataset.sid + ':' + el.dataset.aid + ':' + el.dataset.critid;
+  const key = el.dataset.sid + ':' + el.dataset.aid + ':' + el.dataset.critid;
   clearTimeout(Grading._commentTimers[key]);
   delete Grading._commentTimers[key];
-  var found = _findCriterion(cid, el.dataset.aid as string, el.dataset.critid as string);
+  const found = _findCriterion(cid, el.dataset.aid as string, el.dataset.critid as string);
   if (!found) return;
-  var cell = cellOf(cid, el.dataset.sid as string, el.dataset.aid as string);
-  var text = el.value.trim();
+  const cell = cellOf(cid, el.dataset.sid as string, el.dataset.aid as string);
+  const text = el.value.trim();
   if (text === _critComment(cell, found.row.id)) return;
   giveRowComment(cell, found.row.id, 'comment', text);
   if (text) MGradeLook.rememberComment(cid, el.dataset.aid as string, el.dataset.critid as string, text);
@@ -106,37 +106,37 @@ export function _saveCritComment(cid: string, el: HTMLTextAreaElement) {
 }
 // The Comment button filled, or not, as the comment now is.
 function _markCritCommentBtn(el: HTMLElement, name: string, has: boolean) {
-  var group = el.closest && el.closest('.m-crit-group');
-  var btn = group && group.querySelector('.m-crit-comment-btn');
+  const group = el.closest && el.closest('.m-crit-group');
+  const btn = group && group.querySelector('.m-crit-comment-btn');
   if (!btn) return;
   btn.classList.toggle('is-on', has);
   btn.setAttribute('aria-label', (has ? 'Edit the comment on ' : 'Comment on ') + name);
 }
-// The Line for One Student (teacher-mobile/crit-own.js) borrows these.
+// The Line for One Student (teacher-mobile/crit-own.ts) borrows these.
 MCritOwn.configure({
   syncReturnBar: _syncReturnBar,
   fit: _fitCritComment,
   timers: Grading._commentTimers,
 });
 export function _saveOverallComment(cid: string, el: HTMLTextAreaElement) {
-  var key = el.dataset.sid + ':' + el.dataset.aid;
+  const key = el.dataset.sid + ':' + el.dataset.aid;
   clearTimeout(Grading._commentTimers[key]);
   delete Grading._commentTimers[key];
-  var cell = cellOf(cid, el.dataset.sid as string, el.dataset.aid as string);
-  var text = el.value.trim();
+  const cell = cellOf(cid, el.dataset.sid as string, el.dataset.aid as string);
+  const text = el.value.trim();
   if (text === readBoxes(cell.classId, cell.studentId, cell.assessmentId).comment) return;
   typeInBox(cell, text);
   _syncReturnBar();
 }
 // + and − step within the same limit as typing: 0 up to the bonus cap.
 export function adjustPointsScore(cid: string, sid: string, aid: string, delta: number, maxPts: number) {
-  var cell = cellOf(cid, sid, aid);
-  var current = readMark(cell).points || 0;
-  var next = Math.max(0, Math.min(maxPts * POINTS_EXTRA_CREDIT_FACTOR, current + delta));
+  const cell = cellOf(cid, sid, aid);
+  const current = readMark(cell).points || 0;
+  const next = Math.max(0, Math.min(maxPts * POINTS_EXTRA_CREDIT_FACTOR, current + delta));
   typePoints(cell, next);
   MC.haptic();
   // Update display
-  var el = document.getElementById('m-pts-' + sid + '-' + aid) as HTMLInputElement | null;
+  const el = document.getElementById('m-pts-' + sid + '-' + aid) as HTMLInputElement | null;
   if (el) el.value = formatPoints(next);
   _updatePointsPct(cid, sid, aid, next, maxPts);
   _updateGraded(cid, aid, sid);
@@ -145,9 +145,9 @@ export function adjustPointsScore(cid: string, sid: string, aid: string, delta: 
 /* The % beside the points field, as the desktop shows it: "bonus" under
        it above the maximum, nothing with no score. */
 export function _updatePointsPct(cid: string, sid: string, aid: string, value: number | null, max: number) {
-  var el = document.getElementById('m-pts-pct-' + sid + '-' + aid);
+  const el = document.getElementById('m-pts-pct-' + sid + '-' + aid);
   if (el) el.innerHTML = pointsPctHtml(value, max, 0);
-  var fac = document.getElementById('m-pts-fac-' + sid + '-' + aid);
+  const fac = document.getElementById('m-pts-fac-' + sid + '-' + aid);
   if (fac) fac.textContent = scoreTyped(cellOf(cid, sid, aid), value === null ? '' : String(value)).factored;
 }
 const REFUSED_MS = 6000;
@@ -155,17 +155,17 @@ const REFUSED_MS = 6000;
        clears, a typed 0 is a score, a typo ("abc", or 155 for 15.5) puts back
        the saved score, and leaving the field unchanged saves nothing. */
 export function commitPointsInput(cid: string, inp: HTMLInputElement) {
-  var sid = inp.dataset.sid as string;
-  var aid = inp.dataset.aid as string;
-  var cell = cellOf(cid, sid, aid);
-  var max = parseFloat(inp.dataset.max as string) || 100;
-  var prev = readMark(cell).points;
-  var typed = readPoints(cell, inp.value, firstNameOf(studentAt(cid, sid)));
-  var back = !!inp.dataset.revert; // Escape puts the saved score back
+  const sid = inp.dataset.sid as string;
+  const aid = inp.dataset.aid as string;
+  const cell = cellOf(cid, sid, aid);
+  const max = parseFloat(inp.dataset.max as string) || 100;
+  const prev = readMark(cell).points;
+  const typed = readPoints(cell, inp.value, firstNameOf(studentAt(cid, sid)));
+  const back = !!inp.dataset.revert; // Escape puts the saved score back
   delete inp.dataset.revert;
   // Return has often moved on to the next student by then, so it is said over the bar, naming them.
   if (!back && typed.problem) MC.showToast(typed.problem, { low: true, duration: REFUSED_MS });
-  var raw = back ? prev : typed.points;
+  const raw = back ? prev : typed.points;
   inp.value = raw != null ? formatPoints(raw) : '';
   _updatePointsPct(cid, sid, aid, raw, max);
   if (raw === prev) return;

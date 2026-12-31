@@ -22,7 +22,7 @@ export const CompetencyWording = (function () {
   'use strict';
 
   function _sentence(t: unknown) {
-    var s = String(t || '').trim();
+    let s = String(t || '').trim();
     if (!s) return '';
     s = s.replace(/^The student\s+/, '');
     s = s.charAt(0).toUpperCase() + s.slice(1);
@@ -30,7 +30,7 @@ export const CompetencyWording = (function () {
   }
 
   // The BC scale's general wording, as printed rubrics have it (RubricPrint.GENERAL_LEVELS).
-  var GENERAL: Record<number, string> = {
+  const GENERAL: Record<number, string> = {
     1: 'The student demonstrates an initial understanding of the concepts and competencies relevant to the expected learning.',
     2: 'The student demonstrates a partial understanding of the concepts and competencies relevant to the expected learning.',
     3: 'The student demonstrates a complete understanding of the concepts and competencies relevant to the expected learning.',
@@ -42,16 +42,16 @@ export const CompetencyWording = (function () {
      { text, ready }: ready is false while a bank competency's wording
      hasn't loaded. */
   function levelWording(tag: Partial<FvTag> | null | undefined, level: number) {
-    var bank = window.BANK_PROFICIENCY;
-    var i = bank && tag && tag.bank_id ? bank.ids[tag.bank_id] : null;
-    var set = i != null ? bank.levels[i] : null;
-    var text = (set && set[level - 1]) || GENERAL[level] || '';
+    const bank = window.BANK_PROFICIENCY;
+    const i = bank && tag && tag.bank_id ? bank.ids[tag.bank_id] : null;
+    const set = i != null ? bank.levels[i] : null;
+    const text = (set && set[level - 1]) || GENERAL[level] || '';
     return { text: text, ready: !(tag && tag.bank_id && !bank) };
   }
 
   /* Loads the bank's descriptors and comment phrases the first time a page
      needs them. Resolves true when both are here. */
-  var _loading: Promise<boolean> | null = null;
+  let _loading: Promise<boolean> | null = null;
   /* One bank file, a module, fetched by its own import() (a literal path, so a build that follows imports finds
      it): true once `ready` is, false when it could not be fetched. */
   function _bankFile(load: () => Promise<unknown>, ready: () => boolean): Promise<boolean> {
@@ -75,7 +75,7 @@ export const CompetencyWording = (function () {
         () => !!window.BANK_COMMENT,
       ),
     ]).then(function (r) {
-      var ok = r[0] && r[1];
+      const ok = r[0] && r[1];
       if (!ok) _loading = null;
       return ok;
     });
@@ -87,9 +87,9 @@ export const CompetencyWording = (function () {
      is [phrase, SKILLS key, emerging, developing, proficient], as
      CommentBank.bankEntry reads it (a test holds the two together). */
   function nextStep(tag: Partial<FvTag> | null | undefined, level: number) {
-    var b = window.BANK_COMMENT;
-    var i = tag && tag.bank_id && b && b.ids ? b.ids[tag.bank_id] : null;
-    var row = i != null && b.clusters ? b.clusters[i] : null;
+    const b = window.BANK_COMMENT;
+    const i = tag && tag.bank_id && b && b.ids ? b.ids[tag.bank_id] : null;
+    const row = i != null && b.clusters ? b.clusters[i] : null;
     // Steps exist below Extending: Emerging (1) to Proficient (3).
     if (!row || !(level >= 1 && level <= 3)) return '';
     return _sentence(row[level + 1]);
@@ -98,9 +98,9 @@ export const CompetencyWording = (function () {
   /* The three lines for a competency at a level (1–4): { word, descriptor,
      iCans, next, ready }. null without a tag or level. */
   function lines(tag: Partial<FvTag> | null | undefined, level: unknown) {
-    var lv = Number(level);
+    const lv = Number(level);
     if (!tag || !(lv >= 1 && lv <= 4)) return null;
-    var w = levelWording(tag, lv);
+    const w = levelWording(tag, lv);
     return {
       // The level's name, as a label (the line reads "Developing: …").
       word: PROF_LABELS[lv] || '',

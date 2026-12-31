@@ -4,7 +4,7 @@
  * often left open in front of a class.
  *
  * On the app's own screen, through data-api/cards.ts, which the live site uses. The rule is the old computer app's
- * (tests/student-cards.test.js: "Print Again is gone after ten minutes", "goes by the clock … with the timer held back",
+ * ("Print Again is gone after ten minutes", "goes by the clock … with the timer held back",
  * "back from the browser's Back cache").
  */
 import './setup.js';

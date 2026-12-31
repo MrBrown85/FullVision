@@ -1,5 +1,5 @@
 // What Undo puts back of a press on marks, when other things have happened since
-// (docs/decisions/2026-12-29-undo-after-something-changed.md). Where withdrawing the press leaves each mark as it should be
+// (docs/decisions/topics/assignments-and-grader.md). Where withdrawing the press leaves each mark as it should be
 // now, it is withdrawn, and a newer mark from another device stays. Otherwise the marks are given, as any others are.
 import { isWords, notesBack, toldApart, wordKeys, wordsOn } from './alone.ts';
 import type { Words } from './alone.ts';

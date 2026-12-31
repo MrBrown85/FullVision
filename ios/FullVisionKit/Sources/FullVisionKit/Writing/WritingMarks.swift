@@ -1,7 +1,6 @@
 import UIKit
 
-/// Highlight, Superscript, Subscript and Symbols in Write It Here (s/writing-symbols.ts, s/writing-marks-edit.ts; W1 of
-/// docs/plans/audio-submissions-plan.md): the same four colours and the same symbols as the web page, kept in the
+/// Highlight, Superscript, Subscript and Symbols in Write It Here (s/writing-symbols.ts, s/writing-marks-edit.ts): the same four colours and the same symbols as the web page, kept in the
 /// writing as the web page keeps them (RichText), so a draft moves between the two with every mark.
 extension Editing {
   /// The web page's colours, in its order.

@@ -1,6 +1,6 @@
 // One of a pair has a line of her own beside the pair's Overall Comment, under her name in the Grader. She goes home with
 // the pair's comment and then hers, and her partner with the pair's (Colin, Dec 29, 2026: "Yes, keep both";
-// docs/decisions/2026-12-29-a-comment-for-one-student-stays-theirs.md). Everything is read back from the database.
+// docs/decisions/topics/assignments-and-grader.md). Everything is read back from the database.
 import { cell, comment, grader } from '../e2e/new-grader.js';
 import { expect, test } from './saves.js';
 import { openUsualNext } from './usual-class.js';

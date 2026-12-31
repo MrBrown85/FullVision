@@ -1,6 +1,6 @@
 /**
- * The on-device transcript engine (shared/transcribe.ts, shared/transcribe-worker.js; slice A10 of
- * docs/plans/audio-submissions-plan.md). CI cannot hold the 77 MB model, so a stand-in worker answers
+ * The on-device transcript engine (shared/transcribe.ts, shared/transcribe-worker.js). CI cannot hold the 77 MB
+ * model, so a stand-in worker answers
  * here; the real model is proven once by hand (the pull request says how) and the browser spec runs the
  * page side under the live Content-Security-Policy.
  */
@@ -397,7 +397,7 @@ describe('the worker keeps only whole, pinned files', () => {
 
 describe('the pinned files and the site', () => {
   it('the page asks for the version the build fetches', () => {
-    expect(read('shared/transcribe.ts')).toContain("var VERSION = '" + pin.version + "'");
+    expect(read('shared/transcribe.ts')).toContain("const VERSION = '" + pin.version + "'");
     expect(pin.files.map(f => f.path)).toContain('onnx/encoder_model_quantized.onnx');
     for (const f of pin.files) expect(f.sha256).toMatch(/^[0-9a-f]{64}$/);
   });

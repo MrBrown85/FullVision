@@ -1,5 +1,5 @@
 /**
- * The edge function's allow-list against the SQL it fronts (S0-W1).
+ * The edge function's allow-list against the SQL it fronts.
  *
  * supabase/functions/student-submit/card-routes.ts copies a reply field by
  * field, so a key the SQL sends and the list forgets is silently dropped on

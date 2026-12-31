@@ -20,7 +20,7 @@ const PARTS_NOW = { 'proficiency weight': 'Factor', 'max points': 'scoring' };
  * - Points on work with two competencies count for both of them, not the first alone (Colin, Dec 26, 2026). Percents are the
  *   same either way.
  * - Work scored another way keeps no score the new scoring can't read, and has no grade until it is scored
- *   (docs/decisions/2026-12-29-scores-when-the-scoring-changes.md, 2). The old app read a level of 4 as 4 points of 20.
+ *   (docs/decisions/topics/grades.md, 2). The old app read a level of 4 as 4 points of 20.
  */
 const UNCOUNTED = ['2.8', '2.8', '3.1', '1.9', '2.8'];
 const withPercents = (levels, percents) => ({

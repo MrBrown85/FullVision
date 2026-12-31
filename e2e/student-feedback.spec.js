@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { PHONE, CHROMEBOOK, fits, named, contrast } from './student-card-fake.js';
 
-/* Your Feedback (S4-F3; the Student Feedback Screen board, Dec 2026), in Demo Mode, against the
+/* Your Feedback (the Student Feedback Screen board, Dec 2026), in Demo Mode, against the
    built site with the live site's CSP: opened from My Learning's Your
    Work, on a phone as a screen of its own and on a Chromebook beside the
    list, and inside Preview as Student. Nothing is sent.
@@ -78,7 +78,7 @@ test.describe('on a phone', () => {
     await contrast(page);
     await picture(page, 'phone-feedback-rubric');
 
-    // What the Levels Mean is gone from the student page (docs/decisions/2026-12-04-handed-in-stays.md, 7).
+    // What the Levels Mean is gone from the student page (docs/decisions/topics/student-page.md, 7).
     await expect(page.getByRole('button', { name: 'What the Levels Mean' })).toHaveCount(0);
     await expect(page.getByText('You went beyond the goal')).toHaveCount(0);
 
@@ -136,7 +136,7 @@ test.describe('on a Chromebook', () => {
     await expect(page.locator('.sp-head')).toBeVisible();
     await expect(page.locator('.sp-fb-back')).toBeHidden();
     await expect(page.locator('.sp-side-row.sp-side-on')).toContainText('Cell Microscope Lab');
-    // What the Levels Mean is gone here too (docs/decisions/2026-12-04-handed-in-stays.md, 7).
+    // What the Levels Mean is gone here too (docs/decisions/topics/student-page.md, 7).
     await expect(page.getByRole('button', { name: 'What the Levels Mean' })).toHaveCount(0);
     await expect(page.getByText('You went beyond the goal')).toHaveCount(0);
     // Wide enough for the rubric as printed: a row per criterion, its comment on a row under it.

@@ -1,9 +1,9 @@
 // @ts-check
-/* send-word.js — a Word file chosen on Check and Send becomes writing (docs/status/word-files.md; the
+/* send-word.ts — a Word file chosen on Check and Send becomes writing (the
    audio board's row "Word Files Become Writing", artboards 63 to 65).
 
    Wherever writing is taken (SendWriting.on), Choose File and Add Page or File also take a Word file.
-   shared/word-writing.js turns it into Write Your Work writing on this device, fetched the first time a
+   shared/word-writing.ts turns it into Write Your Work writing on this device, fetched the first time a
    Word file is chosen; the conversion sends nothing anywhere. Once the writing is in, the file itself is kept
    for the teacher to download (Colin, Dec 1 2026; handedIn below).
 
@@ -16,7 +16,7 @@
    - A file that can't become writing is a card with its name, what it is, the steps, and Choose Another
      File (artboard 65).
 
-   send.js calls these at its own steps (this file and send-word-view.js load before it), handing in what it
+   send.ts calls these at its own steps (this file and send-word-view.ts load before it), handing in what it
    owns as `host`: { state(), prepare(), whenReady, pageOf, current, go, pieceOf, pick, addFiles }. */
 import type { WordFail, WordOk } from '../shared/word-writing.ts';
 
@@ -25,13 +25,13 @@ type WordRead = WordFail | (WordOk & { pages?: StudentSendPage[]; left?: number 
 
 export const SendWord = (function () {
   'use strict';
-  var SW = window.SendWriting;
-  var V = window.SendWordView;
-  var K = window.SendWordKeep;
-  var StudentPage = window.StudentPage;
-  var ACCEPT =
+  const SW = window.SendWriting;
+  const V = window.SendWordView;
+  const K = window.SendWordKeep;
+  const StudentPage = window.StudentPage;
+  const ACCEPT =
     ',.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.doc,application/msword,.pages';
-  var fetching: Promise<void> | null = null;
+  let fetching: Promise<void> | null = null;
 
   /** What Choose File adds for a piece that takes writing.*/
   function accept(p: SvPiece) {
@@ -42,8 +42,8 @@ export const SendWord = (function () {
    * The files chosen, the Word files apart from the rest, when the piece takes writing.
    **/
   function split(files: File[], p: SvPiece) {
-    var WW = window.WordWriting;
-    var isWord = function (f: File) {
+    const WW = window.WordWriting;
+    const isWord = function (f: File) {
       return WW ? WW.isWordish(f) : /\.(docx|docm|dotx|dotm|doc|dot|pages)$/i.test(String((f && f.name) || ''));
     };
     if (!SW.on(p)) return { word: [], rest: files };
@@ -57,10 +57,10 @@ export const SendWord = (function () {
 
   /** The converter, fetched the first time a Word file is chosen. */
   function converter() {
-    var w = window;
+    const w = window;
     if (w.WordWriting || typeof document === 'undefined') return Promise.resolve();
     if (fetching) return fetching;
-    // By import() with its literal path, so a build that follows imports finds it (es-modules-plan, slice 9). A
+    // By import() with its literal path, so a build that follows imports finds it. A
     // failure is let go, as the tag's onerror was: the caller reads window.WordWriting, and the next file tries again.
     fetching = import('../shared/word-writing.ts').then(
       () => void (fetching = null),
@@ -73,16 +73,16 @@ export const SendWord = (function () {
 
   /** Files chosen on Check and Send. With a Word file among them, where writing is taken: the photos go in
       first, then the Word file is read; → that Promise. On Check Writing, a PDF chosen with Send a PDF goes
-      in place of the writing. Otherwise null, and send.js adds the files as pages.
+      in place of the writing. Otherwise null, and send.ts adds the files as pages.
      */
   function onFiles(send: StudentSendJob, files: File[], retake: string, host: StudentSendHost) {
     send.wordCant = null;
-    var p = host.pieceOf(send.id);
-    // A PowerPoint, Excel, Keynote or Numbers file is handed in as it is (s/send-kept.js).
+    const p = host.pieceOf(send.id);
+    // A PowerPoint, Excel, Keynote or Numbers file is handed in as it is (s/send-kept.ts).
     if (!retake && p && send.step !== 'word' && window.SendKept && window.SendKept.chosen(send, files, p)) {
       return Promise.resolve();
     }
-    var got = retake || !p ? { word: [], rest: files } : split(files, p);
+    const got = retake || !p ? { word: [], rest: files } : split(files, p);
     if (send.step === 'word' && send.word) {
       if (got.word.length || !files.length || send.word.saving) return Promise.resolve();
       return K.dropWriting(send, host).then(function () {
@@ -104,8 +104,8 @@ export const SendWord = (function () {
       StudentPage.paint();
       return Promise.resolve();
     }
-    var file = files[0];
-    var name = String(file.name || 'Word file');
+    const file = files[0];
+    const name = String(file.name || 'Word file');
     send.busy = true;
     send.reading = name;
     send.message = '';
@@ -124,7 +124,7 @@ export const SendWord = (function () {
    * Replace It, or Cancel.
    **/
   function answer(send: StudentSendJob, yes: boolean, host: StudentSendHost) {
-    var ask = send.wordAsk;
+    const ask = send.wordAsk;
     send.wordAsk = null;
     if (ask && yes) return open(send, ask.file, host);
     StudentPage.paint('[data-act="writing-open"]');
@@ -133,7 +133,7 @@ export const SendWord = (function () {
   /** The Word file opened into writing (or the card saying why it can't), then kept at once as the piece's
       draft, so Check Writing says Saved.*/
   function open(send: StudentSendJob, file: File, host: StudentSendHost) {
-    var name = String(file.name || 'Word file');
+    const name = String(file.name || 'Word file');
     send.busy = true;
     send.reading = name;
     StudentPage.paint();
@@ -142,12 +142,12 @@ export const SendWord = (function () {
       send.busy = false;
       send.reading = '';
       if (!res.ok) {
-        // The file stays with its card: a Pages or .doc file can be sent as it is (s/send-kept.js, keepFile).
+        // The file stays with its card: a Pages or .doc file can be sent as it is (s/send-kept.ts, keepFile).
         send.wordCant = { name: name, reason: res.reason, file: file };
         return StudentPage.paint('.sp-wd-cant');
       }
-      var keys = ['doc', 'chars', 'words', 'pages', 'left', 'tracked', 'comments', 'highlight', 'notes', 'equations'];
-      var word = { name: name, file: file, saving: true, saved: false, message: '' } as StudentSendWord;
+      const keys = ['doc', 'chars', 'words', 'pages', 'left', 'tracked', 'comments', 'highlight', 'notes', 'equations'];
+      const word = { name: name, file: file, saving: true, saved: false, message: '' } as StudentSendWord;
       keys.forEach(function (k) {
         (word as StudentSendWord & Record<string, unknown>)[k] = res[k as keyof typeof res];
       });
@@ -162,7 +162,7 @@ export const SendWord = (function () {
    * The writing kept as the draft: Saving…, then Saved, or Not Saved and a sentence.
    **/
   function saveWord(send: StudentSendJob, host: StudentSendHost) {
-    var word = send.word;
+    const word = send.word;
     word!.saving = true;
     word!.message = '';
     return StudentPage.whileCurrent(K.keep(host.state(), send, host)).then(function (kept: boolean | undefined) {
@@ -181,7 +181,7 @@ export const SendWord = (function () {
    * The file read into writing and its pictures made pages.
    **/
   function read(send: StudentSendJob, file: File, host: StudentSendHost) {
-    var w = window;
+    const w = window;
     return Promise.all([converter(), host.whenReady()])
       .then(function () {
         return w.WordWriting ? w.WordWriting.convert(file) : { ok: false as const, reason: 'no_reader' };
@@ -199,7 +199,7 @@ export const SendWord = (function () {
   /** Edit or Send pressed on Check Writing: kept first if it was not, then the editor or the send.
    */
   function use(send: StudentSendJob, then: 'edit' | 'send', host: StudentSendHost) {
-    var word = send.word;
+    const word = send.word;
     if (!word || word.saving) return Promise.resolve();
     return (word.saved ? Promise.resolve(true) : saveWord(send, host)).then(function (kept: boolean | undefined) {
       if (!kept || !host.current(send) || send.word !== word) return;
@@ -227,7 +227,7 @@ export const SendWord = (function () {
   /** Back from Check Writing: the writing stays as it was saved, with its pictures; if it was not saved,
       nothing is kept.*/
   function back(send: StudentSendJob) {
-    var word = send.word;
+    const word = send.word;
     if (!word) return;
     if (word.saving) {
       word.backAfter = true;
@@ -246,7 +246,7 @@ export const SendWord = (function () {
     if (window.SendKept && window.SendKept.press(act, send, host)) return true;
     if (act === 'word-paste') {
       send.wordCant = null;
-      var writing = window.Writing;
+      const writing = window.Writing;
       const gone = host.pieceOf(send.id);
       if (gone) writing.open(send, gone);
       else StudentPage.paint(); // it has left the page: nothing to open

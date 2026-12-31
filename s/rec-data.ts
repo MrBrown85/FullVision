@@ -1,6 +1,6 @@
 // @ts-check
 /* RecData: the student page's recordings, one small data module the screens are
-   written against (docs/plans/audio-submissions-plan.md, "The seam"). Every call
+   written against. Every call
    returns a Promise.
 
    Demo Mode (RecData.demo(preset) was called, or the address starts #demo-card)
@@ -11,7 +11,7 @@
    window.RecDataLive (the database slice) and rejects Error('not_ready') until
    that exists.
 
-   The shapes and the refusal codes are s/rec-shape.js's (RecShape): every live
+   The shapes and the refusal codes are s/rec-shape.ts's (RecShape): every live
    answer is put in that shape there, and every live refusal named by the seam's
    code, so the screens read one shape whichever half answered. Added to the
    plan's shapes: a Recording and a list row carry `title` and `window` ('open' |
@@ -42,10 +42,10 @@ export interface DemoDb {
 
 export const RecData = (function () {
   'use strict';
-  var M = window.RecordingModel;
-  var SAMPLE = '/assets/sample-audio/part-';
-  var F = window.RecDataFiles;
-  var SETTINGS: RecSettings = {
+  const M = window.RecordingModel;
+  const SAMPLE = '/assets/sample-audio/part-';
+  const F = window.RecDataFiles;
+  const SETTINGS: RecSettings = {
     takesRecording: true,
     minutes: 8,
     per: 'all',
@@ -53,11 +53,11 @@ export const RecData = (function () {
     selfGroups: 'no',
     groupMax: null,
   };
-  var AID = 'demo-rec-1';
-  var TITLE = 'The Conscription Crisis';
-  var ME = 'st1';
-  var PAIR: RecMember[] = [mem(ME, 'You', 'You'), mem('st10', 'Jordan Kim', 'JK')];
-  var GROUP: RecMember[] = [
+  const AID = 'demo-rec-1';
+  const TITLE = 'The Conscription Crisis';
+  const ME = 'st1';
+  const PAIR: RecMember[] = [mem(ME, 'You', 'You'), mem('st10', 'Jordan Kim', 'JK')];
+  const GROUP: RecMember[] = [
     PAIR[0],
     PAIR[1],
     mem('st3', 'Sam Blackwood', 'SB'),
@@ -67,14 +67,14 @@ export const RecData = (function () {
     mem('st5', 'Mateo Castro', 'MC'),
     mem('st8', 'Fatima Haddad', 'FH'),
   ];
-  var THREE: DemoPartRow[] = [
+  const THREE: DemoPartRow[] = [
     ['Part 1', ME, [ME], 220],
     ['Part 2', 'st10', ['st10'], 245],
     ['Part 3', ME, [ME], 72],
   ];
-  var ALI3 = ['dm-ali', 'st2', 'st5'];
+  const ALI3 = ['dm-ali', 'st2', 'st5'];
   // [name, recorded by, speakers, seconds, new from someone else since you looked]
-  var GROUP_PARTS: DemoPartRow[] = [
+  const GROUP_PARTS: DemoPartRow[] = [
     ['Opening', ME, [ME, 'st10'], 110],
     ['Mackenzie King', 'st3', ['st3'], 125, true],
     ['Quebec Responds', 'dm-ines', ['dm-ines'], 100, true],
@@ -88,31 +88,31 @@ export const RecData = (function () {
     ['Closing', 'st10', ['st10'], 75],
   ];
   // The stress test: twelve people (one with a long name), thirty parts, three new from others (`crowd`).
-  var CROWD = GROUP.concat([
+  const CROWD = GROUP.concat([
     mem('dm-li', 'Li Wei Zhang-Fernandez Okonkwo', 'LZ'),
     mem('dm-ro', 'Rosa Delgado', 'RD'),
     mem('dm-ta', 'Tariq Mansour', 'TM'),
     mem('dm-mi', 'Mikayla Thunderbird', 'MT'),
   ]);
-  var CROWD_PARTS = Array.from({ length: 30 }, function (_, i): DemoPartRow {
-    var by = CROWD[i % 12].id;
-    var also = i % 5 === 0 ? [CROWD[(i + 1) % 12].id, CROWD[(i + 2) % 12].id] : [];
-    var name = i === 3 ? 'Reactions Across the Prairies' : 'Part ' + (i + 1);
+  const CROWD_PARTS = Array.from({ length: 30 }, function (_, i): DemoPartRow {
+    const by = CROWD[i % 12].id;
+    const also = i % 5 === 0 ? [CROWD[(i + 1) % 12].id, CROWD[(i + 2) % 12].id] : [];
+    const name = i === 3 ? 'Reactions Across the Prairies' : 'Part ' + (i + 1);
     return [name, by, [by].concat(also), 40 + ((i * 37) % 90), i >= 27];
   });
-  var CRITERIA = [
+  const CRITERIA = [
     { id: 'communicating', name: 'Communicating', level: 3 },
     { id: 'creative', name: 'Creative Thinking', level: 4 },
   ];
-  var COMMENTS = [
+  const COMMENTS = [
     { id: 'dc-1', at: 134000, crit: 'communicating', text: 'Your reason here is clear and in your own words.' },
     { id: 'dc-2', at: 330000, crit: 'creative', text: 'A fresh way to look at it. Tell us more.' },
   ];
   // A mark: the teacher clicked a level at this moment (an id that starts mk-, no words). The revise preset has one.
-  var MARK = { id: 'mk-dc-3', at: 412000, crit: 'communicating', text: '', mark: true };
-  var WHAT_TO_FIX = 'Say more about why the vote split the country, in the closing part.';
+  const MARK = { id: 'mk-dc-3', at: 412000, crit: 'communicating', text: '', mark: true };
+  const WHAT_TO_FIX = 'Say more about why the vote split the country, in the closing part.';
   // preset → [parts, members, status, extras]
-  var PRESETS: Record<string, DemoPreset> = {
+  const PRESETS: Record<string, DemoPreset> = {
     none: [[], PAIR, 'none', {}],
     draft: [
       [
@@ -137,12 +137,12 @@ export const RecData = (function () {
     return { id: id, name: name, initials: initials };
   }
 
-  var live = { on: false, n: 0 };
-  var db: DemoDb | null = null;
+  const live = { on: false, n: 0 };
+  let db: DemoDb | null = null;
 
   function partFrom(row: DemoPartRow, i: number) {
-    var ms = row[3] * 1000;
-    var part: RecPart = {
+    const ms = row[3] * 1000;
+    const part: RecPart = {
       id: 'dp-' + (i + 1),
       name: row[0].indexOf('Part ') === 0 ? '' : row[0],
       by: row[1],
@@ -160,7 +160,7 @@ export const RecData = (function () {
   }
 
   function reviseOf() {
-    var now = Date.now();
+    const now = Date.now();
     return {
       sendBy: new Date(now + 3 * 86400000).toISOString().slice(0, 10),
       fix: WHAT_TO_FIX,
@@ -169,12 +169,12 @@ export const RecData = (function () {
   }
 
   function build(preset: string) {
-    var def: DemoPreset = PRESETS[preset] || PRESETS.none;
-    var parts = def[0].map(function (row, i) {
+    const def: DemoPreset = PRESETS[preset] || PRESETS.none;
+    const parts = def[0].map(function (row, i) {
       return partFrom(row, i);
     });
-    var x = def[3];
-    var rec = {
+    const x = def[3];
+    const rec = {
       assessmentId: AID,
       title: TITLE,
       window: x.window || 'open',
@@ -196,7 +196,7 @@ export const RecData = (function () {
       // Returned for revision and not yet sent again (Sent Again): the revision's last day and what to fix.
       revise: def[2] === 'revise' ? reviseOf() : null,
     };
-    var settings = Object.assign(
+    const settings = Object.assign(
       {},
       SETTINGS,
       x.group ? { selfGroups: 'yes' as const } : { selfGroups: 'ok' as const },
@@ -233,14 +233,14 @@ export const RecData = (function () {
   }
 
   function need(aid: string) {
-    var s = state();
+    const s = state();
     if (aid !== AID) throw new Error('not_found');
     return s;
   }
 
   function summary(s: DemoDb) {
-    var r = s.rec;
-    var last = r.parts.reduce(function (m: string, p: RecPart) {
+    const r = s.rec;
+    const last = r.parts.reduce(function (m: string, p: RecPart) {
       return p.at > m ? p.at : m;
     }, '');
     return {
@@ -261,17 +261,17 @@ export const RecData = (function () {
   }
 
   function partOf(rec: Recording, id: string) {
-    var p = rec.parts.filter(function (x) {
+    const p = rec.parts.filter(function (x) {
       return x.id === id;
     })[0];
     if (!p) throw new Error('not_found');
     return p;
   }
 
-  var demoApi = {
+  const demoApi = {
     list: function () {
-      var s = state();
-      var row = { assessmentId: AID, title: TITLE, window: s.rec.window, settings: copy(s.settings) };
+      const s = state();
+      const row = { assessmentId: AID, title: TITLE, window: s.rec.window, settings: copy(s.settings) };
       return [Object.assign(row, { summary: summary(s) })];
     },
     load: function (aid: string) {
@@ -282,11 +282,11 @@ export const RecData = (function () {
       file: { blob?: Blob; mime?: string; ms?: number; peaks?: number[]; name?: string },
       onProgress?: (p: number) => void,
     ) {
-      var s = need(aid);
+      const s = need(aid);
       editable(s.rec);
       live.n += 1;
-      var ms = Math.max(0, Math.round(file.ms || 0));
-      var part: RecPart = {
+      const ms = Math.max(0, Math.round(file.ms || 0));
+      const part: RecPart = {
         id: 'rp-' + live.n,
         name: String(file.name || '').slice(0, 30),
         by: s.rec.me,
@@ -305,10 +305,10 @@ export const RecData = (function () {
       return copy(part);
     },
     updatePart: function (aid: string, id: string, patch: Partial<RecPart>) {
-      var s = need(aid);
+      const s = need(aid);
       editable(s.rec);
-      var p = partOf(s.rec, id);
-      var edits = patch.keep !== undefined; // anyone in the group may tag who speaks (Who's Speaking)
+      const p = partOf(s.rec, id);
+      const edits = patch.keep !== undefined; // anyone in the group may tag who speaks (Who's Speaking)
       if (edits && p.by !== s.rec.me) throw new Error('not_yours');
       if (patch.name !== undefined) p.name = String(patch.name).slice(0, 30);
       if (patch.keep !== undefined) p.keep = copy(patch.keep);
@@ -316,18 +316,18 @@ export const RecData = (function () {
       return copy(p);
     },
     movePart: function (aid: string, id: string, beforeId: string | null) {
-      var s = need(aid);
+      const s = need(aid);
       editable(s.rec);
-      var p = partOf(s.rec, id);
-      var rest = s.rec.parts.filter(function (x) {
+      const p = partOf(s.rec, id);
+      const rest = s.rec.parts.filter(function (x) {
         return x !== p;
       });
-      var at = beforeId ? rest.findIndex(x => x.id === beforeId) : -1;
+      const at = beforeId ? rest.findIndex(x => x.id === beforeId) : -1;
       rest.splice(at < 0 ? rest.length : at, 0, p);
       s.rec.parts = rest;
     },
     deletePart: function (aid: string, id: string) {
-      var s = need(aid);
+      const s = need(aid);
       editable(s.rec);
       if (partOf(s.rec, id).by !== s.rec.me) throw new Error('not_yours');
       window.RecDataSplit.release(s, id); // a split's other half may still play the file
@@ -335,26 +335,26 @@ export const RecData = (function () {
       if (!s.rec.parts.length && !s.rec.link) s.rec.status = 'none';
     },
     /**
-     * Split Here: s/rec-data-split.js.
+     * Split Here: s/rec-data-split.ts.
      **/
     splitPart: function (aid: string, id: string, at: number, key: string) {
-      var s = need(aid);
+      const s = need(aid);
       editable(s.rec);
       return window.RecDataSplit.demo(s, partOf(s.rec, id), at, key);
     },
     urls: function (aid: string) {
-      var parts = need(aid).rec.parts;
-      var urls = need(aid).urls;
+      const parts = need(aid).rec.parts;
+      const urls = need(aid).urls;
       return Promise.all(parts.map((p: RecPart) => urls[p.id] || F.sampleUrl(p.sample || 1))).then(function (
         list: string[],
       ) {
-        var out: Record<string, string> = {};
+        const out: Record<string, string> = {};
         parts.forEach((p: RecPart, i: number) => (out[p.id] = list[i]));
         return out;
       });
     },
     send: function (aid: string, opts?: { transcript?: RecTranscript }) {
-      var s = need(aid);
+      const s = need(aid);
       editable(s.rec);
       if (!s.rec.parts.length) throw new Error('nothing_to_send');
       s.rec.status = 'sent';
@@ -364,12 +364,12 @@ export const RecData = (function () {
       // Sent again: the revision is in.
       s.rec.revise = null;
       s.rec.parts.forEach((p: RecPart) => delete p.isNew);
-      var t = opts && opts.transcript;
+      const t = opts && opts.transcript;
       s.rec.transcript = t ? Object.assign({ by: 'students', lang: 'en', lines: [] }, copy(t)) : null;
       return copy(s.rec);
     },
     unsend: function (aid: string) {
-      var s = need(aid);
+      const s = need(aid);
       if (s.rec.status !== 'sent' || !s.rec.canUnsend) throw new Error('locked');
       s.rec.status = 'draft';
       s.rec.canUnsend = false;
@@ -377,10 +377,10 @@ export const RecData = (function () {
       return copy(s.rec);
     },
     sendLink: function (aid: string, url: string) {
-      var s = need(aid);
+      const s = need(aid);
       editable(s.rec);
       if (!/^https?:\/\/\S+$/i.test(String(url || '').trim())) throw new Error('bad_link');
-      var now = new Date().toISOString();
+      const now = new Date().toISOString();
       s.rec.link = { url: String(url).trim(), at: now };
       s.rec.status = 'sent';
       s.rec.sentAt = now;
@@ -389,7 +389,7 @@ export const RecData = (function () {
       return copy(s.rec);
     },
     feedback: function (aid: string) {
-      var s = need(aid);
+      const s = need(aid);
       return s.rec.status === 'returned' || s.rec.status === 'revise'
         ? {
             comments: copy(s.feedback.comments).map((c: RecComment) => Object.assign({ mark: false }, c)),
@@ -399,17 +399,17 @@ export const RecData = (function () {
     },
   };
 
-  var api: Record<string, any> = { demo: demo, presets: Object.keys(PRESETS) }; // any: the seam's calls are made by name from demoApi's keys; callers read each reply as the seam's own type (RecPart, Recording, RecListRow), and typing the map by key shows about fifteen mismatches in other files
+  const api: Record<string, any> = { demo: demo, presets: Object.keys(PRESETS) }; // any: the seam's calls are made by name from demoApi's keys; callers read each reply as the seam's own type (RecPart, Recording, RecListRow), and typing the map by key shows about fifteen mismatches in other files
   Object.keys(demoApi).forEach(function (name) {
     api[name] = function () {
-      var args = arguments as ArrayLike<unknown> as unknown[];
+      const args = arguments as ArrayLike<unknown> as unknown[];
       return new Promise(function (resolve, reject) {
         if (isDemo()) {
           resolve((demoApi[name as keyof typeof demoApi] as (...a: unknown[]) => unknown).apply(null, args));
           return;
         }
-        var liveApi = window.RecDataLive as Record<string, unknown> | undefined;
-        var Shape = window.RecShape;
+        const liveApi = window.RecDataLive as Record<string, unknown> | undefined;
+        const Shape = window.RecShape;
         if (!liveApi || typeof liveApi[name] !== 'function' || !Shape) return reject(new Error('not_ready'));
         // A part's id is the server's: one made on this page (RecordingModel.split's '<id>~2') never goes to it.
         if (/Part$/.test(name) && name !== 'addPart' && /~/.test(String(args[1])))

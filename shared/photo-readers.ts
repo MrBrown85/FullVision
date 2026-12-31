@@ -1,7 +1,7 @@
 // @ts-check
-/* shared/photo-readers.js — what reads a file the browser cannot draw itself
+/* shared/photo-readers.ts — what reads a file the browser cannot draw itself
  *
- * shared/photo-shrink.js takes its PDF reader as a seam (openPdf). This file
+ * shared/photo-shrink.ts takes its PDF reader as a seam (openPdf). This file
  * is that reader, backed by Mozilla's pdf.js in vendor/pdfjs/ (see its
  * README for the version). The library is fetched the first time a PDF is
  * opened, never on page load: a page that loads this file and opens no PDF
@@ -58,16 +58,16 @@ export type PdfFailure = { reason?: string; name?: string; message?: string };
 export const PhotoReaders = (function () {
   'use strict';
 
-  var BASE = '/vendor/pdfjs/';
-  var LIBRARY_URL = BASE + 'pdf.min.js';
-  var WORKER_URL = BASE + 'pdf.worker.min.js';
-  var LONG_SIDE = 2000; // px, when the caller gives none (PhotoShrink.LONG_SIDE)
-  var MAX_SCALE = 4; // a page smaller than a postcard is enlarged at most this much
+  const BASE = '/vendor/pdfjs/';
+  const LIBRARY_URL = BASE + 'pdf.min.js';
+  const WORKER_URL = BASE + 'pdf.worker.min.js';
+  const LONG_SIDE = 2000; // px, when the caller gives none (PhotoShrink.LONG_SIDE)
+  const MAX_SCALE = 4; // a page smaller than a postcard is enlarged at most this much
 
-  var REASONS = { NO_DECODER: 'no_decoder', UNREADABLE: 'unreadable' };
+  const REASONS = { NO_DECODER: 'no_decoder', UNREADABLE: 'unreadable' };
 
   function _fail(reason: string, message: string, extra?: object) {
-    var err = new Error(message || reason) as Error & { reason?: string; extra?: object };
+    const err = new Error(message || reason) as Error & { reason?: string; extra?: object };
     err.reason = reason;
     if (extra) err.extra = extra;
     return err;
@@ -79,14 +79,14 @@ export const PhotoReaders = (function () {
     return import(/* @vite-ignore */ LIBRARY_URL);
   }
 
-  var _load: (url: string) => Promise<Partial<PdfLib> & { default?: PdfLib }> = _importLibrary;
-  var _canvas: (w: number, h: number) => HTMLCanvasElement = function (w, h): HTMLCanvasElement {
-    var el = document.createElement('canvas');
+  let _load: (url: string) => Promise<Partial<PdfLib> & { default?: PdfLib }> = _importLibrary;
+  let _canvas: (w: number, h: number) => HTMLCanvasElement = function (w, h): HTMLCanvasElement {
+    const el = document.createElement('canvas');
     el.width = w;
     el.height = h;
     return el;
   };
-  var _lib: Promise<PdfLib> | null = null; // Promise of the library, once asked for
+  let _lib: Promise<PdfLib> | null = null; // Promise of the library, once asked for
 
   /* Swap how the library is fetched or how a canvas is made (tests). */
   function configure(opts: { load?: typeof _load | null; canvas?: typeof _canvas }) {
@@ -107,7 +107,7 @@ export const PhotoReaders = (function () {
         return _load(LIBRARY_URL);
       })
       .then(function (mod) {
-        var lib = mod && typeof mod.getDocument === 'function' ? mod : mod && mod.default;
+        const lib = mod && typeof mod.getDocument === 'function' ? mod : mod && mod.default;
         if (!lib || typeof lib.getDocument !== 'function' || !lib.GlobalWorkerOptions) {
           throw new Error('pdf.js did not load');
         }
@@ -140,8 +140,8 @@ export const PhotoReaders = (function () {
   /* pdf.js's refusal, as one of ours. */
   function _why(err: PdfFailure | null | undefined) {
     if (err && err.reason) return err;
-    var name = (err && err.name) || '';
-    var message = err && err.message ? err.message : String(err);
+    const name = (err && err.name) || '';
+    const message = err && err.message ? err.message : String(err);
     if (name === 'PasswordException') return _fail(REASONS.UNREADABLE, 'The PDF is locked', { locked: true });
     return _fail(REASONS.UNREADABLE, 'The PDF could not be read: ' + message);
   }
@@ -167,21 +167,21 @@ export const PhotoReaders = (function () {
 
   /* Page n drawn on a white canvas with its long side at longSide. */
   function _draw(lib: PdfLib, doc: PdfDoc, n: number, longSide: number) {
-    var canvas: HTMLCanvasElement | null = null;
+    let canvas: HTMLCanvasElement | null = null;
     return doc
       .getPage(n)
       .then(function (page) {
-        var one = page.getViewport({ scale: 1 });
-        var scale = Math.min(MAX_SCALE, longSide / Math.max(one.width, one.height));
-        var viewport = page.getViewport({ scale: scale });
-        var w = Math.max(1, Math.round(viewport.width));
-        var h = Math.max(1, Math.round(viewport.height));
+        const one = page.getViewport({ scale: 1 });
+        const scale = Math.min(MAX_SCALE, longSide / Math.max(one.width, one.height));
+        const viewport = page.getViewport({ scale: scale });
+        const w = Math.max(1, Math.round(viewport.width));
+        const h = Math.max(1, Math.round(viewport.height));
         canvas = _canvas(w, h);
-        var ctx = canvas.getContext('2d');
+        const ctx = canvas.getContext('2d');
         if (!ctx) throw _fail(REASONS.UNREADABLE, 'The browser could not open a canvas');
         ctx.fillStyle = '#fff';
         ctx.fillRect(0, 0, w, h);
-        var task = page.render({
+        const task = page.render({
           canvasContext: ctx,
           canvas: canvas,
           viewport: viewport,
@@ -192,7 +192,7 @@ export const PhotoReaders = (function () {
         });
         return task.promise.then(function () {
           page.cleanup();
-          var drawn = canvas as HTMLCanvasElement;
+          const drawn = canvas as HTMLCanvasElement;
           return {
             width: w,
             height: h,
@@ -214,12 +214,12 @@ export const PhotoReaders = (function () {
       });
   }
 
-  /* The seam photo-shrink.js asks for. */
+  /* The seam photo-shrink.ts asks for. */
   function openPdf(blob: { arrayBuffer?: () => Promise<ArrayBuffer> }, opts: { longSide?: number } | null) {
-    var longSide = (opts && opts.longSide) || LONG_SIDE;
+    const longSide = (opts && opts.longSide) || LONG_SIDE;
     return library().then(function (lib) {
       return _bytes(blob).then(function (bytes) {
-        var task: PdfTask;
+        let task: PdfTask;
         try {
           task = lib.getDocument(_options(lib, bytes));
         } catch (err) {
@@ -227,7 +227,7 @@ export const PhotoReaders = (function () {
         }
         return task.promise.then(
           function (doc) {
-            var closed = false;
+            let closed = false;
             return {
               pages: doc.numPages,
               page: function (n: number) {

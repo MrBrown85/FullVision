@@ -4,7 +4,7 @@ import { openDemo } from './student-screens.js';
 /* The student's Short Answer (Quiz Answers Board, Stage 4, slice T1), behind the quizTypes build switch, in Demo
    Mode: the sample quiz's last question, a one-line box, at each Text Size in the page's font and a wide one, at
    390 px and the 246 px the largest Text Size lays out at; in WebKit too (e2e/webkit/student/quiz-short-answer.txt).
-   The Quiz Creator's side: e2e/quiz-creator-short.spec.js. QUIZ_SHOTS=<folder> keeps a picture of each. */
+   QUIZ_SHOTS=<folder> keeps a picture of each. */
 
 const WIDE =
   '*, *::before, *::after { font-family: Verdana, "DejaVu Sans", sans-serif !important; letter-spacing: 0.04em !important; }';

@@ -1,5 +1,5 @@
 // The classes an assessment goes to beside this one: its dates in each, what to check before it is added, and the same
-// change in classes that have it already. The words are today's (teacher/assessment-copy.ts).
+// change in classes that have it already. The words are today's.
 import { may } from '../../../data-api/access.ts';
 import type { CopyPlan, Target } from '../../../data-api/classCopies.ts';
 import { planCopy, readTargets, takesWork } from '../../../data-api/classCopies.ts';

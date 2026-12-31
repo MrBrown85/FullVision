@@ -1,6 +1,6 @@
 // A sign-in lasts an hour, and only the server renews it. With no connection to do that, the class this device has still
 // opens, and what is marked goes once the server answers. Here the page itself always comes, as from the app's own copy of
-// its files, and only the server doesn't. The new layer only: today's app has e2e/new-expired-sign-in.spec.js.
+// its files, and only the server doesn't. The new layer only.
 import { cell, chooseCell } from '../e2e/new-grader.js';
 import { expect, test } from './saves.js';
 import { SERVER } from './where.js';

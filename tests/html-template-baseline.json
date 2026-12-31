@@ -9,6 +9,7 @@
     "s/home-screen-card.ts",
     "s/page-carousel.ts",
     "s/page-reflections.ts",
+    "s/page-to-do.ts",
     "s/page-view.ts",
     "s/page-work.ts",
     "s/question-kinds.ts",

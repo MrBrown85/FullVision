@@ -2,10 +2,10 @@
 /* A quiz's Number With a Unit on the student page (Quiz Answers Board, Stage 4, slice T5; board Types2): the box, the
    unit printed beside it (none with Unit Required: the reply says unit_hidden, and the student types it), and under it
    what the box reads as, "= 2.25" for a fraction or "Not a Number" when it is not one the question takes
-   (shared/quiz-number.js). The answer is the text as typed, kept when it reads as a number. The box always opens the
+   (shared/quiz-number.ts). The answer is the text as typed, kept when it reads as a number. The box always opens the
    full keyboard, with no capitals or corrections: a decimal pad has no "/", no space and no letters, and a unit may
    always be typed (with Unit Required it must be). A number question with no body is drawn and kept as it always was
-   (s/question-kinds.js). s/quiz-model.js reads the reply and the answer through bodyFrom and kept; s/quiz-view.js
+   (s/question-kinds.ts). s/quiz-model.ts reads the reply and the answer through bodyFrom and kept; s/quiz-view.ts
    reads the box through typed. Text reaches the HTML only through esc. */
 import {
   QUIZ_NUMBER_TEXT_MAX,
@@ -78,7 +78,7 @@ export const StudentQuizNumber = (function () {
     return { q: q, value: kept(q, raw) === undefined ? null : quizAnswerText(raw), hint: hint };
   }
 
-  /* Demo Mode's sample quiz asks this last when the quizTypes switch is on (s/quiz.js): the question as the `quiz`
+  /* Demo Mode's sample quiz asks this last when the quizTypes switch is on (s/quiz.ts): the question as the `quiz`
      route sends it, its key, and the answer its returned try holds, a mixed number with the unit. */
   const SAMPLE = {
     question: {

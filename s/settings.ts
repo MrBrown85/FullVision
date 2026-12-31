@@ -1,10 +1,10 @@
 // @ts-check
-/* Settings on the student page (the gear; s/page-view.js draws it, s/app.js
+/* Settings on the student page (the gear; s/page-view.ts draws it, s/app.ts
    answers it): the parts that are not the session's. Text Size's words and
    the classes on <html> that draw the page at that size (s/student.css),
-   the App Icon Count's row (s/icon-count.js answers it), and the keys for
+   the App Icon Count's row (s/icon-count.ts answers it), and the keys for
    Settings and Sign Out? over the page. Nothing here is stored or sent: the
-   size and the switch are kept with the session, in s/app.js. */
+   size and the switch are kept with the session, in s/app.ts. */
 export const StudentSettings = (function () {
   'use strict';
 
@@ -16,7 +16,7 @@ export const StudentSettings = (function () {
   // The Text Size on <html> (student.css zooms the page by it); '' is Normal.
   function apply(size: string | undefined) {
     if (typeof document === 'undefined' || !document.documentElement) return;
-    var html = document.documentElement.classList;
+    const html = document.documentElement.classList;
     html.toggle('sp-size-large', size === 'large');
     html.toggle('sp-size-larger', size === 'larger');
   }
@@ -31,24 +31,30 @@ export const StudentSettings = (function () {
   ) {
     if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
     window.addEventListener('keydown', function (e) {
-      var S = state();
+      const S = state();
       if (!S || S.screen !== 'assignments' || typeof document === 'undefined') return;
-      var open = S.logout ? '.sp-logout' : S.settings ? '.sp-set' : S.handoutMenu ? '.sp-handout-sheet' : '';
+      const open = S.logout ? '.sp-logout' : S.settings ? '.sp-set' : S.handoutMenu ? '.sp-handout-sheet' : '';
       if (!open) return;
       if (e.key === 'Escape') {
         e.preventDefault();
-        // Save or Print over a handout closes as its Cancel does (s/handouts.js).
-        var cancel =
+        // Save or Print over a handout closes as its Cancel does (s/handouts.ts).
+        const cancel =
           !S.logout && !S.settings && document.querySelector('.sp-handout-sheet [data-act="handout-out-close"]');
         if (cancel) (cancel as HTMLElement).click();
         else press(S.logout ? 'logout-cancel' : 'settings-close');
         return;
       }
       if (e.key !== 'Tab') return;
-      var inside = Array.prototype.slice.call(document.querySelectorAll(open + ' button:not([tabindex="-1"])'));
+      const inside = Array.prototype.slice.call(document.querySelectorAll(open + ' button:not([tabindex="-1"])'));
       if (!inside.length) return;
-      var at = inside.indexOf(document.activeElement);
-      var next = e.shiftKey ? (at <= 0 ? inside.length - 1 : at - 1) : at < 0 || at === inside.length - 1 ? 0 : at + 1;
+      const at = inside.indexOf(document.activeElement);
+      const next = e.shiftKey
+        ? at <= 0
+          ? inside.length - 1
+          : at - 1
+        : at < 0 || at === inside.length - 1
+          ? 0
+          : at + 1;
       e.preventDefault();
       inside[next].focus();
     });
@@ -56,11 +62,11 @@ export const StudentSettings = (function () {
 
   /* App Icon Count, under Text Size: its name on the left and a switch on
      the right, what it does under it, and why it is off when the phone has
-     notifications off. `v` is s/icon-count.js's
+     notifications off. `v` is s/icon-count.ts's
      iconCountView: { on, busy, line }. html-safe: fixed words; the line
      through esc. */
   function iconCountHtml(v: { on: boolean; busy: boolean; line: string }) {
-    var w = window;
+    const w = window;
     return (
       '<button type="button" class="sp-set-row sp-set-switch" role="switch" data-act="icon-count" aria-checked="' +
       (v.on ? 'true' : 'false') +

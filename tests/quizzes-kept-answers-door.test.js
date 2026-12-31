@@ -1,5 +1,6 @@
 /**
- * Grades and saves: tests/quizzes-kept-answers.test.js on the live site's data layer (data-api/). The scores are read back from
+ * Grades and saves of quizzes, against the old computer app's kept answers, on the live site's data layer
+ * (data-api/). The scores are read back from
  * the server, as another device would have them. The answers were recorded from the old computer app before it was deleted
  * (Dec 29, 2026).
  */

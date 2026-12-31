@@ -198,8 +198,8 @@ export function isChangedFor(setup: SavedSetup, key: string, studentId: StudentI
 export const toClassSetting = (setup: SavedSetup, studentId: StudentId): SavedSetup =>
   changeOwn(setup, studentId, NO_CHANGES);
 
-/** Changes the parts and their choices alone. Headings, wording, rows left off and changes for one student stay
- * (docs/decisions/2026-12-23-how-the-other-pages-work.md, "Reporting" 4), and so do the words of Your Own Text. */
+/** Changes the parts and their choices alone. Headings, wording, rows left off and changes for one student stay,
+ * and so do the words of Your Own Text. */
 export function startFrom(setup: SavedSetup, id: string): SavedSetup {
   const start = SETUPS.find(each => each.id === id);
   if (!start) return setup;

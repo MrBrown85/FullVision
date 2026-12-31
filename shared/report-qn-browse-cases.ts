@@ -1,8 +1,7 @@
 // @ts-check
-/* report-qn-browse-cases.js — Browse Sentences: the cases. Which case each
+/* report-qn-browse-cases.ts — Browse Sentences: the cases. Which case each
    sentence in a part is for, the student's own cases, and how a sentence
-   frame is filled for another case. Moved from teacher/report-questionnaire.js
-   on 2026-11-13 (move only; the split plan is docs/status/type-check-the-rest.md).
+   frame is filled for another case.
    It keeps no state of its own and reads the bank (CommentBank) and the grade
    scale (BC_LETTER_BANDS, PROF_LABELS) as globals. */
 // A bank sentence, its `when` words being numbers or words.
@@ -23,8 +22,8 @@ export const ReportQnBrowseCases = (function () {
      a slot) is listed under every case it serves, previewed for that case.
      Headings are plain words in Title Case: no competency codes, no
      pronouns. */
-  var FAMILY_ORDER = ['socials', 'science', 'math', 'ela', 'arts', 'pe', 'adst', 'career', 'languages'];
-  var FAMILY_NAMES: Record<string, string> = {
+  const FAMILY_ORDER = ['socials', 'science', 'math', 'ela', 'arts', 'pe', 'adst', 'career', 'languages'];
+  const FAMILY_NAMES: Record<string, string> = {
     socials: 'Social Studies',
     science: 'Science',
     math: 'Mathematics',
@@ -35,24 +34,24 @@ export const ReportQnBrowseCases = (function () {
     career: 'Career Education',
     languages: 'Languages',
   };
-  var LEVEL_WORDS: Record<string, string> = { 4: 'Consistently', 3: 'Usually', 2: 'Sometimes', 1: 'Rarely' };
+  const LEVEL_WORDS: Record<string, string> = { 4: 'Consistently', 3: 'Usually', 2: 'Sometimes', 1: 'Rarely' };
   // The letter grades by standing (the Letter Grades Order), and the next
   // letter up for the "close to" frames; A has none.
-  var LETTERS = BC_LETTER_BANDS.filter(function (b) {
+  const LETTERS = BC_LETTER_BANDS.filter(function (b) {
     return b.min > 0;
   }).map(function (b) {
     return b.label;
   });
-  var NEXT_LETTER: Record<string, string> = {};
+  const NEXT_LETTER: Record<string, string> = {};
   LETTERS.forEach(function (l, i) {
     if (i > 0) NEXT_LETTER[l] = LETTERS[i - 1];
   });
-  var PROFICIENCY_WORDS = [4, 3, 2, 1].map(function (l) {
+  const PROFICIENCY_WORDS = [4, 3, 2, 1].map(function (l) {
     return PROF_LABELS[l];
   });
   // The stories a strengths sentence can be written for (CommentBank.ANGLES
   // ids); any other story reads as steady.
-  var STORIES = [
+  const STORIES = [
     ['steady', 'Any Student'],
     ['climb', 'Marks Climbed'],
     ['slide', 'Marks Slid'],
@@ -60,19 +59,19 @@ export const ReportQnBrowseCases = (function () {
     ['hidden', 'Grade Lowered by Missing Work'],
     ['newcomer', 'New to the Class'],
   ];
-  var SUMMARY_CASES = [
+  const SUMMARY_CASES = [
     ['sum:excellent', 'Summary · Excellent'],
     ['sum:good', 'Summary · Good'],
     ['sum:one', 'Summary · One Habit to Build'],
     ['sum:two', 'Summary · Two Habits to Build'],
     ['sum:any', 'Summary'],
   ];
-  var ATTENDANCE_CASES = [
+  const ATTENDANCE_CASES = [
     ['att:absent', 'Absences Only'],
     ['att:late', 'Lates Only'],
     ['att:both', 'Absences and Lates'],
   ];
-  var MISSING_CASES = ['one', 'two', 'count', 'group'];
+  const MISSING_CASES = ['one', 'two', 'count', 'group'];
 
   function _titleCase(w: string) {
     return String(w || '').replace(/\b[a-z]/g, function (c) {
@@ -82,14 +81,14 @@ export const ReportQnBrowseCases = (function () {
   /* A grade case from a standing: a letter (A to C-), a Letter Grades
      Order word or a proficiency word; '' when it is none of them. */
   function _standingCase(w: string) {
-    var s = String(w || '').trim();
+    let s = String(w || '').trim();
     if (CommentBank.STANDING[s]) s = CommentBank.STANDING[s];
-    var low = s.toLowerCase();
-    var letter = LETTERS.find(function (l) {
+    const low = s.toLowerCase();
+    const letter = LETTERS.find(function (l) {
       return CommentBank.STANDING[l] === low;
     });
     if (letter) return 'w:' + letter;
-    var pw = PROFICIENCY_WORDS.find(function (x) {
+    const pw = PROFICIENCY_WORDS.find(function (x) {
       return x.toLowerCase() === low;
     });
     return pw ? 'p:' + pw : '';
@@ -97,10 +96,10 @@ export const ReportQnBrowseCases = (function () {
   /* A habit rating as the stored scale, 1 Rarely to 4 Consistently, from a
      number or its word; 0 when it is neither. */
   function _levelNum(v: string | number | null | undefined) {
-    var n = Number(v);
+    const n = Number(v);
     if (n >= 1 && n <= 4) return n;
-    var w = String(v || '').toLowerCase();
-    var k = Object.keys(LEVEL_WORDS).find(function (x) {
+    const w = String(v || '').toLowerCase();
+    const k = Object.keys(LEVEL_WORDS).find(function (x) {
       return LEVEL_WORDS[x].toLowerCase() === w;
     });
     return k ? Number(k) : 0;
@@ -125,8 +124,8 @@ export const ReportQnBrowseCases = (function () {
   /* The cases of a part, in their fixed order: [{ id, label }]. Support and
      Closing list the class's own lines and have no bank cases. */
   function browseCases(part: string) {
-    var out: { id: string; label: string }[] = [];
-    var add = function (id: string, label: string) {
+    const out: { id: string; label: string }[] = [];
+    const add = function (id: string, label: string) {
       out.push({ id: id, label: label });
     };
     if (part === 'grade') {
@@ -212,16 +211,16 @@ export const ReportQnBrowseCases = (function () {
      frame with a slot can serve. */
   function browseCase(part: string, s: QnBrowseSentence): string[] {
     if (s.setCase) return [s.setCase];
-    var when = s.when || {};
-    var needs = s.needs || [];
-    var has = function (k: string) {
+    const when = s.when || {};
+    const needs = s.needs || [];
+    const has = function (k: string) {
       return needs.indexOf(k) >= 0;
     };
-    var fam = s.subjects && s.subjects.length === 1 ? s.subjects[0] : '';
-    var step = CommentBank.stepOf(s as CbSentence);
+    const fam = s.subjects && s.subjects.length === 1 ? s.subjects[0] : '';
+    const step = CommentBank.stepOf(s as CbSentence);
     if (part === 'grade') {
       if (s.standing) return [_standingCase(s.standing) || 'other'];
-      var g = when.grade as string | undefined;
+      const g = when.grade as string | undefined;
       if (g === 'letter')
         return LETTERS.slice(0, 4).map(function (l) {
           return 'w:' + l;
@@ -240,15 +239,15 @@ export const ReportQnBrowseCases = (function () {
     if (part === 'bestPiece') return has('bestNote') ? ['note'] : has('assignment') ? ['noNote'] : ['note', 'noNote'];
     if (part === 'strengths') {
       if (s.story) return [_storyCase(s.story)];
-      var story = ['climb', 'slide', 'split', 'hidden', 'newcomer'].find(has);
+      const story = ['climb', 'slide', 'split', 'hidden', 'newcomer'].find(has);
       if (story) return [story];
       if (has('new')) return ['newcomer'];
       // A frame for the strongest skill, or for a strength among a tie at
       // the top (`when.topSkill`), under its kind of class; an even-results
       // frame under the word its verb is bound to.
-      var skillKey = (when.strongSkill || when.topSkill) as string | undefined;
+      const skillKey = (when.strongSkill || when.topSkill) as string | undefined;
       if (skillKey) {
-        var sf = fam || _familyOfSkill(skillKey);
+        const sf = fam || _familyOfSkill(skillKey);
         return [sf ? 'skill:' + sf + ':' + skillKey : 'other'];
       }
       if (when.evenWord) return ['even:' + when.evenWord];
@@ -257,10 +256,10 @@ export const ReportQnBrowseCases = (function () {
       return [when.standing ? 'st:' + when.standing : 'steady'];
     }
     if (part === 'habits') {
-      var habit = s.habit || '';
-      var level = _levelNum(s.level);
+      let habit = s.habit || '';
+      let level = _levelNum(s.level);
       if (!habit) {
-        var keys = Object.keys(when).filter(function (k) {
+        const keys = Object.keys(when).filter(function (k) {
           return CommentBank.HABITS.some(function (h) {
             return h.key === k;
           });
@@ -297,13 +296,13 @@ export const ReportQnBrowseCases = (function () {
       return MISSING_CASES.slice();
     }
     if (part === 'nextStep') {
-      var key = (s.skill || when.nextSkill || '') as string;
+      const key = (s.skill || when.nextSkill || '') as string;
       if (step === 'home' || s.group === 'For the Family') {
-        var hf = fam || (key && _familyOfSkill(key)) || '';
+        const hf = fam || (key && _familyOfSkill(key)) || '';
         return ['home:' + (hf || 'any') + (key && hf ? ':' + key : '')];
       }
       if (key) {
-        var sf = fam || _familyOfSkill(key);
+        const sf = fam || _familyOfSkill(key);
         return [sf ? 'skill:' + sf + ':' + key : 'other'];
       }
       return [fam ? 'fam:' + fam : 'any'];
@@ -317,19 +316,19 @@ export const ReportQnBrowseCases = (function () {
      the preview needs no change. */
   function _caseFill(part: string, id: string, s: QnBrowseSentence) {
     if (part === 'grade') {
-      var m = /^w:(.+)$/.exec(id);
+      const m = /^w:(.+)$/.exec(id);
       if (m && LETTERS.indexOf(m[1]) >= 0) {
-        var next = NEXT_LETTER[m[1]];
+        const next = NEXT_LETTER[m[1]];
         return {
           gradeLetter: CommentBank.aOrAn(m[1]),
           gradeStanding: CommentBank.STANDING[m[1]],
           gradeNext: next ? CommentBank.aOrAn(next) : '',
         };
       }
-      var p = /^p:(.+)$/.exec(id);
+      const p = /^p:(.+)$/.exec(id);
       return p ? { gradeWord: p[1] } : null;
     }
-    var needs = s.needs || [];
+    const needs = s.needs || [];
     if (part === 'habits' && /^att:/.test(id) && needs.indexOf('attendance') >= 0) return { attendance: '' };
     if (part === 'notHandedIn' && needs.indexOf('missingWork') >= 0) return { missingWork: '' };
     return null;
@@ -341,19 +340,19 @@ export const ReportQnBrowseCases = (function () {
      of class, each habit's rating, the attendance entered, how much work is
      not handed in, and the next step's skill. */
   function browseOwn(part: string, ctx: QnCtx) {
-    var f = (ctx._f || {}) as CbFacts;
-    var out: string[] = [];
-    var fam = ctx._family || '';
+    const f = (ctx._f || {}) as CbFacts;
+    const out: string[] = [];
+    const fam = ctx._family || '';
     if (part === 'grade') {
-      var gr: { kind?: string; letter?: string; word?: string } = CommentBank.gradeOf(f) || {};
-      var k = gr.kind || '';
+      const gr: { kind?: string; letter?: string; word?: string } = CommentBank.gradeOf(f) || {};
+      const k = gr.kind || '';
       if (gr.letter) out.push('w:' + gr.letter);
       else if (k === 'proficiency') out.push('p:' + gr.word);
       else if (k) out.push(k);
     } else if (part === 'bestPiece') {
       out.push(ctx._bestNote ? 'note' : 'noNote');
     } else if (part === 'strengths') {
-      var story = 'steady';
+      let story = 'steady';
       try {
         story = _storyCase(CommentBank.angle(f, ctx._picks || {}).id);
       } catch (e) {
@@ -370,9 +369,9 @@ export const ReportQnBrowseCases = (function () {
       if (fam) out.push('fam:' + fam);
       if (f.standing) out.push('st:' + f.standing);
     } else if (part === 'habits') {
-      var h = ctx._habits || {};
+      const h = ctx._habits || {};
       CommentBank.HABITS.forEach(function (x) {
-        var v = Number(h[x.key]);
+        const v = Number(h[x.key]);
         if (v >= 1 && v <= 4) out.push('cell:' + x.key + ':' + v);
       });
       if (ctx.habitsExcellent) out.push('sum:excellent');
@@ -381,14 +380,14 @@ export const ReportQnBrowseCases = (function () {
       else if (ctx.habitsToBuild) out.push('sum:two');
       out.push('sum:any');
       if (ctx._path === 'ie') out.push('strong');
-      var absent = Number(f.absent) > 0;
-      var late = Number(f.late) > 0;
+      const absent = Number(f.absent) > 0;
+      const late = Number(f.late) > 0;
       if (absent && late) out.push('att:both');
       else if (absent) out.push('att:absent');
       else if (late) out.push('att:late');
     } else if (part === 'notHandedIn') {
-      var nh = f.notHandedIn || {};
-      var n = Number(nh.count) || 0;
+      const nh = f.notHandedIn || {};
+      const n = Number(nh.count) || 0;
       if (n === 1) out.push('one');
       else if (n === 2) out.push('two');
       else if (n > 2) {
