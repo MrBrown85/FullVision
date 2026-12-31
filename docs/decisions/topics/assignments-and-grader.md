@@ -143,7 +143,7 @@ These were a council's calls. Colin can reverse any.
 11. Level words show on a wide Standard rubric (Colin). The level reads its name alone, with its − or + shown pressed (Colin: "leave it just as the proficiency"). Codes show only where a name won't fit.
 12. An Advanced Rubric's checklists show at any width. On a narrow rubric they become full-width rows.
 13. On a Single-Point rubric, Work On and Went Beyond sit side by side beside student work, and each box has its own label. (The lead's call.)
-14. Motion is 180 ms glides, none under Reduce Motion. "No bounce for anything" (Colin). Menus have their icons (Colin).
+14. Motion is 180 ms glides, none under Reduce Motion. "No bounce for anything" (Colin). Menus have their icons (Colin); which, and where, is in `docs/design.md`, "The look".
 15. In dark mode the ring on Incomplete and Missing stays as it was. (The lead's call.)
 
 ### The Student's Work

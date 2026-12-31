@@ -3,6 +3,7 @@ import { addFiles } from '../../../../data-api/handIn.ts';
 import type { Cell } from '../../../../data-api/marks.ts';
 import { ActionMenu } from '../../../../ui/ActionMenu.tsx';
 import { Icon } from '../../../../ui/Icon.tsx';
+import { LevelDot } from '../../../../ui/LevelDot.tsx';
 import type { GraderTold } from '../../model/act.ts';
 import { setToPicked } from '../../model/act.ts';
 import { LABELS } from '../../model/labels.ts';
@@ -35,7 +36,11 @@ export function AddWork(props: {
           <h3 className={css['title']}>{LABELS.fromPaper}</h3>
           <ActionMenu
             label={add.setTo}
-            actions={add.levels.map(({ level, name }) => ({ name, onChoose: () => tell(setToPicked(cell, level)) }))}
+            actions={add.levels.map(({ level, name }) => ({
+              name,
+              icon: <LevelDot level={level} />,
+              onChoose: () => tell(setToPicked(cell, level)),
+            }))}
           >
             {add.setTo}
             <Icon name="chevron" />

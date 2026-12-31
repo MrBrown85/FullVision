@@ -5,6 +5,7 @@ import css from './ChoiceMenu.module.css';
 interface ActionUnder {
   readonly name: string;
   readonly tip: string;
+  readonly icon: ReactElement;
   readonly onChoose: () => void;
 }
 
@@ -88,10 +89,12 @@ export function ChoiceMenu<Id extends string>(props: Props<Id>) {
 }
 
 /** Not a component of its own: the menu reads its lines from what it is given. */
-const lineUnder = ({ name, tip, onChoose }: ActionUnder) => (
+const lineUnder = ({ name, tip, icon, onChoose }: ActionUnder) => (
   <MenuSection className={css['under'] ?? ''} aria-label={name} selectionMode="none">
     <MenuItem className={css['choice'] ?? ''} textValue={name} onAction={onChoose}>
-      <span title={tip}>{name}</span>
+      <span title={tip} className={css['named']}>
+        {icon} {name}
+      </span>
     </MenuItem>
   </MenuSection>
 );

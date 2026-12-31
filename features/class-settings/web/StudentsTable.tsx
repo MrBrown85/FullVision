@@ -87,8 +87,8 @@ const More = ({ row, onOpen, onWithdraw }: Acts & { readonly row: StudentRow }) 
   <ActionMenu
     label={`${LABELS.moreFor} ${row.fullName}`}
     actions={[
-      { name: LABELS.openStudentPage, onChoose: () => onOpen(row) },
-      { name: LABELS.withdraw, onChoose: () => onWithdraw(row) },
+      { name: LABELS.openStudentPage, icon: 'student', onChoose: () => onOpen(row) },
+      { name: LABELS.withdraw, icon: 'withdraw', onChoose: () => onWithdraw(row) },
     ]}
   />
 );

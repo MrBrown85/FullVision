@@ -38,8 +38,12 @@ export function Foot({ page }: { readonly page: CalendarPage }) {
           label={LABELS.hiddenMenu}
           opensUp
           actions={[
-            ...hidden.map(piece => ({ name: piece.title, onChoose: () => push(piecesShown(classId, piece)) })),
-            { name: LABELS.showEvery, onChoose: () => push(piecesShown(classId, null)) },
+            ...hidden.map(piece => ({
+              name: piece.title,
+              icon: 'observe' as const,
+              onChoose: () => push(piecesShown(classId, piece)),
+            })),
+            { name: LABELS.showEvery, icon: 'observe', onChoose: () => push(piecesShown(classId, null)) },
           ]}
         >
           {hidden.length} Hidden

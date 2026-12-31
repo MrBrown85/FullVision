@@ -52,6 +52,8 @@ export interface MenuLine {
   readonly tip?: string;
   /** Why it can't be chosen: it is grey. */
   readonly off?: string;
+  /** The level it gives, for its colour. */
+  readonly level?: number;
   /** It is red. */
   readonly isDanger?: true;
   /** The list it opens beside it, in groups. */
@@ -164,7 +166,12 @@ export function menuOf(classId: ClassId, assessmentId: AssessmentId, asked: Work
       ? [
           line('everyone', LABELS.setEveryone, {
             lines: [
-              marking.levels.map(({ key, name }) => ({ id: `everyone:${key}`, does: 'everyone' as const, name })),
+              marking.levels.map(({ key, name, level }) => ({
+                id: `everyone:${key}`,
+                does: 'everyone' as const,
+                name,
+                level,
+              })),
             ],
           }),
         ]
