@@ -211,7 +211,7 @@ function createClient(url, key, options) {
     from: table => query(table, headers),
     storage: { from: bucket => storage(bucket, headers) },
     channel() {
-      // No realtime on the phone (live.mjs is the Mac's): the app reads a class again when it opens and when the teacher pulls to refresh.
+      // No realtime on the phone (it holds no line open): the app reads a class again when it opens and when the teacher pulls to refresh.
       const ch = { on: () => ch, subscribe: () => ch, unsubscribe: () => Promise.resolve('ok') };
       return ch;
     },

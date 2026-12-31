@@ -17,7 +17,7 @@ npm run check:new -- --fast    # all but unused code, as an edit and a commit ru
 | `door/`                  | The live door, over the new data layer: a file here stands in for its namesake in `data-api/` when built with `FV_LAYER=new` | `data-api/`, `layer/`, `shared/`     |
 | `features/<page>/model/` | Page rules. No screen code, no React, no browser                                                                             | `data-api/`                          |
 | `features/<page>/web/`   | The page's React screens                                                                                                     | its own `model/`, `data-api/`, `ui/` |
-| `features/<page>/mac/`   | What the Mac and iPhone apps ask by name (`docs/data-api.md`): lists, no code                                                | its own page, `data-api/`            |
+| `features/<page>/mac/`   | What the iPhone app asks by name (`docs/data-api.md`): lists, no code                                                        | its own page, `data-api/`            |
 | `features/<page>/tests/` | Tests of the page's rules: a grade, a save, or who can see what                                                              | its own page, `data-api/`, `ui/`     |
 | `layer/`                 | The data layer and every grade (`layer/README.md`)                                                                           | nothing else                         |
 | `ui/`                    | Shared React parts                                                                                                           | nothing else                         |
@@ -27,7 +27,7 @@ npm run check:new -- --fast    # all but unused code, as an edit and a commit ru
 
 Two pages' pull requests never edit the same line, so a page puts its own where only it writes:
 
-- What the Mac is given: `features/<page>/mac/rules.ts` and `mac/door.ts`.
+- What the iPhone app is given: `features/<page>/mac/rules.ts` and `mac/door.ts`.
 - A page: its row in `app/pages.ts`, its route in `app/routes.tsx`, a file of its own (`app/DashboardPage.tsx`), and its address in `APP_PAGES` in `scripts/new-app-site.mjs`.
 - An icon (`ui/Icon.tsx`) or a shared word (`ui/labels.ts`): at its place in order of name, never at the end.
 

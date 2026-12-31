@@ -61,7 +61,7 @@ One file per entry, so two pull requests never edit the same lines (`docs/decisi
 - A migration's local rehearsal: `migrations/local-test/sections/YYYY-MM-DD-short-name.md`.
 - A module's globals: `types/globals/<its path>.d.ts`, not `types/globals.d.ts`.
 - A file's size limits: `tests/size-baseline/<its path>.json`.
-- What the new app's pages share (the Mac's lists, routes, icons): `docs/new-code.md`, "Lists Every Page Adds To".
+- What the new app's pages share (the iPhone app's lists, routes, icons): `docs/new-code.md`, "Lists Every Page Adds To".
 - A spec that runs in WebKit: `e2e/webkit/<student, teacher or phone>/<spec-name>.txt` holding the spec's name.
 
 ### Layout and fit tests run in a wide font too
@@ -102,7 +102,7 @@ Specs run against `dist/`, the Vite build Netlify publishes.
 
 ### The door's Swift
 
-It is not in git, so **before a bare `swift build` or `swift test`, run `node scripts/door-swift.mjs`.** `ios/test-mac.sh`, `ios/test.sh`, Xcode, and a checkout, merge or pull do it for you. A merge you finish by hand and your own edit to the door do not.
+It is not in git, so **before a bare `swift build` or `swift test`, run `node scripts/door-swift.mjs`.** `ios/test-kit.sh`, `ios/test.sh`, Xcode, and a checkout, merge or pull do it for you. A merge you finish by hand and your own edit to the door do not.
 
 ### The student page
 
@@ -201,7 +201,7 @@ All of them let the work through if the script itself fails: CI checks it again.
 
 The repository variable `MAC_RUNNER` chooses where the Swift jobs in `.github/workflows/ios.yml` run, by a runner's label. It is not set, so all of them run on GitHub's Macs and none starts on Colin's while they work (Colin, Dec 26 2026).
 
-No job builds or tests the Mac app, and nobody runs `bash ios/test-mac.sh` while it is on ice (`docs/decisions/topics/phone-and-iphone-apps.md`). `bash ios/test-mac.sh TeacherKit` is not the Mac app: it runs the tests of the engine the teachers' iPhone app is built on, and `teachers-app` runs it on every pull request that reaches that app.
+`bash ios/test-kit.sh` runs the tests of the engine the teachers' iPhone app is built on (`ios/TeacherKit/`), and `teachers-app` runs it on every pull request that reaches that app.
 
 There are five runners on Colin's Mac, `colins-mac` to `colins-mac-5`, with nothing sent to them now. They are in `~/actions-runner` and `~/actions-runner-2` to `-5`, each with its own simulator (`FV_SIMULATOR` in its `.env`). `./svc.sh status` in a folder says whether it is up.
 

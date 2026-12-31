@@ -1,8 +1,8 @@
-# SwiftLint for the iPhone and Mac apps: its default rules, with the house limits (docs/decisions, "Size limits for
+# SwiftLint for the iPhone apps: its default rules, with the house limits (docs/decisions, "Size limits for
 # new code": 400 lines a file, 50 a function) and the line length Apple's formatter wraps to (.swift-format).
-included: [FullVisionKit/Sources, TeacherKit, TeacherDesk, TeacherMac, StudentApp, StudentAppTests, StudentAPI/Sources, TeacherApp, TeacherShare, TeacherAppTests, TeacherAppUITests]
-# The *+Made.swift files are made by scripts (door-swift.mjs, tokens-swift.mjs), so their length is not a person's to cut.
-excluded: [build, TeacherKit/.build, TeacherDesk/.build, TeacherKit/Sources/TeacherKit/Door/Door+Made.swift, TeacherKit/Sources/TeacherKit/Door/Rules+Made.swift, TeacherDesk/Sources/TeacherDesk/Look/Look+Made.swift]
+included: [FullVisionKit/Sources, TeacherKit, StudentApp, StudentAppTests, StudentAPI/Sources, TeacherApp, TeacherShare, TeacherAppTests, TeacherAppUITests]
+# The *+Made.swift files are made by scripts (door-swift.mjs), so their length is not a person's to cut.
+excluded: [build, TeacherKit/.build, TeacherKit/Sources/TeacherKit/Door/Door+Made.swift, TeacherKit/Sources/TeacherKit/Door/Rules+Made.swift]
 file_length: { warning: 400, error: 400, ignore_comment_only_lines: false }
 function_body_length: { warning: 50, error: 50 }
 # A line that is only a sentence the student reads is left whole, so it can be found and read as written.
@@ -15,11 +15,11 @@ identifier_name: { min_length: 1, allowed_symbols: ["_"] }
 nesting: { type_level: 2 }
 # A switch with one case per question kind is one decision, not one per case.
 cyclomatic_complexity: { ignores_case_statements: true }
-# The Mac app's requests all go over the account's connection, which in a test is the stand-in server. One of its own
+# The teacher app's requests all go over the account's connection, which in a test is the stand-in server. One of its own
 # reached the real server from a test (Dec 24 2026).
 custom_rules:
   own_connection:
-    included: ['TeacherDesk/Sources/', 'TeacherDesk/Tests/', 'TeacherKit/Sources/TeacherKit/Door/', 'TeacherKit/Sources/TeacherKit/Engine/Network\.swift', 'TeacherKit/Sources/TeacherKit/Engine/Engine\+']
+    included: ['TeacherKit/Sources/TeacherKit/Door/', 'TeacherKit/Sources/TeacherKit/Engine/Network\.swift', 'TeacherKit/Sources/TeacherKit/Engine/Engine\+']
     regex: 'URLSession\s*(\.\s*shared|\()|URLSession\s*=\s*\.shared'
     match_kinds: [identifier, typeidentifier]
     message: "Ask over the account's connection: Door.fetch, or EngineHost.connection."

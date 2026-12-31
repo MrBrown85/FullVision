@@ -36,7 +36,7 @@ export async function packTeacherPack() {
     'scripts/teacher-pack/files.mjs',
     'scripts/teacher-pack/waiting.mjs',
     'scripts/teacher-pack/host.mjs',
-    // The door and the page rules, which the web, the Mac and the iPad ask too (docs/data-api.md), and all they ask for.
+    // The door and the page rules (docs/data-api.md), and all they ask for.
     'scripts/teacher-pack/door.mjs',
     'scripts/teacher-pack/rules.mjs',
     'scripts/teacher-pack/new-assessment.mjs',
@@ -46,8 +46,8 @@ export async function packTeacherPack() {
   return { ...packed, text: packed.text + mark, sources: [...packed.sources, BANK] };
 }
 
-/** The pack as the app has it, on the new data layer. The Mac app's is on today's (build-door-pack.mjs), and so is
- * `packTeacherPack`, for the tests that hold one layer to the other. */
+/** The pack as the app has it, on the new data layer. `packTeacherPack` is on today's, for the tests that hold one
+ * layer to the other. */
 export async function packForPhone() {
   const asked = process.env.FV_LAYER;
   process.env.FV_LAYER = 'new';

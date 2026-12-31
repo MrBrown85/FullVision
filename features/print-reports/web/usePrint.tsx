@@ -38,10 +38,7 @@ function useReprint({ students, filled, reportName }: PrintReportsPage, onDone: 
 }
 
 /** Goes to whom a copy opens on (copies.ts). One nobody picked picks everyone again. */
-export function showIn(
-  { view, shown, show, setView, picks, pick, picked, students }: PrintReportsPage,
-  copy: Copy,
-): void {
+function showIn({ view, shown, show, setView, picks, pick, picked, students }: PrintReportsPage, copy: Copy): void {
   if (view === 'all') return;
   const id = openOn(
     copy,
@@ -56,7 +53,7 @@ export function showIn(
 
 /** The page while a copy is open. Previous and Next go through those in it, and a change to the setup goes back to the
  * reports as they are now, where it shows. */
-export function besideCopy(page: PrintReportsPage, { copy, close }: Pick<Copies, 'copy' | 'close'>): PrintReportsPage {
+function besideCopy(page: PrintReportsPage, { copy, close }: Pick<Copies, 'copy' | 'close'>): PrintReportsPage {
   if (!copy) return page;
   const ids = copy.students.map(({ studentId }) => studentId);
   const { told } = page;

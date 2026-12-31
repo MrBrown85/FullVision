@@ -180,7 +180,7 @@ struct LockedTests {
   @Test func aTokenThatCameWhileLockedIsKeptOnceUnlocked() async throws {
     let server = try StandInServer(folder: Pack.folder)
     let keeper = KeptInMemory(server.session(seconds: 30))
-    let account = Account(keeper: keeper, defaults: try Self.settings(), server: server.connection, line: server.line)
+    let account = Account(keeper: keeper, defaults: try Self.settings(), server: server.connection)
     keeper.isLocked.set(true)
     #expect(await account.refresh() != nil)
     account.unlocked()

@@ -8,7 +8,7 @@ The list the rebuilt Dashboard is held to (`docs/decisions/topics/how-we-build.m
 
 The grader, the Work Wall, Add Work, Class Settings and the Bulletins page open from here and get lists of their own. Colin's calls about this page are in `docs/DECISIONS.md`: "Dashboard cards", "The Dashboard's middle row", "Observations off the Dashboard", "The Dashboard's toolbar and Students bar" and "The Dashboard row fits the screen".
 
-**Its tests:** `e2e/new-dashboard*.spec.js`, `features/dashboard/tests/*.ts`, `tests/dashboard-same-as-today.test.js`. On the Mac: `DashboardTests` and `DashboardSavesTests`. The Mac app runs the same page rules, so a line the rules' own tests hold is ticked there too.
+**Its tests:** `e2e/new-dashboard*.spec.js`, `features/dashboard/tests/*.ts`, `tests/dashboard-same-as-today.test.js`. The **Mac** column is how the Mac app stood when it left the repository (December 31 2026).
 
 ## Opening the Page
 

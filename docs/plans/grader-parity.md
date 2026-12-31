@@ -8,9 +8,7 @@ Every line, and the facts in the questions, had a second reading against the cod
 
 **Web** and **Mac** take a ✓ when the line works there and a test proves it. **Today's proof** is the test that holds the line now: `e/` is `e2e/`, `u/` is `tests/`, and `gr-` stands for `grader-`. "None found" means a search found no test that holds it, so the new one is likely the first. Words in brackets after a test say what it doesn't hold, or the only part it does. _Needs Colin's review_ marks a line that decides a grade or what a student sees: building it differently needs his word.
 
-**Its tests:** `e2e/new-grader*.spec.js`, `features/grader/tests/*.ts`, `tests/grader-same-as-today.test.js`, `ios/TeacherDesk/Tests/TeacherDeskTests/Grader*.swift`.
-
-**Fixed on the Mac, and still to be tried by hand before any Mac build reaches a teacher:** after a box in another window had the keyboard, the first key typed in the Grader was lost. When a window comes back to the front, the box that had the keyboard now has it again, on every page, with the caret where it was (`ios/TeacherDesk/Sources/TeacherDesk/Frame/BoxKeeper.swift`; `GraderLostKeysTests`). Once in three runs beside other suites, a letter typed in the Grader landed in another window's box that a test had opened. That has been seen since only when a test's windows are never told they are in front, so it is taken for a fault of the tests. The tests' app is never truly in front, so a try by hand in the first real build is still to come.
+**Its tests:** `e2e/new-grader*.spec.js`, `features/grader/tests/*.ts`, the **Mac** column is how the Mac app stood when it left the repository (December 31 2026).
 
 A class **holds grades** when its students have their page and Return Grades is When I Return Them. The other choice is As Soon As I Save.
 

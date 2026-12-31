@@ -11,7 +11,7 @@ struct StrayTests {
     let server = try StandInServer(folder: Pack.folder)
     let account = Account(
       keeper: KeptInMemory(server.session()), defaults: UserDefaults(suiteName: UUID().uuidString)!,
-      server: server.connection, line: server.line)
+      server: server.connection)
     let engine = Engine(
       store: Pack.freshStore(), host: account, resources: Bundle(path: Pack.folder.path)!, pack: Pack.name)
     try await engine.start()

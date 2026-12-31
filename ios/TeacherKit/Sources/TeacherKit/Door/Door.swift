@@ -1,6 +1,6 @@
 import Foundation
 
-/// The one way a Mac or iPad screen reads or saves anything (docs/data-api.md). It asks data-api/, which runs in the
+/// The one way a screen reads or saves anything (docs/data-api.md). It asks data-api/, which runs in the
 /// engine. Its types and calls are made from data-api/ (Door+Made.swift).
 public struct Door: Asked {
   static let name = "FullVisionDoor"

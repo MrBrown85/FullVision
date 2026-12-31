@@ -54,7 +54,7 @@ interface Opened {
 
 /** The copy that is open. Another report closes it, and so does a student who isn't in it (`shown`, null for everyone): a page
  * never shows one student's report under another's name. */
-export function useOpened(page: PrintReportsPage, onOpen: (copy: Copy) => void): Opened {
+function useOpened(page: PrintReportsPage, onOpen: (copy: Copy) => void): Opened {
   const { report, view, shown } = page;
   const [opened, setOpened] = useState<{ readonly copy: Copy; readonly report: number } | null>(null);
   const isStill = opened?.report === report && (view === 'all' || isIn(opened.copy, shown?.id ?? null));

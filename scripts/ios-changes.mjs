@@ -1,6 +1,5 @@
 // Which apps a change can reach, for .github/workflows/ios.yml. The teachers' iPhone app is packed from the web's
-// own files, so what counts is what its pack holds, asked of the pack itself: a file that goes into it is never missed. The
-// Mac app's pack isn't asked: nothing builds or tests that app (docs/decisions/2026-12-29-mac-app-on-ice.md).
+// own files, so what counts is what its pack holds, asked of the pack itself: a file that goes into it is never missed.
 //
 //   git diff --name-only … | node scripts/ios-changes.mjs     prints students= and teacher=, each true|false
 import { fileURLToPath } from 'node:url';

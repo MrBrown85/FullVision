@@ -28,13 +28,13 @@ export interface NoteAsks {
 }
 export const ALL_NOTES: NoteAsks = { type: 'all', line: '', search: '' };
 
-export interface SeenLine {
+interface SeenLine {
   readonly id: string;
   readonly name: string;
   readonly count: number;
 }
 
-export interface NoteTypeCount {
+interface NoteTypeCount {
   readonly id: NoteFilter;
   readonly name: string;
   readonly count: number;

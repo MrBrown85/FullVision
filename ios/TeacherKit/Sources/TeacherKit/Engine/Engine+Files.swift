@@ -74,7 +74,7 @@ extension Engine {
     return rows
   }
 
-  /// FullVisionHost.copies: the pages of printed reports (scripts/teacher-pack/mac.mjs).
+  /// FullVisionHost.copies: the pages of printed reports.
   private func copies() -> JSValue? {
     let store = self.store
     let get: @convention(block) (String) -> Any = { store.copy($0) ?? NSNull() }

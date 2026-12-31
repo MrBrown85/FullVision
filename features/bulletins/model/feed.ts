@@ -139,7 +139,7 @@ export function feedOf(state: BulletinsState, bulletins: readonly Bulletin[], to
 }
 
 /** '' for none. */
-export const withoutCardWords = (count: number): string => (count ? `${count} Have No Card Yet` : '');
+const withoutCardWords = (count: number): string => (count ? `${count} Have No Card Yet` : '');
 
 /** "4 Have No Card Yet", and "Ana Ruiz and Ben Lee Not Counted (Page Paused)". '' for none. */
 export function readersWords(readers: Readers): ReadersSaid {

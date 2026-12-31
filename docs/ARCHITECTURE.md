@@ -19,7 +19,7 @@ Teachers are the only accounts; students have no logins and there is no parent p
 
 app.fullvision.ca, where the new app was tried, only sends people to the same page on fullvision.ca (`app/netlify.toml`).
 
-The Mac app (`ios/TeacherMac/`, with its screens in `ios/TeacherDesk/`) and the iPad app are set aside, with no date. **The Mac app stays closed:** it is built on the old data layer and saves to the old tables.
+The Mac and iPad app left the repository on December 31 2026 (`docs/decisions/topics/phone-and-iphone-apps.md`). **A Mac app already built stays closed:** it saves to the old tables.
 
 ## From a press to the database
 
@@ -43,7 +43,7 @@ s/ and ios/StudentApp/   ->   student-submit   ->   student_new   ->   fv
 
 - **Start.** `app/main.tsx` sends a phone to the phone page, opens Demo Mode for `/login.html?demo=1`, or opens the teacher's classes and draws. The classes saved on the device show at once, and nothing is sent until the sign-in is checked.
 - **Addresses.** `app/pages.ts` names every page and `app/routes.tsx` routes them (TanStack Router): `/dashboard`, `/assignments`, `/bulletins`, `/observations`, `/gradebook`, `/reports`, `/student`, `/settings`, `/class-settings`, `/assignments/new`, `/quizzes`, `/add-work`, `/observations/starters` and `/login.html`. A new one also goes in `APP_PAGES` in `scripts/new-app-site.mjs`, or the site doesn't serve it. Old links, such as `/dashboard?manage=…`, still open the right page.
-- **Pages.** `features/<page>/model/` holds what a page shows and what a press does, with no screen code. `web/` holds its React screens, and `mac/` lists what the Mac and iPhone apps ask for by name. `app/<Page>Page.tsx` puts a page in the frame.
+- **Pages.** `features/<page>/model/` holds what a page shows and what a press does, with no screen code. `web/` holds its React screens, and `mac/` lists what the iPhone app asks for by name. `app/<Page>Page.tsx` puts a page in the frame.
 - **Reports and comments.** Print Reports is `features/print-reports/`, and the Term Questionnaire and Write Comments are `features/reporting/`. The Comment Bank is data in `data/comment-bank/`, built into `shared/comment-bank.js` by `scripts/build-comment-bank.mjs`. No model writes text.
 - **Not rebuilt yet.** Some of what the app runs is still older TypeScript that the door calls: drawing a printed report, the comment engine, Preview as Student, the readers of photos, PDFs and recordings. It is in `shared/`.
 
@@ -62,7 +62,7 @@ A screen reads and saves only through the door ([`data-api.md`](data-api.md)).
 - **Sending** (`door/sending.ts`): a moment after a change; again after 1 second, then twice as long each time up to 30, while there is no answer; when the internet or the page comes back; and every minute, for what was done on another device.
 - **A class that gets no answer** is tried again at its own times, 1 second later up to 30, whatever goes well elsewhere (`layer/late.ts`). Each class is one request, and the next is chosen when it ends: what has something to send, then what is only asked for, then what failed. No answer for two running ends the round, as there is no internet, and all of them are then tried together. A request is given up on after 30 seconds in which nothing of it came (`shared/in-time.ts`), and a large one is first given the time to go up at 8 kB a second; sent again, it counts once. Files go up beside the marks, never in turn with them, and have no limit: one that hangs holds the files after it, and Sign Out.
 - **One the server can't take** stays in its place, tried again, and all that was done after it in that class waits behind it: order carries meaning, as when a Return follows a mark. Other classes go on. The sync dot says so at once, or after half a minute when the trouble is passing or nothing answers (`door/sending.ts`), and Sign Out counts what waits in every class. A sign-in the server calls expired is renewed once, then the dot says Signed out.
-- **As the web app opens** (`door/open.ts`) the class saved on the device shows at once, locked, while the server checks the sign-in. Nothing is written, sent or asked for until the check ends. It ends by itself after about 12 seconds with no answer, so a teacher with no internet can work. A check that fails takes the classes off the device and goes to Sign In; what waited to be sent from before stays. The phone page doesn't ask the server, and the Mac and iPhone apps answer the check themselves.
+- **As the web app opens** (`door/open.ts`) the class saved on the device shows at once, locked, while the server checks the sign-in. Nothing is written, sent or asked for until the check ends. It ends by itself after about 12 seconds with no answer, so a teacher with no internet can work. A check that fails takes the classes off the device and goes to Sign In; what waited to be sent from before stays. The phone page doesn't ask the server, and the iPhone app answers the check itself.
 - **One call:** `public.exchange` takes a class's waiting changes and the number this device holds the class at, and answers what became of each change and everything newer. `public.my_classes` lists the classes. A few things that aren't changes have calls of their own (`door/session.ts`).
 - **Sent twice counts once.** A change has an id made on the device, and the server answers the second time with the outcome of the first.
 - **The newer edit stands,** by the time it was made: the server's clock less the change's age. Each mark part and each field is settled by itself, so two devices that change different things both keep them.
@@ -78,7 +78,7 @@ What a device still held from before December 29 is sent by the old data layer, 
 
 - `layer/grades/` works out every grade, level, percent, letter, colour and grade word, for teachers and students. `layer/grades/for-class.ts` is where a screen starts.
 - `layer/student-page/student-grades.ts` reads a student's page into it, for the page, `student-submit` and Preview as Student.
-- `shared/calc.ts` is in no live build. It stays for the old data layer, the Mac app and the comparison tests (`tests/new-grades-same-as-today.test.js`, `tests/new-quiz-scores-same-as-today.test.js`), which fail when a rule differs between the two. `tests/one-grade-place.test.js` holds this (`docs/decisions/topics/grades.md`).
+- `shared/calc.ts` is in no live build. It stays for the old data layer and the comparison tests (`tests/new-grades-same-as-today.test.js`, `tests/new-quiz-scores-same-as-today.test.js`), which fail when a rule differs between the two. `tests/one-grade-place.test.js` holds this (`docs/decisions/topics/grades.md`).
 - A class's grading style is Proficiency, Letter or Both. Categories drive letter and percentage; proficiency comes from the competencies.
 
 ## The database
@@ -203,7 +203,7 @@ The computer app from before December 29 2026 was in `teacher/`. It is deleted; 
 
 ## The old data layer
 
-The `shared/data*.ts` files, `shared/offline-queue.ts` and `shared/grader.ts`, over the old tables. No screen on the live site reads or saves a class through it. It is kept for the Mac app, for sending what a device held from before the move, for sign-in and Demo Mode's switches, and for some rules the door still calls. Each file's first comment says what it holds, and `teacher-mobile/entry.js` lists them in the order the phone runs them.
+The `shared/data*.ts` files, `shared/offline-queue.ts` and `shared/grader.ts`, over the old tables. No screen on the live site reads or saves a class through it. It is kept for sending what a device held from before the move, for sign-in and Demo Mode's switches, and for some rules the door still calls. Each file's first comment says what it holds, and `teacher-mobile/entry.js` lists them in the order the phone runs them.
 
 ### Reads
 

@@ -1,4 +1,4 @@
-// What the teacher does in the Mac's Split the Scan.
+// What the teacher does in Split the Scan.
 import type { StudentId } from '../../../data-api/ids.ts';
 import { letPagesGo } from '../../../data-api/madePages.ts';
 import type { NameOffer } from '../model/pieceNames.ts';

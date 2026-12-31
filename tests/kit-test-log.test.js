@@ -1,4 +1,4 @@
-/** What the Mac check makes of its tests' log (tested, in ios/test-mac.sh). A crash can cut a "✔" in half, and Apple's grep
+/** What TeacherKit's check makes of its tests' log (tested, in ios/test-kit.sh). A crash can cut a "✔" in half, and Apple's grep
     passes over a line with half a character in it: the crash that earns a second go didn't get one (Dec 23 2026).
     Only a Mac's grep does that, so only on a Mac does this see the fault. */
 import { spawnSync } from 'node:child_process';
@@ -7,10 +7,10 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 
-const home = mkdtempSync(path.join(tmpdir(), 'fv-mac-log-'));
+const home = mkdtempSync(path.join(tmpdir(), 'fv-kit-log-'));
 afterAll(() => rmSync(home, { recursive: true, force: true }));
 
-const tested = readFileSync('ios/test-mac.sh', 'utf8').match(/^tested\(\) \{\n[^]*?^\}$/m)[0];
+const tested = readFileSync('ios/test-kit.sh', 'utf8').match(/^tested\(\) \{\n[^]*?^\}$/m)[0];
 const PASSED = '✔ Test run with 3 tests in 1 suite passed after 1.000 seconds.\n';
 const CRASHED = "error: Process 'x' exited with unexpected signal code 5\n";
 const HALF = Buffer.from('✔').subarray(0, 1);
@@ -26,13 +26,13 @@ function check(...runs) {
   const script = `set -euo pipefail
     xcrun() { echo run >> runs; local n; n=$(($(wc -l < runs))); cat "log-$n"; case $n in ${exits} esac; }
     ${tested}
-    tested TeacherDesk`;
+    tested TeacherKit`;
   const env = { PATH: process.env.PATH, LANG: 'en_CA.UTF-8' };
   const { status, stdout } = spawnSync('bash', ['-c', script], { cwd: at, env, encoding: 'utf8' });
   return { status, runs: readFileSync(path.join(at, 'runs'), 'utf8').split('\n').length - 1, said: stdout };
 }
 
-describe('the Mac check, reading its tests’ log', () => {
+describe('TeacherKit’s check, reading its tests’ log', () => {
   it('runs the tests once more after the crash, though it cut a character in half', () => {
     const { status, runs, said } = check({ log: [HALF, CRASHED], exit: 1 }, { log: [PASSED], exit: 0 });
     expect(said).toContain('Running them once more');
@@ -46,7 +46,7 @@ describe('the Mac check, reading its tests’ log', () => {
   });
 
   it('gives a Swift fatal error no second go, though it is the same signal', () => {
-    const ended = 'Tests/GraderInWindow.swift:16: Fatal error: Unexpectedly found nil\n';
+    const ended = 'Tests/DoorTests.swift:16: Fatal error: Unexpectedly found nil\n';
     const { status, runs, said } = check({ log: [ended, CRASHED], exit: 1 }, { log: [PASSED], exit: 0 });
     expect(said).toContain(ended.trim());
     expect({ status, runs }).toEqual({ status: 1, runs: 1 });

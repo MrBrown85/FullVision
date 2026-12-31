@@ -1,6 +1,5 @@
 import { expect, test } from 'vitest';
 import type { DrawnReport, PaperPiece } from '../model/sides.ts';
-import { tallsApart, tallsOf } from './madePaper.ts';
 import { fillSides, GAP, MARGIN, sideHeight } from '../model/sides.ts';
 
 /** Room for one side of Letter: 994. */
@@ -45,12 +44,4 @@ test('what is taller than a side has one to itself, and says it is too long', ()
   expect(sidesOf(whole(10), whole(2000), whole(10))).toEqual([[piece(0)], [piece(1, 0, 1, true)], [piece(2)], []]);
   expect(sidesOf(whole(ROOM + 1))).toEqual([[piece(0, 0, 1, true)], []]);
   expect(sidesOf(whole(ROOM))).toEqual([[piece(0)], []]);
-});
-
-test('two readings of a report are told apart by one more line, though every block keeps its side', () => {
-  const reading = (tall: number) => ({ line: LINE, blocks: [whole(tall), table('#..')] });
-  const [chrome, mac] = [reading(22), reading(39)];
-  expect(fillSides(mac, 'letter')).toEqual(fillSides(chrome, 'letter'));
-  expect(tallsApart(tallsOf(mac), tallsOf(chrome))).toEqual(['block 1: 0 39, not 0 22']);
-  expect(tallsApart([[17.4]], [[17]])).toEqual([]);
 });

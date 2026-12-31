@@ -357,8 +357,7 @@ describe('teacher-only: no report, Comment Bank, export or student page reader s
       'data-api/classObservations.ts', // the Observations page reads them
       'data-api/followUps.ts', // it saves and deletes them
       'features/class-results/model/lists.ts', // students to follow up with, not an observation's
-      'features/class-results/model/shown.ts', // the same
-      'features/observations/mac/door.ts', // the Mac app's Observations page
+      'features/observations/mac/door.ts', // the iPhone app's Observations tab
       'features/observations/mac/rules.ts',
       'features/observations/model/edit.ts', // the Observations page (teacher-only)
       'features/observations/model/feed.ts',

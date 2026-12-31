@@ -37,7 +37,6 @@ public final class Account: EngineHost {
   @ObservationIgnored private nonisolated let current = Locked<TeacherSession?>(nil)
   @ObservationIgnored private let keeper: any SessionKeeper
   @ObservationIgnored private let defaults: UserDefaults
-  @ObservationIgnored private nonisolated let newLine: @Sendable (URL) -> (any LiveLine)?
   @ObservationIgnored private let demoKey = "teacher-demo-mode"
   /// Signed in, and still signed in when the app is opened again.
   @ObservationIgnored private var isKept = false
@@ -50,13 +49,8 @@ public final class Account: EngineHost {
 
   public nonisolated static let keychain = Keychain<TeacherSession>(service: "ca.fullvision.teacher.session")
 
-  /// `line` opens a line for live changes: a WebSocket, unless a test has its own.
-  public init(
-    keeper: any SessionKeeper, defaults: UserDefaults = .standard, server: URLSession = .shared,
-    line: (@Sendable (URL) -> (any LiveLine)?)? = nil
-  ) {
+  public init(keeper: any SessionKeeper, defaults: UserDefaults = .standard, server: URLSession = .shared) {
     self.keeper = keeper
-    newLine = line ?? { ServerLine($0, over: server) }
     self.defaults = defaults
     auth = Auth(server: server)
     let kept = keeper.look()
@@ -154,8 +148,6 @@ public final class Account: EngineHost {
   }
 
   public nonisolated func refresh() async -> String? { await refreshed()?.json }
-
-  public nonisolated func line(to address: URL) -> (any LiveLine)? { newLine(address) }
 
   /// A new token for the session. Everyone who asks at once waits for the same one, since each can be had only once.
   private func refreshed() async -> TeacherSession? {

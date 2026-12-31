@@ -3,7 +3,6 @@ import SwiftUI
 import TeacherKit
 
 /// What a piece is, in a word or two: its category, its rubric or how it is scored, and whether it is done together.
-/// Drawn as the Mac's Assignments page draws it (TeacherDesk, ChipPart).
 struct WorkChip: View {
   let chip: Rules.PhoneChip
 

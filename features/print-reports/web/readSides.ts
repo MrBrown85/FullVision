@@ -1,5 +1,4 @@
-import type { DrawnBlock, DrawnReport, DrawnStudent, PaperPiece, PaperSize } from '../model/sides.ts';
-import { fillSides } from '../model/sides.ts';
+import type { DrawnBlock, DrawnReport, DrawnStudent } from '../model/sides.ts';
 
 const tall = (drawn: Element | null | undefined): number => drawn?.getBoundingClientRect().height ?? 0;
 
@@ -27,18 +26,10 @@ function readBlock(block: Element): DrawnBlock {
 
 const footOf = (block: Element) => (block.hasAttribute('data-foot') ? { isAtFoot: true } : {});
 
-/** How tall every report drawn to measure came out (Sheets.tsx, `ToMeasure`), in their order. */
-export const readTalls = (page: ParentNode): readonly DrawnReport[] =>
-  [...page.querySelectorAll('[data-report]')].map(readReport);
-
 const readReport = (report: Element): DrawnReport => ({
   line: tall(report.querySelector('[data-line]')),
   blocks: [...report.querySelectorAll('[data-block]')].map(readBlock),
 });
-
-/** What goes on each side of each of them. The Mac runs this in its web view (scripts/teacher-pack/report-page.mjs). */
-export const readSides = (page: ParentNode, size: PaperSize): readonly (readonly (readonly PaperPiece[])[])[] =>
-  readTalls(page).map(report => fillSides(report, size));
 
 /** A rubric's type, in pixels, from the size it prints at down to the smallest that can be read. */
 const RUBRIC_SIZES = [9, 8.5, 8, 7.5];
