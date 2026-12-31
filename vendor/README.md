@@ -10,7 +10,7 @@ Third-party code the app serves as-is from `vendor/`. Each folder's README has i
 | `mammoth/` | mammoth.js | 1.13.0 | npm package `mammoth`, `mammoth.browser.min.js` | BSD-2-Clause | Its README. |
 | `opus/` | libopus (WebAssembly build) | libopus 1.5.2 | Built here from Xiph's source by `scripts/build-opus-wasm.sh` | BSD-3-Clause | Its README. |
 | `pdfjs/` | pdf.js | pdfjs-dist 6.4.299 | npm package `pdfjs-dist`, legacy build | Apache-2.0 | Its README. |
-| `qrcode.js` | QR Code Generator for JavaScript (Kazuhiko Arase) | 1.4.4 to 1.5.2: the file is the same in each | npm package `qrcode-generator`, `qrcode.js` | MIT | Copy the file, then check that the QR slip and student card sheets still print. |
+| `qrcode.js` | QR Code Generator for JavaScript (Kazuhiko Arase) | 1.4.4, 1.5.0 or 1.5.2: the file is the same in all three | npm package `qrcode-generator`, `qrcode.js` | MIT | Copy the file, then check that the QR slip and student card sheets still print. |
 | `sentry/` | Sentry browser SDK | @sentry/browser 10.78.0 | Sentry's CDN build, `browser.sentry-cdn.com/10.78.0/bundle.min.js` | MIT | Its README. |
 | `supabase.min.js` | Supabase JavaScript client | @supabase/supabase-js 2.99.3 | `https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.99.3/dist/umd/supabase.min.js` | MIT | Take the same address at the new version, then test sign-in with `npm run dev:local`. |
 | `transformers/` | Transformers.js and ONNX Runtime Web | @huggingface/transformers 4.3.2, onnxruntime-web 1.31.0-dev.20260914-8d85527a0 | npm packages; `scripts/build.sh` and `scripts/fetch-transcribe-model.mjs` | Apache-2.0, MIT | Its README. |
