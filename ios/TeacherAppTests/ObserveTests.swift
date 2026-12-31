@@ -30,7 +30,7 @@ struct ObserveTests {
   }
 
   private func notes(_ teacher: Teacher) async throws -> [Rules.PhoneFeedNote] {
-    let all = Rules.PhoneFeedAsked(studentId: nil, type: nil, search: "", limit: 500)
+    let all = Rules.PhoneFeedAsked(studentId: nil, type: nil, search: "", uncovered: [], limit: 500)
     return try await teacher.door.rules.readPhoneFeed(sci8, asked: all).days.flatMap(\.notes)
   }
 

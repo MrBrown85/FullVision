@@ -16,6 +16,8 @@ import { type AboutMe, readVoice, type Voice } from '../data-api/studentVoice.ts
 import { FOLLOW_UPS } from '../features/observations/model/followUps.ts';
 import { scoreLine, unscored } from '../features/student/model/phoneShared.ts';
 import { BC_DESIGNATIONS, PROF_LABELS } from '../shared/constants.ts';
+import { concernsSheetHtml, openConcerns } from './concerns-sheet.ts';
+import { hideWords } from './observe-notes.ts';
 import { initialsOf } from './student-card.ts';
 
 export const MStudentDetail = (function () {
@@ -599,18 +601,9 @@ export const MStudentDetail = (function () {
     return null;
   }
 
-  function _openConcerns(classId: ClassId, sid: StudentId) {
-    return readClassObservations(classId)
-      .filter(function (note) {
-        return note.studentId === sid && note.isOpenConcern;
-      })
-      .sort(function (a, b) {
-        return b.written.localeCompare(a.written);
-      });
-  }
-
   // html-safe: names, titles, goals, reflections and observation text go through MC.esc; colours are the data layer's or constants; MObserve.studentCards is checked.
   function renderDetail(opts: { cid: string; sid: string; renderBadges: (st: Student) => string }) {
+    if (!_isRedrawn) hideWords(); // hidden again each time the page opens
     var classId = toClassId(opts.cid);
     var st = readStudents(classId, 'lastName').find(function (each) {
       return each.id === opts.sid;
@@ -644,7 +637,7 @@ export const MStudentDetail = (function () {
         cid: classId,
         badges: desPills + opts.renderBadges(st),
         voice: _voiceOf(classId, st.id),
-        concerns: _openConcerns(classId, st.id).length,
+        concerns: openConcerns(classId, st.id).length,
         notes: MObserve.studentCards(classId, st.id).map(function (card) {
           return card.html;
         }),
@@ -691,6 +684,7 @@ export const MStudentDetail = (function () {
   }
 
   /* Draws the open profile again in place, where it is scrolled. */
+  var _isRedrawn = false;
   function refreshPanels(cid: string) {
     var screen = document.getElementById('m-screen-student-detail');
     if (!screen) return;
@@ -704,7 +698,9 @@ export const MStudentDetail = (function () {
     var tmp = document.createElement('div');
     if (!window.MStudents || !MStudents.renderDetail) return;
     // html-safe: MStudents.renderDetail escapes its text (checked where the shell places it).
+    _isRedrawn = true;
     tmp.innerHTML = MStudents.renderDetail(cid, desc.sid);
+    _isRedrawn = false;
     var fresh = tmp.querySelector('#m-st-panel-profile');
     var panel = screen.querySelector('#m-st-panel-profile');
     if (fresh && panel) {
@@ -732,44 +728,8 @@ export const MStudentDetail = (function () {
     if (window.MObserve) MObserve.presentQuickMenu(cid, sid);
   }
 
-  // The open concerns, each with its one-tap follow-ups, in a sheet.
-  // html-safe: names, dates and the teacher's words go through MC.esc; kinds are constants
-  function concernsSheetHtml(cid: string, sid: string) {
-    var cards = _openConcerns(toClassId(cid), toStudentId(sid))
-      .map(function (ob) {
-        return (
-          '<div class="m-sp-concern"><div class="m-sp-concern-top"><span class="m-sp-concern-type">Concern</span><span class="m-sp-when">' +
-          MC.esc(_shortDay(ob.day)) +
-          '</span><span class="m-sp-chip m-sp-chip-alert m-sp-open">Open</span></div>' +
-          '<div class="m-sp-concern-text">' +
-          MC.esc(ob.text) +
-          '</div><div class="m-sp-concern-acts">' +
-          FOLLOW_UPS.map(function (kind) {
-            return (
-              '<button type="button" class="m-sp-concern-btn' +
-              (kind.id === 'resolved' ? ' is-resolved' : '') +
-              '" data-sp-action="follow-up" data-cid="' +
-              MC.esc(cid) +
-              '" data-sid="' +
-              MC.esc(sid) +
-              '" data-obid="' +
-              MC.esc(ob.id) +
-              '" data-kind="' +
-              kind.id +
-              '">' +
-              MC.esc(kind.name) +
-              '</button>'
-            );
-          }).join('') +
-          '</div></div>'
-        );
-      })
-      .join('');
-    return '<div class="m-sp-concerns">' + cards + '</div>';
-  }
-
   function showConcerns(cid: string, sid: string) {
-    MC.presentSheet(concernsSheetHtml(cid, sid));
+    MC.presentSheet(concernsSheetHtml(toClassId(cid), toStudentId(sid)));
   }
 
   /* A follow-up from the sheet: the same write the Observe tab's follow-up

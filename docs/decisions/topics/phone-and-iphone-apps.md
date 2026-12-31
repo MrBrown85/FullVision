@@ -35,7 +35,7 @@ Colin: "the phone is a tool to be used", and "bring them into design alignment a
 6. The phone grades in the same order as the computer. The orchestrator ruled roster order. Both go by last name today, and `docs/ROADMAP.md` holds the question for Colin.
 7. The Students card is the student's My Learning, with its headline drawn the same way and no "This Year So Far" line. There is no row per competency. To Grade is on the card, not the profile.
 8. The profile leads with what the student said and what the teacher noticed. The private note is behind a tap.
-9. A Concern, a Note and the Private Note are hidden until Show, "on the phone too" (Colin, December 23, in his answers for the rebuilt pages). **The phone does less than this:** the private note is behind a tap, but every word of a Concern or a Note shows in Observe and on the student's Profile, on the phone page (`teacher-mobile/observe-notes.ts`, `teacher-mobile/student-detail.ts`) and in the iPhone app (`features/observations/model/phoneFeed.ts`, `onStudent.ts`).
+9. A Concern, a Note and the Private Note are hidden until Show, "on the phone too" (Colin, December 23, in his answers for the rebuilt pages). The Private Note is behind a tap.
 10. A list a teacher finds a student in by position never reorders itself. Observe's faces stay alphabetical.
 11. The phone page can't make assessments. The iPhone app can (New Assessment, below).
 

@@ -105,6 +105,8 @@ test('an open concern closes in one tap from its chip, and Undo opens it again',
   expect((await chip.boundingBox()).height).toBeGreaterThanOrEqual(44);
   await chip.click();
   const sheet = page.locator('#m-sheet-container .m-sp-concern');
+  await expect(sheet).toContainText('Hidden on screen.');
+  await sheet.getByRole('button', { name: /^Show Note About/ }).click();
   await expect(sheet).toContainText('Missed two lab deadlines');
   await expect(sheet.locator('.m-sp-concern-btn')).toHaveText([
     'Called Home',

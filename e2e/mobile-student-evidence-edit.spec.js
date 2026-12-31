@@ -17,17 +17,20 @@ test('tapping an Evidence card opens the edit sheet; Save shows the fix in place
   const card = screen.locator('#m-st-panel-profile .m-obs-card').first();
   await expect(card.locator('.m-obs-chev')).toBeVisible();
   const obId = await card.getAttribute('data-obid');
-  await card.locator('.m-obs-text').click();
+  await card.locator('.m-obs-chev').click();
   const sheet = page.locator('#m-obs-edit');
   await expect(sheet).toBeVisible();
+  // A private one's words wait for Show.
+  const show = sheet.locator('[data-pw-toggle]');
+  if (await show.count()) await show.click();
   await page.locator('#m-obs-text').fill('Fixed the typo on the phone');
   await sheet.locator('[data-action="m-obs-save"], .m-edit-save').first().click();
-  await expect(screen.locator('#m-st-panel-profile .m-obs-card[data-obid="' + obId + '"] .m-obs-text')).toHaveText(
+  await expect(screen.locator('#m-st-panel-profile .m-obs-card[data-obid="' + obId + '"] .m-obs-text')).toContainText(
     'Fixed the typo on the phone',
   );
 
   // Delete Observation in the sheet takes the card off the list, with Undo.
-  await screen.locator('#m-st-panel-profile .m-obs-card[data-obid="' + obId + '"] .m-obs-text').click();
+  await screen.locator('#m-st-panel-profile .m-obs-card[data-obid="' + obId + '"] .m-obs-chev').click();
   await expect(sheet).toBeVisible();
   await sheet.locator('[data-action="m-obs-delete"]').click();
   await expect(screen.locator('#m-st-panel-profile .m-obs-card[data-obid="' + obId + '"]')).toHaveCount(0);

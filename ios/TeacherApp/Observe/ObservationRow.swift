@@ -21,7 +21,7 @@ struct ObservationRow: View {
         if !size.isAccessibilitySize { Chevron() }
       }
       if !card.others.isEmpty { Text(card.others).font(.subheadline).foregroundStyle(Color.ink2) }
-      Text(card.text).foregroundStyle(Color.ink)
+      NoteWords(card: card)
       meta
     }
     .frame(maxWidth: .infinity, alignment: .leading)
@@ -42,6 +42,33 @@ struct ObservationRow: View {
         ForEach(card.tags) { TagChip(label: $0.name) }
         if !card.quoted.isEmpty { Text(card.quoted).font(.caption.bold()).foregroundStyle(Color.action) }
       }
+    }
+  }
+}
+
+/// A note's words. A Concern's, a Note's and a reflection's wait for Show, because others may see the screen.
+struct NoteWords: View {
+  let card: Rules.NoteCard
+
+  var body: some View {
+    if card.isCovered {
+      Text("Hidden on screen.").foregroundStyle(Color.ink2)
+    } else {
+      Text(card.text).foregroundStyle(Color.ink)
+    }
+  }
+}
+
+/// Show and Hide, on a note that never leaves the teacher.
+struct ShowWords: View {
+  let card: Rules.NoteCard
+  let toggle: (String) -> Void
+
+  var body: some View {
+    if !card.privacy.isEmpty {
+      Button(card.isCovered ? "Show" : "Hide") { toggle(card.key) }
+        .buttonStyle(.borderless).font(.subheadline.weight(.semibold)).frame(minHeight: 44)
+        .accessibilityLabel("\(card.isCovered ? "Show" : "Hide") Note About \(card.name)")
     }
   }
 }

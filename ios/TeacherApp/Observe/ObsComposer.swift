@@ -11,6 +11,8 @@ final class ObsComposing {
   var keepsStarter = false
   /// A saved observation in the composer for Edit; nil while it holds a new one.
   private(set) var editing: Rules.PhoneFeedNote?
+  /// The words being edited are a private note's, and wait for Show.
+  var isCovered = false
   /// Something outside the words asks for the keyboard; the words let go of it once they have it.
   var calling = false
   /// The keyboard is on the words.
@@ -48,10 +50,12 @@ final class ObsComposing {
     draft.studentIds = [note.card.studentId]
     (draft.text, draft.note.type) = (note.words.text, note.words.type)
     (draft.note.context, draft.note.tagIds) = (note.words.context, note.words.tagIds)
-    calling = true
+    isCovered = note.card.isCovered
+    calling = !isCovered
   }
 
   func stopEditing() {
+    isCovered = false
     draft = aside ?? .blank(in: draft.about.classId)
     (aside, editing) = (nil, nil)
   }
@@ -122,15 +126,15 @@ struct ObsComposer: View {
       ObsSet(
         draft: $composing.draft, keepsStarter: $composing.keepsStarter, box: box,
         fromReflection: editing?.isFromReflection == true)
-      TextField("What did you notice?", text: $composing.draft.text, axis: .vertical)
-        .lineLimit(1...7).font(.body).focused($writing).accessibilityLabel("Observation")
-        .frame(minHeight: 24)
-        .task(id: composing.calling) {
-          guard composing.calling else { return }
-          // Both at once: with neither, the card would close before the keyboard came.
-          (writing, composing.writing) = (true, true)
-          composing.calling = false
+      if composing.isCovered {
+        HStack {
+          Text("Hidden on screen.").foregroundStyle(Color.ink2)
+          Button("Show") { (composing.isCovered, composing.calling) = (false, true) }.fontWeight(.semibold)
         }
+        .frame(minHeight: 44)
+      } else {
+        words
+      }
       if let failure { Text(failure).font(.footnote).foregroundStyle(Color.ink) }
       tools
     }
@@ -139,6 +143,19 @@ struct ObsComposer: View {
     .background(.white, in: .rect(cornerRadius: 26))
     .overlay(RoundedRectangle(cornerRadius: 26).stroke(Color.hairline, lineWidth: 0.5))
     .shadow(color: .black.opacity(0.08), radius: 10, y: 2)
+  }
+
+  private var words: some View {
+    @Bindable var composing = composing
+    return TextField("What did you notice?", text: $composing.draft.text, axis: .vertical)
+      .lineLimit(1...7).font(.body).focused($writing).accessibilityLabel("Observation")
+      .frame(minHeight: 24)
+      .task(id: composing.calling) {
+        guard composing.calling else { return }
+        // Both at once: with neither, the card would close before the keyboard came.
+        (writing, composing.writing) = (true, true)
+        composing.calling = false
+      }
   }
 
   private func editingLine(_ card: Rules.NoteCard, _ notice: String) -> some View {

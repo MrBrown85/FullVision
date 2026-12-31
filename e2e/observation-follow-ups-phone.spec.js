@@ -42,6 +42,9 @@ test.describe('Observation follow-ups on the phone', () => {
     await expect(pick).toBeHidden();
     const panel = page.locator('#m-obs-edit .obs-fu-panel');
     await expect(panel.locator('.obs-fu-item')).toHaveCount(3);
+    // On a concern, so its words wait for Show.
+    await expect(panel).not.toContainText('Talked at lunch.');
+    await page.locator('#m-obs-edit [data-pw-toggle]').click();
     await expect(panel).toContainText('Talked at lunch.');
     await page.locator('#m-obs-edit [data-action="m-obs-delete"]').click();
     await expect(page.locator('#m-confirm-title')).toHaveText('Delete this observation and its 3 follow-ups?');

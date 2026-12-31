@@ -49,7 +49,7 @@ Colin: "i would like the stronger fix to be built now rather than deferred".
 7. A name opens a side panel: when they last opened their page, Preview, what they see (the two settings), what they have done (work sent and late, reflections answered, questions waiting), and their card.
 8. Ticked rows get a bar for Overall Grade, Pause or Resume, and replacing cards, which asks first. Changing the filter clears the ticks, so the bar never acts on students off screen. Changes to Overall Grade and Student Page can be undone.
 9. **Preview as Student shows exactly what one student sees,** and saves and sends nothing. View as Student on Bulletins opens on the student whose page was open last in that class; with none, the first by last name (the lead's pick).
-10. Duplicate Class copies the class's Return Grades choice. The copy's Student Page starts off. **The app differs from point 2:** the copy also keeps Send Work, Reflect on Feedback and Show Overall Grade as they were, so they come on with its Student Page (`door/classActions.ts`).
+10. Duplicate Class copies the class's Return Grades choice. The copy's Student Page starts off. Send Work, Reflect on Feedback and Show Overall Grade start off too, as point 2 says.
 
 ## Draft and Returned
 
