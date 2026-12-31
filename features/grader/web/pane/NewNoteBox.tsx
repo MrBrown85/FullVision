@@ -1,6 +1,7 @@
 import type { CSSProperties, KeyboardEvent } from 'react';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { LONGEST_NOTE } from '../../../../data-api/pageMarks.ts';
+import { useAsItGoes } from '../../../../ui/useAsItGoes.ts';
 import { LABELS } from '../../model/labels.ts';
 import type { NewNote } from '../../model/markUp.ts';
 import css from './PageMarks.module.css';
@@ -18,27 +19,17 @@ function onKey(event: KeyboardEvent, save: () => void, leave: () => void): void 
 function useKept(note: NewNote, { keepNote, closeNote, alsoLeave }: Marking) {
   /** Typed, and not kept yet. */
   const words = useRef('');
-  const keep = useEffectEvent((): boolean => {
-    const isKept = keepNote(note, words.current);
+  const keep = () => {
+    keepNote(note, words.current);
     words.current = '';
-    return isKept;
-  });
+  };
   const leave = useEffectEvent(() => {
     keep();
     closeNote();
   });
-  useEffect(() => {
-    const gone = () => void keep();
-    const stop = alsoLeave(() => leave());
-    // Before the outbox stops listening for this page's saves (shared/offline-queue.ts).
-    window.addEventListener('pagehide', gone, { capture: true });
-    return () => {
-      stop();
-      window.removeEventListener('pagehide', gone, { capture: true });
-      gone();
-    };
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- once, for as long as the box is there
-  }, []);
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- once, for as long as the box is there
+  useEffect(() => alsoLeave(() => leave()), []);
+  useAsItGoes(keep);
   return (typed: string) => {
     words.current = typed;
   };

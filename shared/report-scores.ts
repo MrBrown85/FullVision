@@ -15,7 +15,7 @@
    student page on and Return Grades set to When I Return Them). In any
    other class the data layer's returned set is the working copy itself
    (getReturnedScores, getReturnedRubricCheckIds), so such a class prints
-   exactly what it printed before (tests/report-surfaces-other-classes.test.js).
+   exactly what it printed before (tests/report-holds-drafts-door.test.js).
 
    Three things go through here, and tests/report-score-seam.test.js fails
    when a report file goes around any of them:
@@ -295,8 +295,8 @@ export const ReportScores = (function () {
      of a session, or offline): the data layer then refuses, rightly, to
      call anything returned, with an error whose code is
      RETURNED_NOT_LOADED. Any other error from building the returned set
-     is a fault, and is thrown, not waited out. While the answer is no, a surface draws
-     WAITING_HTML instead of itself, and a button that needs the returned
+     is a fault, and is thrown, not waited out. While the answer is no, a surface says
+     it is waiting instead of drawing itself, and a button that needs the returned
      grades does nothing. Once the rows load, the data layer redraws the
      page on screen (_invalidateAndRerender, which calls the page's
      render()). */
@@ -317,13 +317,8 @@ export const ReportScores = (function () {
     }
   }
 
-  // html-safe: fixed markup; the words are Class Settings' own loading line
-  var WAITING_HTML =
-    '<div class="empty-state report-waiting" role="status"><div class="empty-state-text">Loading this class\u2026</div></div>';
-
   var api = {
     ready: ready,
-    WAITING_HTML: WAITING_HTML,
     reportScoreSet: reportScoreSet,
     withReportScores: withReportScores,
     scoped: scoped,

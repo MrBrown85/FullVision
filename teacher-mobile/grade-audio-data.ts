@@ -13,6 +13,10 @@ export function recordingOn({ classId, studentId, assessmentId }: Cell): Sent | 
   return rec && rec.parts.length ? rec : null;
 }
 
+/** The link sent, with a recording or on its own. */
+export const linkOn = ({ classId, studentId, assessmentId }: Cell) =>
+  readRecording(classId, studentId, assessmentId)?.link ?? null;
+
 /** Its parts with the stretches of each that play, as the player has them, and who is in it. */
 export function partsOf(cell: Cell, { parts, people }: Sent): GaRec {
   const played: RecPart[] = JSON.parse(readSound(cell, false)).segments.map((each: { part: RecPart }) => each.part);

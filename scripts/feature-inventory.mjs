@@ -19,9 +19,6 @@
  *
  * --teacher maps the teacher phone app instead (scripts/feature-inventory-teacher.mjs): its server calls, and its
  * screens with their labels and sentences, for the Swift teacher app; --swift then names that app's folder.
- * --desktop maps the old computer app (in a checkout from before it was deleted, Dec 29 2026)
- * and --react the rebuilt web app, page by page; --compare lists what one has and the
- * other lacks (the second half of that file).
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -37,16 +34,6 @@ if (args.teacher) {
   const { teacherInventory, teacherMarkdown } = await import('./feature-inventory-teacher.mjs');
   const inv = teacherInventory({ root, swift: typeof args.swift === 'string' ? args.swift : undefined });
   console.log(args.json ? JSON.stringify(inv, null, 2) : teacherMarkdown(inv));
-} else if (args.desktop || args.react || args.compare) {
-  const m = await import('./feature-inventory-teacher.mjs');
-  const today = !args.react && m.desktopInventory({ root });
-  const react = !args.desktop && m.reactInventory({ root });
-  const out = args.compare ? m.compareInventories(today, react) : today || react;
-  const words = () =>
-    args.compare
-      ? m.compareMarkdown(out)
-      : m.appMarkdown(out, today ? "What today's desktop app does" : 'What the rebuilt web app does');
-  console.log(args.json ? JSON.stringify(out, null, 2) : words());
 } else studentInventory();
 
 function studentInventory() {

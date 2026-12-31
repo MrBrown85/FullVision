@@ -6,7 +6,7 @@ import type { Heard, Opened, RecordingPlayer } from '../data-api/soundPlayer.ts'
 import { playerOf } from '../data-api/soundPlayer.ts';
 import { AudioPlayer } from '../shared/audio-player.ts';
 import type { ClassId } from './ids.ts';
-import { firstSent, rawFirst, rawRecording, soundFile } from './recorded.ts';
+import { rawRecording, soundFile } from './recorded.ts';
 import type { Handin } from './sentWork.ts';
 
 export type { RecordingPlayer } from '../data-api/soundPlayer.ts';
@@ -27,10 +27,7 @@ async function openPart(classId: ClassId, sent: Handin, part: RawPart): Promise<
 
 /** Null when the recording is gone. `isFirst`: the one sent the first time. */
 export function openPlayer(cell: Cell, isFirst: boolean, heard: Heard): RecordingPlayer | null {
-  const raw = rawRecording(cell);
-  if (!raw) return null;
-  const first = isFirst ? rawFirst(cell, raw) : null;
-  const sent = (first && firstSent(cell, raw)) ?? raw.sent;
-  const parts = first ?? raw.parts;
-  return parts.length ? playerOf(parts, part => openPart(cell.classId, sent, part), heard) : null;
+  const raw = (isFirst && rawRecording(cell, true)) || rawRecording(cell);
+  if (!raw?.parts.length) return null;
+  return playerOf(raw.parts, part => openPart(cell.classId, raw.sent, part), heard);
 }

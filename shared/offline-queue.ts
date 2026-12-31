@@ -98,6 +98,7 @@
  *
  * Everything here is a window.v2Queue.* public surface; no new globals.
  */
+import { _isSessionExpiredRpcError } from './auth-check.ts';
 import { ChangeAge } from './change-age.ts';
 export const v2Queue = (function () {
   'use strict';
@@ -310,12 +311,7 @@ export const v2Queue = (function () {
      until the teacher signs in again, so the queue pauses instead. */
   function _isSessionExpired(res: QueueResult | null | undefined) {
     var err = res && res.error;
-    if (!err) return false;
-    if (err.handledSessionExpired) return true;
-    var status = Number((res as QueueResult).status || err.status || err.statusCode || 0);
-    if (status === 401) return true;
-    var text = [err.code, err.message].join(' ');
-    return /jwt expired|PGRST301|session_expired/i.test(text);
+    return !!err && (!!err.handledSessionExpired || _isSessionExpiredRpcError(err, (res as QueueResult).status));
   }
 
   /* Cell writes where a later write replaces an earlier one outright. */

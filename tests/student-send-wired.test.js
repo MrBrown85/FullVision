@@ -94,8 +94,8 @@ function school(more) {
   });
   const dev = { fn, store: {}, kept: memoryStore(), answer: null, upload: null, clock: null };
   let n = 0;
-  dev.open = async hash => {
-    const page = openStudentPage({ store: dev.store, objectUrls: true });
+  dev.open = async (hash, more) => {
+    const page = openStudentPage({ store: dev.store, objectUrls: true, ...more });
     page.server = body => (dev.answer && dev.answer(body)) || fn.handle(body);
     page.storage = async (url, init) => {
       if (init.method === 'PUT') {
@@ -116,8 +116,8 @@ function school(more) {
   return dev;
 }
 
-async function signIn(dev) {
-  const page = await dev.open('#P3R8-WDK4');
+async function signIn(dev, more) {
+  const page = await dev.open('#P3R8-WDK4', more);
   page.type('#sp-ident', '0123456');
   await page.click('[data-act="card-yes"]');
   return page;
@@ -648,5 +648,252 @@ describe('a Sent card’s pictures, as they land', () => {
     const placed = card().outerHTML;
     page.run('StudentPage.paint()');
     expect(card().outerHTML).toBe(placed);
+  });
+});
+
+/* The last call fails while the phone is online (WR9: the server's read of the photo stalled, HTTP 500 after 10
+   seconds): it is asked again after 2, 5 and 10 seconds. A repeat is answered with the first one's outcome. */
+describe('a finish the server did not answer is asked again by itself', () => {
+  const FAULT = { ok: false, error: 'server' };
+  const button = page => text(page, '[data-act="send-go"]');
+  const wait = async (page, ms) => {
+    page.advance(ms);
+    page.runTimers();
+    await page.settle();
+  };
+  const finishes = page => bodyOf(page, 'send-finish');
+  const handIns = dev => [...dev.fn.world.subs.values()].map(s => [s.state, s.files.length]);
+  // `said(n, body)`: what answers the n-th finish, or null for the function's own answer.
+  const finishing = (dev, said, route = 'send-finish') => {
+    let n = 0;
+    dev.answer = body => (body.route === route ? said(++n, body) : null);
+  };
+
+  it.each([
+    ['a server fault', FAULT],
+    ['no answer', { ok: false, error: 'network' }],
+    ['a gateway’s own answer', { code: 'WORKER_LIMIT', message: 'timed out' }],
+  ])('%s, once: 2 seconds later it is handed in, once, with nothing uploaded again', async (why, said) => {
+    const dev = school();
+    const page = await signIn(dev);
+    finishing(dev, n => (n === 1 ? said : null));
+    await sendFair(page, 1);
+    await page.settle();
+    expect(button(page)).toBe('Handing In…');
+    await wait(page, 1900);
+    expect(finishes(page)).toHaveLength(1);
+    await wait(page, 100);
+    expect(text(page, '#sp-send-title')).toBe('Handed In');
+    expect(finishes(page)).toHaveLength(2);
+    expect(finishes(page)[1]).toEqual(finishes(page)[0]);
+    expect(bodyOf(page, 'send-start')).toHaveLength(1);
+    expect(puts(page)).toHaveLength(2);
+    expect(handIns(dev)).toEqual([['sent', 1]]);
+    expect(dev.kept.rows.size).toBe(0);
+  });
+
+  it('a finish that went through but whose answer was lost: one hand-in, and the page says Handed In', async () => {
+    const dev = school();
+    const page = await signIn(dev);
+    finishing(dev, (n, body) => (n === 1 ? dev.fn.handle(body).then(() => ({ ok: false, error: 'network' })) : null));
+    await sendFair(page, 2);
+    await page.settle();
+    expect(handIns(dev)).toEqual([['sent', 2]]);
+    expect(button(page)).toBe('Handing In…');
+    await wait(page, 2000);
+    expect(text(page, '#sp-send-title')).toBe('Handed In');
+    expect(handIns(dev)).toEqual([['sent', 2]]);
+    expect(puts(page)).toHaveLength(4);
+  });
+
+  it('every try fails: the work stays on the phone, the words are true, and Try Again hands it in once', async () => {
+    const dev = school();
+    const page = await signIn(dev);
+    finishing(dev, () => FAULT);
+    await sendFair(page, 1);
+    await page.settle();
+    for (const ms of [2000, 5000, 10000]) {
+      expect(button(page)).toBe('Handing In…');
+      await wait(page, ms);
+    }
+    expect(finishes(page)).toHaveLength(4);
+    expect(text(page, '#sp-send-title')).toBe('Not Handed In Yet');
+    expect(text(page, '.sp-send-line')).toBe(
+      'Your photo is saved on this phone. The work was not handed in. Try again later, or ask your teacher.',
+    );
+    expect(dev.kept.rows.size).toBe(1);
+    await wait(page, 60000);
+    expect(finishes(page)).toHaveLength(4);
+
+    dev.answer = null;
+    await page.click('[data-act="send-again"]');
+    expect(text(page, '#sp-send-title')).toBe('Handed In');
+    const starts = bodyOf(page, 'send-start');
+    expect(starts.map(s => s.request_id)).toEqual([starts[0].request_id, starts[0].request_id]);
+    expect(puts(page)).toHaveLength(2);
+    expect(handIns(dev)).toEqual([['sent', 1]]);
+    expect(dev.kept.rows.size).toBe(0);
+  });
+
+  it('the internet goes while it waits: it says what it says offline, and sends once the phone is back online', async () => {
+    const device = { navigator: { onLine: true } };
+    const dev = school();
+    const page = await signIn(dev, { device });
+    finishing(dev, n => (n === 1 ? FAULT : null));
+    await sendFair(page, 1);
+    await page.settle();
+    device.navigator.onLine = false;
+    await wait(page, 2000);
+    expect(finishes(page)).toHaveLength(1);
+    expect(text(page, '.sp-send-line')).toBe(
+      'Your photo is saved on this phone. They’ll send when you’re back online.',
+    );
+    device.navigator.onLine = true;
+    page.fire('online');
+    await page.settle();
+    expect(text(page, '#sp-send-title')).toBe('Handed In');
+    expect(handIns(dev)).toEqual([['sent', 1]]);
+    expect(puts(page)).toHaveLength(2);
+  });
+
+  it('a refusal is not asked again', async () => {
+    const dev = school();
+    const page = await signIn(dev);
+    finishing(dev, () => ({ ok: false, error: 'work_closed', closed_on: '2026-11-13' }));
+    await sendFair(page, 1);
+    await page.settle();
+    expect(text(page, '#sp-send-title')).toBe('Check and Hand In');
+    await wait(page, 20000);
+    expect(finishes(page)).toHaveLength(1);
+  });
+
+  it('the student signs out while it waits: nothing more is asked for them', async () => {
+    const dev = school();
+    const page = await signIn(dev);
+    finishing(dev, () => FAULT);
+    await sendFair(page, 1);
+    await page.settle();
+    page.T.state().screen = 'assignments';
+    page.run('StudentPage.paint()');
+    await logOut(page);
+    await wait(page, 20000);
+    expect(finishes(page)).toHaveLength(1);
+  });
+
+  /* What the card shows is what goes in ("do what users expect", Colin, Dec 30 2026): nothing of a hand-in under way
+     can be changed, and once it has settled it can. */
+  it('while it waits, no page, file, note or Replace can change what goes in', async () => {
+    const dev = school();
+    const page = await signIn(dev);
+    finishing(dev, n => (n === 1 ? FAULT : null));
+    await sendFair(page, 1, 'My lab.');
+    await page.settle();
+    const send = page.T.state().send;
+    const shown = send.pages.map(pg => pg.key);
+    const choose = file =>
+      page.T.sendChange({
+        classList: { contains: c => c === 'sp-send-input' },
+        getAttribute: () => null,
+        files: [file],
+      });
+    await choose({ name: 'photo.jpg', type: 'image/jpeg', size: 9 });
+    await choose({ name: 'Slides.pptx', type: '', size: 9 });
+    await page.settle();
+    expect(send.pages.map(pg => pg.key)).toEqual(shown);
+    expect(send.wordCant || null).toBeNull();
+    page.type('#sp-send-note', 'Too late.');
+    expect(send.note).toBe('My lab.');
+    expect(page.root().querySelector('fieldset[disabled] .sp-send-input')).toBeTruthy();
+    expect(page.root().querySelector('fieldset[disabled] #sp-send-note')).toBeTruthy();
+    // Back is still there to press.
+    expect(page.root().querySelector('fieldset [data-act="send-back"]')).toBeNull();
+
+    await wait(page, 2000);
+    expect(text(page, '#sp-send-title')).toBe('Handed In');
+    expect(handIns(dev)).toEqual([['sent', 1]]);
+    expect([...dev.fn.world.subs.values()][0].note).toBe('My lab.');
+  });
+
+  it('a photo going in with a PowerPoint file on the card too: the photo’s button says Handing In…', async () => {
+    const dev = school();
+    const page = await signIn(dev);
+    finishing(dev, n => (n === 1 ? FAULT : null));
+    await page.click('[data-segment="upcoming"]');
+    await page.click(piece(WORK.fair) + ' [data-act="send-open"]');
+    await page.T.sendFiles([{}], -1);
+    await page.T.sendChange({
+      classList: { contains: c => c === 'sp-send-input' },
+      getAttribute: () => null,
+      files: [{ name: 'Slides.pptx', type: '', size: 9 }],
+    });
+    await page.settle();
+    expect(text(page, '.sp-wd-cant-how')).toContain('Hand it in on its own.');
+    await page.click('[data-act="send-go"]');
+    await page.settle();
+    expect(button(page)).toBe('Handing In…');
+    await wait(page, 2000);
+    expect(text(page, '#sp-send-title')).toBe('Handed In');
+    expect(handIns(dev)).toEqual([['sent', 1]]);
+  });
+
+  it('Back while a Replace waits, then Replace again: the hand-in under way, not a second one', async () => {
+    const dev = school();
+    const page = await signIn(dev);
+    await sendFair(page, 2);
+    await page.click('[data-act="send-done"]');
+    await openSent(page, WORK.fair);
+    const replace = async () => {
+      await page.click(piece(WORK.fair) + ' [data-act="send-replace"]');
+      await page.click('[data-act="send-ask-yes"]');
+    };
+    await replace();
+    await page.T.sendFiles([{}], -1);
+    await page.settle();
+    finishing(dev, n => (n === 1 ? FAULT : null));
+    await page.click('[data-act="send-go"]');
+    await page.settle();
+    const going = page.T.state().send;
+    await page.click('[data-act="send-back"]');
+    await replace();
+    expect(page.T.state().send).toBe(going);
+    expect(button(page)).toBe('Handing In…');
+    await wait(page, 2000);
+    expect(text(page, '#sp-send-title')).toBe('Handed In');
+    expect(handIns(dev)).toEqual([['sent', 1]]);
+
+    // Settled: Replace opens a new one.
+    await page.click('[data-act="send-done"]');
+    await replace();
+    expect(page.T.state().send).not.toBe(going);
+    expect(text(page, '#sp-send-title')).toBe('Check and Hand In');
+  });
+});
+
+describe('a file on its way in as it is', () => {
+  it('stays the file on the card: another choice and Paste Here do nothing until it is answered', async () => {
+    const dev = school();
+    const page = await signIn(dev);
+    await page.click('[data-segment="upcoming"]');
+    await page.click(piece(WORK.fair) + ' [data-act="send-open"]');
+    const send = page.T.state().send;
+    const going = { name: 'First.pages', reason: 'pages', file: { name: 'First.pages', size: 5000 } };
+    Object.assign(send, { wordCant: going, busy: true, step: 'sending' });
+    page.run('StudentPage.paint()');
+    const choose = name =>
+      page.T.sendChange({
+        classList: { contains: c => c === 'sp-send-input' },
+        getAttribute: () => null,
+        files: [{ name, size: 6000, type: '' }],
+      });
+    await choose('Second.pptx');
+    await choose('photo.jpg');
+    expect(send.wordCant).toBe(going);
+    await page.click('[data-act="word-paste"]');
+    expect(send.wordCant).toBe(going);
+    expect(page.T.state().screen).toBe('send');
+
+    Object.assign(send, { busy: false, step: 'check' });
+    await choose('Second.pptx');
+    expect(send.wordCant.name).toBe('Second.pptx');
   });
 });

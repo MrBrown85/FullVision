@@ -1,13 +1,13 @@
 import { useRef } from 'react';
 import type { OptionValue } from '../../../data-api/reportSetup.ts';
 import { Segments } from '../../../ui/Segments.tsx';
+import { useAsItGoes } from '../../../ui/useAsItGoes.ts';
 import { LABELS } from '../model/labels.ts';
 import type { Option, PartKey } from '../model/partList.ts';
 import { PARTS, wordedKey } from '../model/partList.ts';
 import { chosen, linesOf, optionsOf } from '../model/setup.ts';
 import css from './Panel.module.css';
 import { panelActs } from './panelActs.ts';
-import { useAsItGoes } from './useAsItGoes.ts';
 import type { PrintReportsPage } from './usePrintReports.ts';
 
 export const hasOptions = (page: PrintReportsPage, key: PartKey): boolean =>

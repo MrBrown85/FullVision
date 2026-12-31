@@ -16,8 +16,7 @@ import { readReportParts } from '../features/print-reports/model/parts.ts';
 import { progress } from '../features/print-reports/model/said.ts';
 import { choose } from '../features/print-reports/model/setup.ts';
 import { madeSaid, madeSetup } from '../features/print-reports/tests/made.ts';
-import { makeClass, STYLES } from './helpers/report-card-classes.js';
-import { text } from './helpers/report-card-drawn.js';
+import { makeClass, STYLES, text } from './helpers/report-card-classes.js';
 
 const RUNS = Number(process.env.FC_RUNS) || 150;
 const SEEDS = Array.from({ length: RUNS }, (_, i) => i + 1);

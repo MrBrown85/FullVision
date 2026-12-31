@@ -1,5 +1,3 @@
-// What shared/data-quiz-tries.ts sets for other files to use through its bridge, as the type check sees it: the module's own
-// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
 declare var _qtHeld: typeof import('../../../shared/data-quiz-tries.ts')._qtHeld;
 declare var _qtOnDevice: typeof import('../../../shared/data-quiz-tries.ts')._qtOnDevice;
 declare var quizDemoAnswered: typeof import('../../../shared/data-quiz-tries.ts').quizDemoAnswered;
@@ -8,7 +6,6 @@ declare var loadQuizTries: typeof import('../../../shared/data-quiz-tries.ts').l
 declare var _qtWrite: typeof import('../../../shared/data-quiz-tries.ts')._qtWrite;
 declare var _qtFindTry: typeof import('../../../shared/data-quiz-tries.ts')._qtFindTry;
 declare var _qtDemoChange: typeof import('../../../shared/data-quiz-tries.ts')._qtDemoChange;
-declare var saveDemoQuizTriesSeed: typeof import('../../../shared/data-quiz-tries.ts').saveDemoQuizTriesSeed;
 
 // Set on window by shared/data-quiz-tries.ts; read by name in files not type-checked yet.
 declare var QuizTries: {

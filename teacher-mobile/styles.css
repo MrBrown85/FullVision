@@ -401,8 +401,7 @@ body.mobile-mode {
    a sheet fades in, a card that is swiped away fades out, and the rest change in place. */
 @media (prefers-reduced-motion: reduce) {
   .m-screen,
-  .m-sheet,
-  .m-title-large {
+  .m-sheet {
     transform: none !important;
   }
   .m-screen.m-push-enter {
@@ -607,19 +606,6 @@ body.mobile-mode {
   pointer-events: none;
 }
 
-/* Large title area */
-.m-title-large {
-  padding: 0 16px 8px;
-  font-size: 34px;
-  font-weight: 700;
-  letter-spacing: 0.37px;
-  color: var(--text);
-}
-/* The large title scrolls away with the content, as on iOS; the bar's small
-   title shows once it has gone. It used to collapse to no height past 10 px,
-   which jumped the content up by the title's height mid-scroll and, on a list
-   only a little taller than the screen, flickered open and shut. */
-
 /* ── Screen Content ────────────────────────────────────────── */
 .m-screen-content {
   flex: 1;
@@ -665,12 +651,6 @@ body.mobile-mode {
   box-shadow: var(--shadow-sm);
   margin: 0 16px 16px;
   overflow: hidden;
-}
-.m-list-inset-header {
-  padding: 24px 16px 6px 16px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-2);
 }
 .m-cell {
   display: flex;
@@ -824,12 +804,6 @@ body.mobile-mode {
   gap: 10px;
   padding: 14px 16px;
 }
-.m-section-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
 .m-section-name {
   flex: 1;
   font-size: 17px;
@@ -839,10 +813,6 @@ body.mobile-mode {
 .m-section-prof {
   font-size: 20px;
   font-weight: 700;
-  margin-right: 4px;
-}
-.m-section-trend {
-  font-size: 14px;
   margin-right: 4px;
 }
 .m-section-detail {
@@ -1153,11 +1123,6 @@ body.mobile-mode {
 .m-edit-row-v.empty {
   color: var(--text-3);
 }
-.m-edit-row-car {
-  color: var(--text-3);
-  font-size: 20px;
-  line-height: 1;
-}
 .m-edit-label {
   margin: 14px 0 8px;
   font-size: 13px;
@@ -1403,28 +1368,6 @@ body.mobile-mode .m-sheet-handle {
 }
 .m-sheet-textarea:focus {
   border-color: var(--active);
-}
-
-.m-student-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 10px;
-  border-radius: 16px;
-  background: var(--active-light);
-  color: var(--link);
-  font-size: 14px;
-  font-weight: 500;
-}
-.m-student-chip-remove {
-  width: 14px;
-  height: 14px;
-  cursor: pointer;
-  opacity: 0.6;
-}
-.m-student-picker-placeholder {
-  color: var(--text-3);
-  font-size: 15px;
 }
 
 /* Sentiment & context selectors */
@@ -1683,27 +1626,6 @@ body.mobile-mode .m-sheet-handle {
   text-align: center;
   font-size: 15px;
   color: var(--text);
-}
-
-/* ── Student Picker List (in sheet) ────────────────────────── */
-.m-picker-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-.m-picker-item:active {
-  background: var(--overlay-hover);
-}
-.m-picker-item.m-picker-selected {
-  color: var(--link);
-}
-.m-picker-check {
-  width: 20px;
-  text-align: center;
-  flex-shrink: 0;
 }
 
 /* ── Mobile Login Screen ───────────────────────────────────── */
@@ -2268,11 +2190,6 @@ body.mobile-mode .m-sheet-handle {
 .m-quick-cancel {
   text-align: right;
 }
-.m-quick-sub {
-  margin-bottom: 8px;
-  font-size: 13px;
-  color: var(--text-3);
-}
 .m-quick-row {
   display: grid;
   grid-template-columns: 74px minmax(0, 1fr) 14px;
@@ -2323,11 +2240,6 @@ body.mobile-mode .m-sheet-handle {
   font-family: inherit;
   font-size: 16px;
   color: var(--text);
-}
-.m-pick-note {
-  padding: 10px 2px 4px;
-  font-size: 13px;
-  color: var(--text-2);
 }
 .m-flag-offer {
   padding: 8px 16px 24px;
@@ -2469,12 +2381,6 @@ body.mobile-mode .m-sheet-handle {
   border-color: var(--active);
   box-shadow: 0 0 0 2px var(--active);
 }
-.m-sweep-hint {
-  padding: 16px;
-  font-size: 15px;
-  color: var(--text-2);
-  text-align: center;
-}
 .m-sweep-panel {
   margin: 16px 16px 0;
   scroll-margin-top: 8px;
@@ -2573,16 +2479,6 @@ body.mobile-mode .m-sheet-handle {
   border-bottom: 1px solid var(--divider-medium);
   font-size: 16px;
   color: var(--text);
-}
-.m-edit-switch-text {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.m-edit-switch-text small {
-  font-size: 13px;
-  color: var(--text-2);
 }
 .m-edit-switch input[type='checkbox'],
 .m-badge-row input[type='checkbox'],

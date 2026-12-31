@@ -48,7 +48,7 @@ async function save(button: HTMLButtonElement) {
 }
 
 document.addEventListener('click', e => {
-  const button = (e.target as Element | null)?.closest?.<HTMLButtonElement>('.m-kept-get');
+  const button = (e.target as Element | null)?.closest?.<HTMLButtonElement>('button.m-kept-get');
   if (button && !button.disabled) save(button).catch(reportError);
 });
 

@@ -479,7 +479,6 @@ export function getCategoryById(cid: string, categoryId: string | null | undefin
 
 // The bridge: the classic files read these as globals until each imports them.
 Object.assign(window, {
-  _getAssessmentCategoryId,
   getAssessmentCategoryId,
   showsCategoryBadge,
   getAssessmentCategoryName,
@@ -487,7 +486,6 @@ Object.assign(window, {
   assessmentNeedsCategory,
   saveCategories,
   adoptCategoriesFromServer,
-  _categoryListsMatch,
   _setCategoriesVersion,
   _categoriesVersionLoaded,
   _guardCategorySave,

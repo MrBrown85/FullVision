@@ -6,16 +6,23 @@ import TeacherKit
 extension Teacher {
   /// What signing out now would lose, in words, or nil: signed out. `force` signs out anyway.
   func signOut(force: Bool = false) async -> String? {
+    let teacher = userID  // the data layer signs them out itself, before it answers
     if let lost = (try? await door.signOut(force)) ?? nil, !force { return lost }
-    account.signOutHere()
-    reset()
+    leave(teacher)
     return nil
   }
 
   func leaveDemo() async {
     _ = try? await door.signOut(true)
+    leave(nil)
+  }
+
+  private func leave(_ teacher: String?) {
+    shelf.forget(teacher)
+    unsent[teacher ?? ""] = nil
     account.signOutHere()
     reset()
+    Task { await IconCount.clear() }
   }
 
   func resetDemo() async {

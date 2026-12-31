@@ -3,20 +3,22 @@ export { noteReadOf } from './note.ts';
 export { openPage, readPage, stepPage } from './page.ts';
 export {
   boxTicked,
-  cellNow,
   commentLeft,
-  levelPicked,
   markPicked,
+  plusMinusPicked,
+  rowCommentLeft,
+  statusPicked,
+  told,
+} from '../../../data-api/gradePresses.ts';
+export {
+  cellNow,
+  levelPicked,
   notSaved,
   numberLeft,
   ownLineLeft,
-  plusMinusPicked,
-  rowCommentLeft,
   scoreLeft,
   setToPicked,
   shownAfter,
-  statusPicked,
-  told,
 } from '../model/act.ts';
 export { caughtUp, runReturned } from '../model/caughtUp.ts';
 export { edgeDropped, edgeNudged, edgeSwapped, overSwapped, readEdge } from '../model/edgeKept.ts';

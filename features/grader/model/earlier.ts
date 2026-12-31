@@ -25,10 +25,10 @@ export function readOpened(
   door: typeof DOOR = DOOR,
 ): OpenedMoments {
   const kept = door.readMoments(cell.classId, owner, cell.assessmentId);
-  if (!first) return { moments: kept, earlier: [], isMoved: false, savesNow: false };
-  const { moments: original, areMoved } = door.readEarlier(cell, owner, first.sentAt);
+  if (!first && !isFirst) return { moments: kept, earlier: [], isMoved: false, savesNow: false };
+  const { moments: original, areMoved } = door.readEarlier(cell, owner, first?.sentAt ?? '');
   const earlier = original.map(({ id }) => id);
-  if (isFirst) return { moments: original, earlier, isMoved: false, savesNow: false };
+  if (isFirst || !first) return { moments: original, earlier, isMoved: false, savesNow: false };
   if (areMoved) return { moments: kept, earlier, isMoved: false, savesNow: false };
   const savesNow = door.keepEarlier(cell, owner, first.sentAt, original);
   const moments = original.map(moment => ({ ...moment, at: whereNow(moment.at, first.parts, parts) }));

@@ -1,5 +1,5 @@
 {
-  "about": "What one sitting in Class Settings sent on the commit named in `ref`, before the stale-settings fix. Written by scripts/settings-session-main-log.mjs; read by tests/settings-session-requests.test.js. Not edited by hand.",
+  "about": "What one sitting in Class Settings sent on the commit named in `ref`, before the stale-settings fix. Read by tests/settings-session-requests.test.js. Not edited by hand.",
   "ref": "d7e84209",
   "start": {
     "id": "e0000000-0000-4000-8000-000000000001",

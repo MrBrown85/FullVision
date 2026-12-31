@@ -212,9 +212,7 @@ describe.each(PAGES)('the built %s', page => {
   });
 
   it('keeps every script where the page had it: the classic ones as written, the entry right after the guard', () => {
-    // data-fv-early is the one thing taken off a classic tag (the next test).
-    const shape = tag =>
-      /type="module"/.test(tag) ? 'the entry' : tag.includes('src=') ? tag.replace(/ data-fv-early="[^"]*"/, '') : tag;
+    const shape = tag => (/type="module"/.test(tag) ? 'the entry' : tag);
     const tags = scriptTags(html);
     expect(tags.map(shape)).toEqual(scriptTags(source).map(shape));
     // shared/entry-guard.js looks for data-fv-entry on the tag after its own.
@@ -223,11 +221,6 @@ describe.each(PAGES)('the built %s', page => {
     // A deferred classic script before the entry in the page still runs before it: module and deferred scripts run
     // in page order, and Vite on its own moves the entry's tag into <head>.
     expect(html.indexOf(tags[at])).toBeGreaterThan(html.indexOf('<body'));
-  });
-
-  it('has no early list: the guard would start source files the build does not have', () => {
-    expect(html).not.toContain('data-fv-early');
-    expect(html).not.toContain('entry-early');
   });
 
   it('is marked a build on <html>, which the source page is not: the app then hints no source address', () => {

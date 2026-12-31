@@ -20,4 +20,3 @@ The decision is `docs/decisions/2026-12-11-vite.md`. Every slice is built, and t
 - In WebKit, a worker install that fails part-way and is tried again loses the files it copied from the old cache, so the app cannot start offline until the next release (`e2e/sw-keep-unchanged.spec.js`'s failed-download test; CI runs it in Chromium only).
 - If Sentry shows failed imports after a release, keep the previous release's `bundle/` files in each deploy.
 - Loading the sample class only in Demo Mode, with `import()`, would shrink every signed-in teacher's first load. A separate change.
-- The early list (`teacher/entry-early.js`, `teacher-mobile/entry-early.js` and `startEarly` in `shared/entry-guard.js`) now runs only on the dev server: the build takes it off the pages.

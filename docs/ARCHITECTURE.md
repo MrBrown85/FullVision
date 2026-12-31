@@ -113,7 +113,7 @@ Supabase project `gradebook-prod` in `ca-central-1`. Student data stays in Canad
 - Students: `tab-students.ts`, `students-list.ts`, `student-detail.ts`, `student-card.ts`, `students.css`.
 - Observe: `tab-observe.ts`, `sweep.ts`, `observe.css`.
 - Bulletins: `tab-bulletins.ts`, `bulletins-model.ts`, `bulletins-bubbles.ts` (drawn by `s/bulletins-view.ts`), `bulletins-seen.ts`, `bulletins-edit.ts`, `bulletins-write.ts`, `bulletins-pin-done.ts`, `bulletins-bubbles.css`. A post with a photo waits as every file does (`layer/files.ts`).
-- Grade: `tab-grade.ts` (puts `MGrade` together), `grade-shared.ts`, the list (`grade-list.ts`, `grade-list-filters.ts`, `grade-list-rows.ts`, `grade-list-menu.ts`, `grade-list-sheet.ts`, `grade-list-return.ts`), the grading screen and card (`grade-screen.ts`, `grade-swiper.ts`, `grade-units.ts`, `grade-rubric.ts`, `grade-card.ts`, `grade-card-criteria.ts`, `grade-card-rows.ts`, `grade-card-paint.ts`, `grade-card-typed.ts`, `grade-card-writes.ts`, `grade-card-reader.ts`, `grade-paper.ts`, `grade-return-bar.ts`, `grade-revision-bar.ts`, `grade-revision.ts`, `grade-move.ts`), one student's work (`grade-work.ts`, `grade-work-tabs.ts`), the Work Wall (`work-wall.ts`, drawn by `work-wall-view.ts`, its rules `features/work-wall/model/wall.ts`), `grade-look.ts`, `grade-photos.ts` (what is in, `grade-work-in.ts`, and how it is drawn, `grade-work-card.ts`), `grade-quiz.ts`, `grade-writing.ts`, `grade-writing-comments.ts`, `grade-kept.ts`, `grade-reader.ts`, `grade-reader-bar.ts`, `grade-take-back.ts`, `revision-sheet.ts`, `crit-own.ts`, `grade.css`, `grade-writing.css`.
+- Grade: `tab-grade.ts` (puts `MGrade` together), `grade-shared.ts`, the list (`grade-list.ts`, `grade-list-filters.ts`, `grade-list-rows.ts`, `grade-list-menu.ts`, `grade-list-sheet.ts`, `grade-list-return.ts`), the grading screen and card (`grade-screen.ts`, `grade-swiper.ts`, `grade-units.ts`, `grade-rubric.ts`, `grade-card.ts`, `grade-card-criteria.ts`, `grade-card-rows.ts`, `grade-card-paint.ts`, `grade-card-typed.ts`, `grade-card-writes.ts`, `grade-card-reader.ts`, `grade-paper.ts`, `grade-return-bar.ts`, `grade-revision-bar.ts`, `grade-revision.ts`, `grade-move.ts`), one student's work (`grade-work.ts`, `grade-work-tabs.ts`), the Work Wall (`work-wall.ts`, drawn by `work-wall-view.ts`, its rules `features/work-wall/model/wall.ts`), `grade-look.ts`, `grade-photos.ts` (what is in, `grade-work-in.ts`, and how it is drawn, `grade-work-card.ts`), `grade-quiz.ts`, `grade-writing.ts`, `grade-writing-comments.ts`, `grade-kept.ts`, `grade-link.ts`, `grade-reader.ts`, `grade-reader-bar.ts`, `grade-take-back.ts`, `revision-sheet.ts`, `crit-own.ts`, `grade.css`, `grade-writing.css`.
 - Recordings on the card: `grade-audio.ts`, `grade-audio-data.ts`, `grade-audio-model.ts`, `grade-audio-player.ts`, `grade-audio-wave.ts`, `grade-audio-moments.ts`, `grade-audio-comment.ts`, `grade-audio.css`.
 - Group work: `grade-group-rows.ts`, `grade-group-moves.ts`, `group-rows.css`, and Groups Asking in `team-phone.ts`, `team-phone-change.ts`, `team.css`.
 - Adding work: `add-work.ts` (photographing paper), `add-work-view.ts` and `add-work-kept.ts` (photos the server turned down, given back), `split-scan.ts` with its parts (`split-scan-model.ts`, `split-scan-names.ts`, `split-scan-check.ts`, `split-scan-pictures.ts`, `split-scan-view.ts`) and `split-scan.css`, `markup.ts` (Mark Up) with its parts (`markup-state.ts`, `markup-view.ts`, `markup-marks.ts`, `markup-fingers.ts`, `markup-icons.ts`).
@@ -166,7 +166,7 @@ Errors from `student-submit` and `teacher-cards` go to Sentry ([`decisions/2026-
 
 ## Shared code
 
-`shared/` holds what more than one page uses. The code is strict TypeScript. A few files stay `.js`: the classic scripts a page runs before its entry (`shared/sentry-init.js`, `shared/motion-safety.js`, `shared/device.js`, `shared/entry-guard.js`, `shared/scan-label-look.js`, `shared/link-nav.js`), the workers (`shared/audio-squeeze-worker.js`, `shared/scan-label-worker.js`, `shared/transcribe-worker.js`) and the audio code they share, the entry lists (`entry.js`, `entry-early.js`), the data banks (`shared/bank-*.js`, `shared/comment-bank.js`, `curriculum_data.js`) and the sample class (`shared/seed-data.js`).
+`shared/` holds what more than one page uses. The code is strict TypeScript. A few files stay `.js`: the classic scripts a page runs before its entry (`shared/sentry-init.js`, `shared/motion-safety.js`, `shared/device.js`, `shared/entry-guard.js`, `shared/scan-label-look.js`, `shared/link-nav.js`), the workers (`shared/audio-squeeze-worker.js`, `shared/scan-label-worker.js`, `shared/transcribe-worker.js`) and the audio code they share, the entries (`entry.js`), the data banks (`shared/bank-*.js`, `shared/comment-bank.js`, `curriculum_data.js`) and the sample class (`shared/seed-data.js`).
 
 ### How the phone and student pages boot
 
@@ -192,7 +192,7 @@ Those named `data-*` belong to the old data layer, below.
 - The comment engine: `shared/comment-bank-engine.ts`, `shared/comment-realiser.ts`, `shared/comment-lint.ts`, `shared/comment-bank-habits.ts`, `shared/comment-bank-families.ts`, `shared/comment-today.ts`, `shared/report-qn-browse-cases.ts` and My Bank (`shared/comment-personal.ts`).
 - Preview as Student: `shared/preview-student.ts` (and its `.css`), `shared/preview-send.ts`, `shared/preview-today.ts`, `shared/preview-quiz-turn.ts`.
 - Adding work on the phone: `shared/add-work-stage.ts`, `shared/add-work-split-model.ts`.
-- Styles more than one page links: `shared/styles.css` (every page but the student's), `shared/obs-capture.css`, `shared/work-wall.css`, `shared/writing-work.css`, `shared/team.css`.
+- Styles: `shared/styles.css` (the phone, sign-in, Privacy and the health page); `shared/obs-capture.css`, `shared/work-wall.css` and `shared/writing-work.css` (the phone).
 
 ### Static data
 
@@ -204,7 +204,7 @@ The computer app from before December 29 2026 was in `teacher/`. It is deleted; 
 
 ## The old data layer
 
-The `shared/data*.ts` files, `shared/offline-queue.ts` and `shared/grader.ts`, over the old tables. No screen on the live site reads or saves a class through it. It is kept for the Mac app, for sending what a device held from before the move, for sign-in and Demo Mode's switches, and for some rules the door still calls. Each file's first comment says what it holds.
+The `shared/data*.ts` files, `shared/offline-queue.ts` and `shared/grader.ts`, over the old tables. No screen on the live site reads or saves a class through it. It is kept for the Mac app, for sending what a device held from before the move, for sign-in and Demo Mode's switches, and for some rules the door still calls. Each file's first comment says what it holds, and `teacher-mobile/entry.js` lists them in the order the phone runs them.
 
 ### Reads
 
@@ -217,131 +217,6 @@ A save changes the cache and the saved copy, then sends only what differs from w
 ### Other tabs and other devices
 
 The open class subscribes to its `course_sync_cursor` row and is read again when another device moves it. Tabs share the saved copy and the outbox, and tell each other on the BroadcastChannel `td-data-sync`.
-
-### Shared runtime modules
-
-Shared runtime modules, in the order a page runs them:
-
-- `shared/sentry-init.js`: error reports
-- `shared/motion-safety.js`: finishes an animation the clock left stuck
-- `shared/device.js`: phone or desktop; sets `html.fv-tablet` on an iPad
-- `vendor/supabase.min.js`
-- `shared/entry-guard.js`: Could Not Open
-- `shared/scan-label-look.js`: the sticker reader's looking half
-- `shared/html.ts`: `esc`, the one escape helper, and `` html`…` ``, `raw`, `setHtml`
-- `shared/seg-glide.ts`: a slider's lit pill glides
-- `shared/build-flags.ts`: `BuildFlags.on`, unfinished work behind a flag
-- `shared/outbox-store.ts`: where the outbox keeps entries (IndexedDB `fv-outbox`, or localStorage)
-- `shared/link-nav.js`
-- `shared/loading-screen.ts`: the loading screen's logo and line
-- `shared/app-level.ts`: this copy's version, sent with every call
-- `shared/supabase.ts`: auth, session, sign-out wipe. It imports `shared/auth-check.ts`: how long to wait for the sign-in's server, what its error says, and a new token
-- `shared/constants.ts`: scales, labels, BC designations
-- `shared/points-typed.ts`: says why a typed number was not saved as a score
-- `shared/reporting-term-presets.ts`
-- `shared/data-utilities.ts`: names, dates, colours, ids
-- `shared/data-report-notes.ts`: notes on a score
-- `shared/data-scoring.ts`: points mode, statuses, group grading
-- `shared/score-own-total.ts`: a score out of a student's own total
-- `shared/data-shape-upgrades.ts`: old shapes upgraded; `getScores`, `saveScores`
-- `shared/data-draft-returned.ts`: Draft and Returned rows
-- `shared/data-server-rows.ts`: returned grades from the server
-- `shared/data-quiz-copy.ts`: a quiz in a grade's copy
-- `shared/data-resources.ts`: handouts and links on an assignment
-- `shared/data-map-helpers.ts`: learning-map ids and helpers
-- `shared/data-list-saves.ts`: list saves (units, categories, rubrics, map)
-- `shared/rubric-rows-as-sent.ts`: which server row each new rubric row became
-- `shared/data-dibels.ts`: DIBELS scores
-- `shared/data-write-scores.ts`: one score cell's save
-- `shared/data-landing.ts`: the first class-list load, `initAllCourses`
-- `shared/data-class-bundle.ts`: loading a class, saved copies, page locks
-- `shared/saved-copy-cleanup.ts`: removes old saved copies when storage is full
-- `shared/data-state.ts`: the data layer's shared state: the cache, the flags and the small tables every other part reads
-- `shared/data-server-baseline.ts`: what the server last sent for each field, so a save sends only what changed
-- `shared/data-lookups.ts`: finding an assessment, its rubric and a criterion by id, and what a score's key means
-- `shared/data-resources-state.ts`: handouts and Links: its limits and what it remembers between reads
-- `shared/data-local-copies.ts`: reading and writing the copies kept on the device
-- `shared/data-course-list.ts`: the class list's reading and saving, the teacher's settings, the class that is open, and whether it is archived
-- `shared/data-from-server.ts`: the server's roster, assessment and score rows turned into the app's shapes
-- `shared/data-gradebook-from-server.ts`: a class's gradebook from the server, put into the cache
-- `shared/data-returned-read.ts`: draft and Returned: what students have been shown, and Preview as Student's today
-- `shared/data-sync-status.ts`: saves under way, the sync dot's state, the save problem, and the sign-in kept while a long form is open
-- `shared/data-server-changes.ts`: changes arriving from the server: the subscription, waiting for a quiet moment, the reload, telling its own echo apart, coming back to the tab
-- `shared/data-other-tabs.ts`: telling the teacher's other tabs about a change or a new id, and hearing them
-- `shared/data-local-to-server.ts`: moving a class made on this device to the server
-- `shared/data-id-kinds.ts`: which parameter of which server call holds which kind of id
-- `shared/data-pending-ids.ts`: ids made on the device that wait for their server id: the id map, the creates still waiting, which ids may be sent
-- `shared/data-rekey-rows.ts`: rewriting one id in each kind of saved copy
-- `shared/data-rekey.ts`: _rekey: one id changed everywhere at once
-- `shared/data-refused-writes.ts`: a save the server refused: the field goes back to what the server has
-- `shared/data-created.ts`: what happens when a create lands, or is given up; the save queue's events
-- `shared/data-server-errors.ts`: what a failed call means: a function the server does not have, a sign-in that has run out
-- `shared/data-server-calls.ts`: calling the server: the sign-in guard, the Demo Mode check, the save queue's door (_writeRpc, _rpcOrNoop), window.v2, Report a Problem
-- `shared/data-term-rating-save.ts`: v2.saveTermRating, the term rating's save
-- `shared/data-class-loading.ts`: opening a class: loadClass, initData, loading the other classes ahead of time, a load that fails and its retries
-- `shared/data.ts`: the cache, `window.v2`, the write path, `initData`
-- `shared/data-rpc-wrappers.ts`: one wrapper per RPC
-- `shared/data-learning-map.ts`
-- `shared/data-categories.ts`
-- `shared/data-rubrics.ts`
-- `shared/data-assessments.ts`
-- `shared/data-recently-deleted-snap.ts`
-- `shared/data-recently-deleted.ts`: Recently Deleted
-- `shared/data-group-rows.ts`: group work graded two ways
-- `shared/data-group-rows-set.ts`
-- `shared/data-config-settings.ts`: class settings
-- `shared/data-observations.ts`
-- `shared/data-term-ratings.ts`: the Term Questionnaire and report setup
-- `shared/data-student-records.ts`: flags, goals, reflections, notes
-- `shared/student-records-sync.ts`
-- `shared/data-student-cards.ts`
-- `shared/data-work-until.ts`: when a piece stops taking late work
-- `shared/data-work-kinds.ts`: the five kinds of work a piece takes
-- `shared/data-student-work.ts`: what students sent
-- `shared/data-assessment-dates.ts`
-- `shared/late-work.ts`
-- `shared/data-teacher-writing.ts`
-- `shared/data-handout-files.ts`
-- `shared/data-feedback-live.ts`: Mark Up and Reflect for a signed-in teacher
-- `shared/data-markup.ts`
-- `shared/data-markup-student.ts`
-- `shared/take-back-match.ts`
-- `shared/data-take-back.ts`: Take Back a returned grade
-- `shared/data-writing-comments.ts`
-- `shared/data-reflect.ts`
-- `shared/bulletin-reactions.ts`
-- `shared/data-bulletins.ts`
-- `shared/bulletins-refusals.ts`
-- `shared/data-bulletins-demo.ts`
-- `shared/data-bulletin-files.ts`
-- `shared/data-revisions.ts`
-- `shared/data-roster.ts`: students and enrolment
-- `shared/data-withdrawn.ts`
-- `shared/withdrawn-never-sent.ts`
-- `shared/data-overrides.ts`: hand-set levels
-- `shared/data-profile-summaries.ts`
-- `shared/data-courses-terms.ts`: classes and reporting terms
-- `shared/photo-expiry.ts`
-- `shared/data-demo.ts`: Demo Mode's switches and reset
-- `shared/data-curriculum-index.ts`
-- `shared/outbox-mirror.ts`: the tab's copy of the outbox
-- `shared/change-age.ts`: how old a change is, so the newer wins
-- `shared/offline-queue.ts`: the outbox, `window.v2Queue`
-- `shared/overwrite-count.ts`: counts older scores landing over newer ones
-- `shared/auto-update.ts`: reloads a long-open tab after a deploy
-- `shared/app-old.ts`: a copy too old for the server
-- `shared/stale-release.ts`: reloads a tab whose release is gone
-- `shared/quiz-try-rules.ts`: the server's quiz rules, for the device
-- `shared/calc.ts`: the old data layer's grades
-- `shared/grade-state.ts`: the Draft and Returned rule
-- `shared/grader.ts`: `Grader`, the one way a screen writes a grade
-- `shared/grader-quiz.ts`
-- `shared/quiz-piece.ts`
-- `shared/rubric-draft.ts`
-- `shared/rubric-checks.ts`
-- `shared/rubric-comments.ts`
-
-The phone loads that list with these differences: it leaves out `shared/device.js`, `shared/scan-label-look.js`, `shared/link-nav.js`, `shared/reporting-term-presets.ts`, `shared/data-assessment-dates.ts`, `shared/late-work.ts` and `shared/data-teacher-writing.ts`; it adds `shared/sign-in.ts` right after `shared/supabase.ts`; its recordings, photo and quiz files come among these; and `shared/rubric-draft.ts` loads later, between `shared/student-voice.ts` and `shared/competency-wording.ts`.
 
 ## Other docs
 

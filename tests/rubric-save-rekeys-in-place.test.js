@@ -3,8 +3,7 @@
  * ids in place, in the very objects it was handed, before it resolves (the
  * outbox lands the create and _rekey rewrites the cached rows). The
  * assessment form keeps its own copy of the ids it sent
- * (_persistPendingFormRubric), and e2e/helpers.js serverRekeysRubrics
- * stands in for this in Demo Mode.
+ * (_persistPendingFormRubric).
  */
 import { appSource } from './helpers/app-source.js';
 import './setup.js';

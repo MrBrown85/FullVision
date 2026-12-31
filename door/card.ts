@@ -4,6 +4,7 @@ import type { Piece } from '../layer/grades/graded-class.ts';
 import type { Grades } from '../layer/grades/grades.ts';
 import { gradeOn as gradeOnDays, monthBefore } from '../layer/grades/over-time.ts';
 import { gradeOn, groupShown, overallParts, overallShown } from '../layer/grades/overall.ts';
+import { fillOf } from '../layer/grades/scale.ts';
 import { classWord } from '../layer/grades/words.ts';
 import { formatShortDate } from '../shared/data-utilities.ts';
 import { kept } from './changes.ts';
@@ -69,8 +70,7 @@ function categoriesOf(grades: Grades, classId: ClassId, student: StudentId): rea
   return weighed.map(({ id, name, weight, counting }) => {
     const inIt = grades.work.filter(({ category }) => category === id);
     const grade = gradeOn(grades, student, inIt, counting);
-    const full = grade.percent ?? ((grade.level ?? 0) / 4) * 100;
-    return { name, share: weight, grade: groupShown(grades, grade), fill: Math.max(0, Math.min(100, full)) };
+    return { name, share: weight, grade: groupShown(grades, grade), fill: fillOf(grade.level, grade.percent) };
   });
 }
 

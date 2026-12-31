@@ -801,17 +801,13 @@ Object.assign(window, {
   _queuedCardWrites,
   _forgetCardsPrintedHere,
   _reloadCardsPrintedHere,
-  _demoCardsWorkUntil,
   _demoCardsListed,
   listStudentCards,
   _teacherCardsUrl,
   _teacherToken,
   makeStudentCards,
   markStudentCardsPrinted,
-  unlockStudentCard,
-  unlockAllStudentCards,
   _noteCardsWorkUntil,
-  setCardsWorkUntil,
 });
 
 // The bridge for names another file or a test sets, or reads while this file sets them again: a getter and setter on

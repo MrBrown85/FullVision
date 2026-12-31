@@ -23,7 +23,12 @@ struct MarkUpView: View {
       .navigationBarTitleDisplayMode(.inline)
       .toolbar { buttons }
     }
-    .task { await work.open(teacher) }
+    .task {
+      teacher.saveTyped["mark up"] = { [weak work = work, weak teacher = teacher] in
+        if let teacher { _ = await work?.save(teacher) }
+      }
+      await work.open(teacher)
+    }
     .onChange(of: scene) { if scene != .active { Task { _ = await work.save(teacher) } } }
     .sheet(item: Bindable(work).note) { note in NoteSheet(note: note) { work.write(note, $0) } }
   }

@@ -27,7 +27,7 @@ function tokens(css, name) {
 describe('white on the primary blue fill', () => {
   // The house tokens, which the desktop, the teacher's phone and the student page all load.
   const tokenCss = read('shared/tokens.css');
-  const styles = read('shared/styles.css');
+  const styles = read('teacher-mobile/styles.css');
 
   /* The dark mode `:root` block, and the light one at the top of the file. */
   const darkAt = tokenCss.indexOf('@media (prefers-color-scheme: dark) {\n  :root:not(.fv-light) {');
@@ -73,7 +73,7 @@ describe('white on the primary blue fill', () => {
   });
 
   it('the plain primary buttons use the fill token, not --active', () => {
-    expect(styles).toMatch(/\.btn-primary\s*\{[^}]*background:\s*var\(--active-fill\)/);
+    expect(styles).toMatch(/\.m-btn-primary\s*\{[^}]*background:\s*var\(--active-fill\)/);
     expect(read('login.css')).toMatch(/\.auth-submit\s*\{[^}]*background:\s*var\(--active-fill\)/);
     expect(read('s/student.css')).toMatch(/\.sp-btn-primary\s*\{[^}]*background:\s*var\(--active-fill\)/);
   });

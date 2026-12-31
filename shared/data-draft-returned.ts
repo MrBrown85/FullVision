@@ -507,7 +507,6 @@ export function _forgetGradeReturns(cid: string) {
 
 // The bridge: the classic files read these as globals until each imports them.
 Object.assign(window, {
-  _serverSaysStudentPage,
   _setServerStudentPage,
   _gradesKept,
   _serverKeepsRows,

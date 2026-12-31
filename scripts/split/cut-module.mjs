@@ -13,10 +13,10 @@
 //     name the part needs from what is left must be on the global table, and not read as the new file loads, or the
 //     cut refuses.
 //   - The module imports the moved names it still reads. A name with a getter and setter on the global table is never
-//     imported (scripts/modules/rules.mjs): it is read and set by its bare name, as before.
+//     imported: it is read and set by its bare name, as before.
 //   - Each moved name's line of the bridge, and its line in the global type declarations, moves with it.
 //   - Every other file's import of a moved name, and every `import('…').Name` of one, points at the new file.
-//   - The lists that name the module, and docs/ARCHITECTURE.md, gain the new file, right before it.
+//   - The lists that name the module gain the new file, right before it.
 //   - The part comes off the plan.
 // Run prettier and `node scripts/size-limits.mjs --update` after it (the cut prints the line).
 //
@@ -353,28 +353,14 @@ function moveDeclarations(root, rel, target, bridged, changed) {
     else kept.push(line);
   }
   if (!gone.length) return;
-  const head =
-    `// What ${target} sets for other files to use through its bridge, as the type check sees it: the module's own\n` +
-    '// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.\n';
   fs.writeFileSync(path.join(root, from), kept.join('\n'));
   fs.mkdirSync(path.dirname(path.join(root, to)), { recursive: true });
-  fs.writeFileSync(path.join(root, to), head + gone.join('\n') + '\n');
+  fs.writeFileSync(path.join(root, to), gone.join('\n') + '\n');
   changed.add(from).add(to);
 }
 
 /* The lists that name the module gain the new file, on the line before it. */
-function addToLists(root, rel, target, about, changed) {
-  const doc = path.join(root, 'docs/ARCHITECTURE.md');
-  if (fs.existsSync(doc)) {
-    const lines = fs.readFileSync(doc, 'utf8').split('\n');
-    const at = lines.findIndex(l => l.startsWith(`- \`${rel}\`:`));
-    if (at >= 0 && !lines.some(l => l.startsWith(`- \`${target}\`:`))) {
-      const what = about.replace(/\.$/, '');
-      lines.splice(at, 0, `- \`${target}\`: ${what[0].toLowerCase()}${what.slice(1)}`);
-      fs.writeFileSync(doc, lines.join('\n'));
-      changed.add('docs/ARCHITECTURE.md');
-    }
-  }
+function addToLists(root, rel, target, changed) {
   for (const f of LISTS) {
     const full = path.join(root, f);
     if (!fs.existsSync(full)) continue;
@@ -398,7 +384,7 @@ export function cut({ root = process.cwd(), rel, planPath, part, about, files = 
   fs.writeFileSync(path.join(root, rel), r.rest);
   repoint(root, files, rel, r.target, new Set([...r.names, ...r.types]), changed);
   moveDeclarations(root, rel, r.target, r.bridged, changed);
-  addToLists(root, rel, r.target, about, changed);
+  addToLists(root, rel, r.target, changed);
   delete plan[part];
   fs.writeFileSync(path.join(root, planPath), JSON.stringify(plan, null, 2) + '\n');
   return { changed: [...changed], atLoad: [...new Set(r.atLoad)] };

@@ -463,7 +463,16 @@ describe('the page won’t open: each refusal has its line', () => {
     await signIn(dev);
     const token = JSON.parse(dev.store[KEY]).t;
     Object.assign(dev.card, card);
-    const page = await dev.open('');
+    // The page sends `done` without waiting for `bulletins`, which is then told `signed_out` if it comes second. Here `done`
+    // is held until the others have their answers.
+    const asked = [];
+    const server = async body => {
+      if (body.route === 'done') await Promise.all(asked);
+      const answer = dev.fn.handle(body);
+      asked.push(answer);
+      return answer;
+    };
+    const page = await dev.open('', { server });
     // `bulletins` goes with `page` (B1d), and `quiz-list` (Q6), and each is refused the same way.
     expect(dev.fn.logs.slice(-4).map(l => l.outcome)).toEqual([error, error, error, 'ok']);
     expect(routes(page)).toEqual(['page', 'bulletins', 'quiz-list', 'done']);

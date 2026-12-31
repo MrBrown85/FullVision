@@ -6,41 +6,30 @@
  * (open the app, change every setting, save categories, copy a grading
  * setup, work with no connection and come back, reload, reopen) and logs
  * every request. tests/fixtures/settings-session-main.json is the same
- * sitting on the commit before the fix, pressed in the old computer app
- * (scripts/settings-session-main-log.mjs wrote it, and can't again: that
- * commit has none of the new app's savers). This test walks the two side by
- * side.
+ * sitting on the commit before the fix, pressed in the old computer app.
+ * This test walks the two side by side.
  *
  * Allowed, and nothing else:
  *   - an update_course with fewer keys, the ones left out being keys that
  *     only repeated what the server already held;
  *   - no update_course at all for a save that changed nothing;
  *   - one list_categories read before a save_categories.
- *
- * With FV_SESSION_LOG set, the test only writes its log there.
  */
 import './setup.js';
 import { describe, expect, it } from 'vitest';
-import { readFileSync, writeFileSync } from 'fs';
+import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { compareLogs, runSession } from './helpers/settings-session.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const recordTo = process.env.FV_SESSION_LOG;
 // Three loads in the sitting: open, reload, reopen.
 const WORK_READS = 3;
 const OLD_PAGE_READS = ['list_course_guardians', 'list_questionnaire_templates', 'list_course_questionnaires'];
 
 describe('one computer, one sitting in Class Settings', () => {
-  it.runIf(recordTo)('writes what this commit sends', async () => {
-    const run = await runSession();
-    writeFileSync(recordTo, JSON.stringify(run));
-    expect(run.log.length).toBeGreaterThan(20);
-  });
-
-  it.skipIf(recordTo)('sends what it sent before the fix, but for the three things the fix changed', async () => {
+  it('sends what it sent before the fix, but for the three things the fix changed', async () => {
     const main = JSON.parse(readFileSync(resolve(root, 'tests/fixtures/settings-session-main.json'), 'utf-8'));
     const run = await runSession();
     // Opening the class notes it as opened, once a day on this device

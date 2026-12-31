@@ -1,5 +1,6 @@
 import type { ChangeEvent } from 'react';
 import { useEffect, useEffectEvent, useState } from 'react';
+import { useAsItGoes } from '../../../ui/useAsItGoes.ts';
 import type { GraderTold } from '../model/act.ts';
 
 type Save = (text: string) => GraderTold | null;
@@ -60,7 +61,7 @@ export function useTyped(tell: (told: GraderTold) => void) {
     const timer = setTimeout(rest, typed.savesAfter);
     return () => clearTimeout(timer);
   }, [typed]);
-  useGone(leaveBox);
+  useAsItGoes(leaveBox);
   const boxOf: BoxOf = (box, saved, keep, savesAfter = 0) => {
     const mine = typed?.box === box ? typed : null;
     return {
@@ -71,18 +72,4 @@ export function useTyped(tell: (told: GraderTold) => void) {
     };
   };
   return { boxOf, leave, alsoLeave, drop, isTyped: typed !== null && typed.text !== typed.was };
-}
-
-/** Saves too when the page goes with no blur, which is what Back and a closed window give. */
-function useGone(leave: () => void): void {
-  const gone = useEffectEvent(leave);
-  useEffect(() => {
-    const close = () => gone();
-    // Before the outbox stops listening for this page's saves (shared/offline-queue.ts).
-    window.addEventListener('pagehide', close, { capture: true });
-    return () => {
-      window.removeEventListener('pagehide', close, { capture: true });
-      close();
-    };
-  }, []);
 }

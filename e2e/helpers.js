@@ -272,7 +272,7 @@ const CACHED_PARTS = [
 ];
 
 /* In the page: what fv-class-copies holds for class `cid`, { parts: { part: text }, stamp }, or null when there is no
-   database. Opens it without making one. Shared, as text, by mockAuth's fake server and savedCopy. */
+   database. Opens it without making one. Shared, as text, by mockAuth's fake server. */
 function readClassCopies(cid) {
   return new Promise(resolve => {
     let req;
@@ -306,32 +306,6 @@ function readClassCopies(cid) {
   });
 }
 const READ_CLASS_COPIES = 'window.__e2eReadClassCopies = ' + readClassCopies.toString() + ';';
-
-/* The copy the app saved of one part of a class, parsed, where it keeps it: fv-class-copies for a class kept in the
-   cache (null when it holds none), else localStorage. What a reload, or another tab, reads back. The cache writes a
-   change at the next idle moment, so read it with expect.poll. */
-export function savedCopy(page, part, cid) {
-  return page.evaluate(
-    `(async ([part, cid, cachedParts]) => {
-      const copies = window.ClassCopies;
-      if (copies && copies.cached(cid) && cachedParts.includes(part)) {
-        const held = await (${readClassCopies.toString()})(cid);
-        const text = held && held.parts[part];
-        return text == null ? null : JSON.parse(text);
-      }
-      const text = localStorage.getItem('gb-' + part + '-' + cid);
-      return text == null ? null : JSON.parse(text);
-    })(${JSON.stringify([part, cid, CACHED_PARTS])})`,
-  );
-}
-
-/* What fv-class-copies holds for a class: the names of its parts, and whether it has a stamp; null when there is no
-   database. A wipe leaves nothing. */
-export function classCopiesHeld(page, cid) {
-  return page.evaluate(
-    `(${readClassCopies.toString()})(${JSON.stringify(cid)}).then(held => held && { parts: Object.keys(held.parts).sort(), stamp: !!held.stamp })`,
-  );
-}
 
 // ── Mock auth ─────────────────────────────────────────────────
 
@@ -1721,15 +1695,6 @@ export async function gotoApp(page, hash = '/dashboard') {
   await appBooted(page);
 }
 
-/** Navigate to a specific page within the SPA. */
-export async function navigateTo(page, route) {
-  await page.evaluate(r => {
-    window.Router.navigate(r);
-  }, route);
-  // Wait for page render
-  await page.waitForTimeout(500);
-}
-
 // ── Assertion helpers ─────────────────────────────────────────
 
 /** Get visible text content of an element. */
@@ -1740,129 +1705,4 @@ export async function getText(page, selector) {
 /** Click a data-action button. */
 export async function clickAction(page, action) {
   await page.locator(`[data-action="${action}"]`).first().click();
-}
-
-/* The Assignments toolbar's two menus (teacher/assign-toolbar.ts): 'more' is
-   the ⋯, 'new' the ▾ beside + New Assessment. openToolbarMenu opens one (it is
-   left open if it already is) and returns it; toolbarItem returns an item. */
-export async function openToolbarMenu(page, which) {
-  const button = page.locator('[data-atb="' + which + '"]');
-  if ((await button.getAttribute('aria-expanded')) !== 'true') await button.click();
-  return page.locator('.atb-' + which + '-wrap .assess-menu');
-}
-export async function toolbarItem(page, which, action) {
-  const menu = await openToolbarMenu(page, which);
-  // An action's name, or a selector of its own.
-  return menu.locator(action.startsWith('[') ? action : '[data-action="' + action + '"]');
-}
-/** Opens a menu and clicks one of its items by its action. */
-export async function clickToolbarItem(page, which, action) {
-  await (await toolbarItem(page, which, action)).click();
-}
-
-/* The Assignments page's views (teacher/assign-views.ts): 'assess', 'calendar' or 'bulk', from the switch, or from
-   the view button's menu where the switch does not fit. */
-export async function openView(page, view) {
-  await page.locator('.assess-toolbar :is(.atb-views, .atb-view-btn)').first().waitFor();
-  const tab = page.locator('.assess-toolbar .atb-views [data-aview="' + view + '"]');
-  if (await tab.count()) return tab.click();
-  await page.locator('.assess-toolbar .atb-view-btn').click();
-  await page.locator('.atb-view-wrap .assess-menu [data-aview="' + view + '"]').click();
-}
-/** The view the switch, or the view button's menu, marks as shown: 'assess', 'calendar' or 'bulk'. */
-export function chosenView(page) {
-  return page.evaluate(() => {
-    const on = document.querySelector(
-      '.assess-toolbar .atb-views [aria-selected="true"], .assess-toolbar .atb-view-wrap [aria-checked="true"]',
-    );
-    return on ? on.dataset.aview : null;
-  });
-}
-
-/* Signed in, saveRubrics re-keys the rubrics it was given in place: a new
-   rubric and its criteria take the server's ids before it resolves, and
-   through the outbox idMap comes back empty
-   (tests/rubric-save-rekeys-in-place.test.js). Demo Mode keeps local ids,
-   so this stands in for the server. */
-export function serverRekeysRubrics() {
-  const save = window.saveRubrics;
-  const known = new Set(getRubrics('sci8').map(r => r.id));
-  let n = 0;
-  const uuid = () => 'aaaaaaaa-aaaa-4aaa-8aaa-' + String(++n).padStart(12, '0');
-  window.saveRubrics = function (cid, arr) {
-    return Promise.resolve(save(cid, arr)).then(() => {
-      (arr || []).forEach(r => {
-        if (known.has(r.id)) return;
-        r.id = uuid();
-        known.add(r.id);
-        (r.criteria || []).forEach(c => (c.id = uuid()));
-      });
-      return { rubrics: arr, idMap: {} };
-    });
-  };
-}
-
-/* Choose Competencies (Nov 4 2026): the form's competency list is in a
-   window opened from the Competencies field. Opens it if it isn't open. */
-export async function openCompPicker(page) {
-  const dlg = page.locator('#af-comp-dialog');
-  if (!(await dlg.isVisible())) await page.locator('#af-comp-choose').click();
-  await dlg.locator('.af-comp-dialog-foot').waitFor();
-  return dlg;
-}
-
-/* Done: closes the window, keeping the ticks. */
-export async function closeCompPicker(page) {
-  const dlg = page.locator('#af-comp-dialog');
-  if (await dlg.isVisible()) await dlg.locator('[data-action="closeCompPicker"]').click();
-  await dlg.waitFor({ state: 'hidden' });
-}
-
-/* The chips on a bar: each is on the row and whole, or off it. A chip that is
-   on the row shows its full label; one that does not fit is left off whole. */
-export async function chipsWhole(page, rowSelector) {
-  return page.evaluate(sel => {
-    const row = document.querySelector(sel);
-    const r = row.getBoundingClientRect();
-    return [...row.querySelectorAll('.atb-chip')].map(c => {
-      const b = c.getBoundingClientRect();
-      const label = c.querySelector('.atb-chip-label');
-      return {
-        text: label.textContent,
-        on: b.top < r.bottom - 1 && b.bottom > r.top + 1,
-        within: b.left >= r.left - 0.5 && b.right <= r.right + 0.5,
-        full: label.scrollWidth <= label.clientWidth + 0.5 && c.scrollWidth <= c.clientWidth + 0.5,
-      };
-    });
-  }, rowSelector);
-}
-
-/* Print Reports' pages move by themselves for a moment after most steps: the
-   page scrolls smoothly to a part, a statement or a change, and rows glide
-   to their new places. A test that reads where a row is during that motion
-   aims at the row beside it, which happened under load on GitHub (Nov 25,
-   2026). Resolves once #rb-preview's scroll and every row's place have stood
-   still for ten frames, and no row is gliding. `place` (optional) is run on
-   every frame first, to scroll the pages where the test wants them. */
-export async function reportPagesStill(page, place) {
-  await page.evaluate(
-    placeSrc =>
-      new Promise(done => {
-        const pane = document.getElementById('rb-preview');
-        const placeFn = placeSrc ? new Function('pane', placeSrc) : null;
-        let still = 0;
-        let last = null;
-        const step = () => {
-          if (placeFn) placeFn(pane);
-          const rows = [...pane.querySelectorAll('tr[data-wrow], tr[data-whead]')];
-          const now = pane.scrollTop + ':' + rows.map(r => Math.round(r.getBoundingClientRect().top)).join(',');
-          still = now === last && !rows.some(r => r.style.transform) ? still + 1 : 0;
-          last = now;
-          if (still >= 10) done();
-          else requestAnimationFrame(step);
-        };
-        requestAnimationFrame(step);
-      }),
-    place || null,
-  );
 }

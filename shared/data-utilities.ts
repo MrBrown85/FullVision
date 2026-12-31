@@ -275,19 +275,6 @@ export function _demo() {
   return typeof isDemoMode === 'function' && isDemoMode();
 }
 
-export function _reduced() {
-  return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-}
-
-export function _revoke(url: string | null | undefined) {
-  if (!url) return;
-  try {
-    URL.revokeObjectURL(url);
-  } catch (e) {
-    /* nothing held */
-  }
-}
-
 export function _read(key: string) {
   try {
     return localStorage.getItem(key);
@@ -301,16 +288,8 @@ export function _had(sub: AwcSubmission | null) {
   return sub.on_paper ? 'paper' : 'work';
 }
 
-export function _gw() {
-  return window.GraderWork || null;
-}
-
 export function _dayNum(dateStr: string) {
   return Math.floor(Date.parse(String(dateStr).slice(0, 10) + 'T00:00:00Z') / 86400000);
-}
-
-export function _className(cid: string) {
-  return (COURSES[cid] && courseDisplayName(COURSES[cid])) || 'another class';
 }
 
 export function _piece(cid: string, aid: string) {
@@ -321,31 +300,8 @@ export function _piece(cid: string, aid: string) {
   );
 }
 
-export function obDay(ob: FvObservation) {
-  return ob.date || (ob.created || '').slice(0, 10);
-}
-
 export function _el(id: string): HTMLElement | null {
   return document.getElementById(id);
-}
-
-export function _assessmentCount(n: number) {
-  return n === 1 ? '1 assessment' : n + ' assessments';
-}
-
-export function _make<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  cls?: string,
-  text?: string,
-): HTMLElementTagNameMap[K] {
-  var e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text != null) e.textContent = text;
-  return e;
-}
-
-export function _isDateStr(d: unknown) {
-  return typeof d === 'string' && /^\d{4}-\d{2}-\d{2}/.test(d) && !isNaN(Date.parse(d.slice(0, 10)));
 }
 
 // The bridge: the classic files read these as globals until each imports them.
@@ -367,19 +323,10 @@ Object.assign(window, {
   _plural,
   _norm,
   _demo,
-  _reduced,
-  _revoke,
   _read,
   _had,
-  _gw,
-  _dayNum,
-  _className,
   _piece,
-  obDay,
   _el,
-  _assessmentCount,
-  _make,
-  _isDateStr,
 });
 
 // The bridge for names another file or a test sets, or reads while this file sets them again: a getter and setter on

@@ -1,7 +1,7 @@
 // What a press on a level, a mark or a status saves. The one that is on comes off, so the second press of a double click has
 // to count for nothing (docs/decisions/2026-12-24-a-double-click-counts-once.md): on levels and marks ui/isRepeatPress.ts
-// tells it, and a status has its own guard here, as in the Grader.
-import type { Cell, LevelNumber, Status } from '../../../data-api/marks.ts';
+// tells it, and data-api/gradePresses.ts on a status.
+import type { LevelNumber } from '../../../data-api/marks.ts';
 import type { QuizLevel } from '../../../data-api/quizTries.ts';
 import { LEVELS } from './answers.ts';
 
@@ -17,15 +17,3 @@ export const answerLevelAfter = (saved: number, to: LevelNumber): LevelNumber | 
 /** Complete or Incomplete. */
 export const markAfter = (saved: boolean | null, isComplete: boolean): boolean | null =>
   saved === isComplete ? null : isComplete;
-
-const DOUBLE_PRESS = 300;
-let pressed = { on: '', at: 0 };
-
-/** The second press of a double on Missing, Excused or Late. Asked once for each press. */
-export function isDoublePress(cell: Cell, status: Status): boolean {
-  const on = [cell.studentId, cell.assessmentId, status].join('|');
-  const at = Date.now();
-  if (pressed.on === on && at - pressed.at < DOUBLE_PRESS) return true;
-  pressed = { on, at };
-  return false;
-}
