@@ -4,7 +4,7 @@ The list the rebuilt Gradebook is held to (`docs/decisions/topics/how-we-build.m
 
 **A change to today's Gradebook adds or edits its line here in the same pull request.**
 
-**Its tests:** `e2e/new-gradebook*.spec.js`, `e2e/new-add-observation.spec.js`, `features/{gradebook,grades-print}/tests/*.ts`, `tests/{gradebook,gradebook-export,grades-print}-old-vs-new.test.js`, `tests/gradebook-odd-*.test.js`, `tests/door.test.js`, `ios/TeacherDesk/Tests/TeacherDeskTests/{Gradebook,PrintGrades}*.swift`.
+**Its tests:** `e2e/new-gradebook*.spec.js`, `e2e/new-add-observation.spec.js`, `features/{gradebook,grades-print}/tests/*.ts`, `tests/{gradebook,gradebook-export,grades-print}-old-vs-new.test.js`, `tests/gradebook-odd-*.test.js`.
 
 **Web** and **Mac** take a ✓ when the line works there and a test proves it. **Today's proof** is the test that holds the line now: `e/` is `e2e/`, `u/` is `tests/`, and `gb-` stands for `gradebook-`. "None found" means a search found no test that holds it, so the new one is likely the first.
 

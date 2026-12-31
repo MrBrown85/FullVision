@@ -261,25 +261,6 @@ it('Print pressed again before the server has answered is still that one print',
   expect(copies(classId)).toEqual([]);
 });
 
-it('the Mac app hears that the server refused it, before it prints', async () => {
-  const { classId, server } = await openBox('mac');
-  const { draftsReturned, isStillReturned, readDraftsLeftOut } =
-    await import('../features/print-reports/mac/copies.ts');
-  server.refuse(noReturn);
-  readDraftsLeftOut(classId, REPORT, ['ash']);
-  expect(draftsReturned()).toBe(true);
-  await app.isUpToDate(classId);
-  expect(isStillReturned()).toBe(false);
-  // Print again asks again, and Print Without Them is not held up by the last one.
-  expect(readDraftsLeftOut(classId, REPORT, ['ash'])).toMatchObject({ pieces: [{ title: 'Root Lab' }] });
-  expect(isStillReturned()).toBe(true);
-  server.refuse(() => '');
-  expect(draftsReturned()).toBe(true);
-  await app.isUpToDate(classId);
-  expect(isStillReturned()).toBe(true);
-  expect(rootStands(classId)).toBe('returned');
-});
-
 /** What an earlier press leaves: the Return on its way, and that print ended. Each answers with what lets the server answer. */
 const ENDED = {
   'No to the saved copy': async (classId, server) => {
@@ -397,26 +378,6 @@ it('another class’s stuck save asks nothing', async () => {
   expect(question.asked).toBeNull();
 });
 
-it.each([true, false])(
-  'the Mac app, Print again with the Return on its way: refused, nothing may print',
-  async isAnswered => {
-    const { classId, server } = await openBox(`mac-again-${isAnswered}`);
-    const { draftsReturned, isStillReturned, readDraftsLeftOut } =
-      await import('../features/print-reports/mac/copies.ts');
-    server.isOff = true;
-    readDraftsLeftOut(classId, REPORT, ['ash']);
-    expect(draftsReturned()).toBe(true);
-    expect(await app.isUpToDate(classId)).toBe(false); // No, another choice, or Cancel ended it here
-    expect(readDraftsLeftOut(classId, REPORT, ['ash'])).toBeNull();
-    if (isAnswered) {
-      server.isOff = false;
-      server.refuse(noReturn);
-      expect(await app.isUpToDate(classId)).toBe(true);
-    }
-    expect(isStillReturned()).toBe(!isAnswered); // with no answer the teacher is asked
-  },
-);
-
 it.each([
   ['returned', () => '', true],
   ['refused', noReturn, false],
@@ -424,8 +385,6 @@ it.each([
   'marked again with its Return on its way, Print Without Them: the new grade is never on it, and the first only once %s',
   async (how, refuse, isFirstOn) => {
     const { classId, server } = await openBox(`marked-again-${how}`);
-    const { draftsReturned, isStillReturned, readDraftsLeftOut } =
-      await import('../features/print-reports/mac/copies.ts');
     printing.answer('cancel');
     const answers = server.hold(classId);
     // Returned as Extending, and marked again as Emerging.
@@ -434,7 +393,6 @@ it.each([
     app.layer().marks.give(classId, [{ student: 'ash', work: 'root', part: 'level', competency: 'plan', put }]);
     server.refuse(refuse);
     await later();
-    expect(readDraftsLeftOut(classId, REPORT, ['ash'])).not.toBeNull(); // the Mac app's press
     printing.print();
     await vi.waitFor(() => expect(printing.asked).toMatchObject({ count: 1 }));
     printing.answer('without');
@@ -445,13 +403,5 @@ it.each([
     expect(printing.hasFailed).toBe(false);
     expect([papers[0].includes('Extending'), papers[0].includes('Emerging')]).toEqual([isFirstOn, false]);
     expect(rootStands(classId)).toBe('draft');
-    expect(isStillReturned()).toBe(true);
-    // Return Them, Then Print is still held to the server's answer.
-    if (how === 'refused') {
-      readDraftsLeftOut(classId, REPORT, ['ash']);
-      expect(draftsReturned()).toBe(true);
-      await app.isUpToDate(classId);
-      expect(isStillReturned()).toBe(false);
-    }
   },
 );

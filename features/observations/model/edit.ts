@@ -4,7 +4,7 @@ import type { ClassObservation } from '../../../data-api/classObservations.ts';
 import { readClassObservations, readToday } from '../../../data-api/classObservations.ts';
 import { readTerms } from '../../../data-api/classes.ts';
 import type { ClassId, ObservationId, StudentId } from '../../../data-api/ids.ts';
-import { observationIdNow, studentIdNow, toObservationId, toStudentId } from '../../../data-api/ids.ts';
+import { observationIdNow, studentIdNow } from '../../../data-api/ids.ts';
 import type { NewStarter, TagGroup } from '../../../data-api/observations.ts';
 import { readMap, readTags } from '../../../data-api/observations.ts';
 import { readStudents } from '../../../data-api/students.ts';
@@ -52,13 +52,6 @@ export const readNote = kept(
 /** The key its card goes by now (`coverOf`), once the server has named it or its student. */
 export const keyNow = ({ studentId, id }: { readonly studentId: StudentId; readonly id: ObservationId }): string =>
   `${studentIdNow(studentId)}|${observationIdNow(id)}`;
-
-/** The same keys, once the server has named what they are of. */
-export const keysNow = (keys: readonly string[]): readonly string[] =>
-  keys.map(key => {
-    const [student, note] = key.split('|');
-    return student && note ? keyNow({ studentId: toStudentId(student), id: toObservationId(note) }) : key;
-  });
 
 /** What its window, and a follow-up's, are given to choose from. */
 interface EditChoices {

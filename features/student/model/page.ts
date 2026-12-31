@@ -1,4 +1,4 @@
-// The page whole, from one moment: its state, who it shows and the tab that is open. The web page and the Mac's both ask
+// The page whole, from one moment: its state, who it shows and the tab that is open. The web page and the app both ask
 // this. It only reads: opening the class, asking for what was sent (`lookForSent`) and keeping the last tab are the
 // screen's to do.
 import { may } from '../../../data-api/access.ts';

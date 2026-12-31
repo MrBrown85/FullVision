@@ -4,7 +4,7 @@ What a teacher can reach today that is about their account or all of FullVision,
 
 **A change to any of this in today's app adds or edits its line here in the same pull request.**
 
-**Its tests:** `e2e/new-{sign-in,expired-sign-in,settings,help,report,icon-count,download-all-my-data,leaving,whole-app}.spec.js`, `features/{settings,help,report}/tests/*.ts`, `tests/sign-out-takes-back.test.js`, `ios/TeacherDesk/Tests/TeacherDeskTests/{SignIn,Settings,WholeApp,Report,IconCount,AllMyData,Leaving,Desk}*.swift`.
+**Its tests:** `e2e/new-{sign-in,expired-sign-in,settings,help,report,icon-count,download-all-my-data,leaving,whole-app}.spec.js`, `features/{settings,help,report}/tests/*.ts`, `tests/sign-out-takes-back.test.js`.
 
 **Web** and **Mac** take a ✓ when the line works there and a test proves it. n/a: the Mac app has no such thing. Its menus are macOS's own (A4), one copy runs at a time (B6), an email's link opens in the browser (C10, C11, C14, D6), and Demo Mode has a store of its own, so opening it erases nothing (H2). Its Help is the help site, by Colin's answer 5 (G1 to G10), and it is no phone (J3). **Today's proof** is the test that holds the line now: `e/` is `e2e/` and `u/` is `tests/`. "None found" means a search found no test that holds it. **Where** is today's code: `ui` is `teacher/ui.ts`, `login` is `shared/login-auth.ts` with `login.html`, `sign-in` is `shared/sign-in.ts`, `supabase` is `shared/supabase.ts`, `export` is `teacher/export-all.ts`, `badge` is `shared/app-badge-teacher.ts`.
 

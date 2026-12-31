@@ -113,7 +113,7 @@ describe("the rebuild's code", () => {
 describe("the apps' Swift", () => {
   const quiet = { root: ROOT, run: () => '', runNew: () => '' };
   it('is watched with its settings, and nothing else under ios/', () => {
-    for (const f of ['ios/TeacherDesk/Sources/TeacherDesk/Desk.swift', 'ios/.swiftlint.yml', 'ios/lint.sh'])
+    for (const f of ['ios/TeacherKit/Sources/TeacherKit/Door/Door.swift', 'ios/.swiftlint.yml', 'ios/lint.sh'])
       expect(watchedSwift(f), f).toBe(true);
     for (const f of ['ios/README.md', 'ios/TeacherApp.xcodeproj/project.pbxproj', 'shared/calc.ts'])
       expect(watchedSwift(f), f).toBe(false);

@@ -2,60 +2,16 @@
 // it is always of the class as it is now.
 import type { ClassCompetency } from '../../../data-api/classMap.ts';
 import { readScoredOn } from '../../../data-api/classMap.ts';
-import { readClassState } from '../../../data-api/classes.ts';
-import type { BcCourse, CurriculumState } from '../../../data-api/curriculum.ts';
-import { readCourse, readCourses, readCurriculumState, readDropped } from '../../../data-api/curriculum.ts';
+import { readCourse, readDropped } from '../../../data-api/curriculum.ts';
 import type { ClassId } from '../../../data-api/ids.ts';
 import type { NewCompetency } from '../../../data-api/mapChanges.ts';
 import { saveMap } from '../../../data-api/mapChanges.ts';
 import { competenciesIn } from './competencyFile.ts';
-import { courseCounts, findCourses, picksSaid } from './courses.ts';
 import { LABELS } from './labels.ts';
 import type { SettingsQuestion } from './moves.ts';
 import type { Addition, Review } from './relink.ts';
 import { changesOf, reviewCourses, reviewFile } from './relink.ts';
-import {
-  askApply,
-  canApply,
-  droppedSaid,
-  iCanSaid,
-  mineSaid,
-  replacedSaid,
-  reviewSaid,
-  scoresSaidOn,
-} from './relinkWords.ts';
-
-interface CourseLine {
-  readonly key: string;
-  readonly name: string;
-  /** "13 Competencies · 5 Folders" */
-  readonly counts: string;
-}
-interface CourseLines {
-  /** '' when the list is short. */
-  readonly subject: string;
-  readonly courses: readonly CourseLine[];
-}
-interface CoursesNow {
-  readonly state: CurriculumState;
-  /** Long enough for a box to find one. */
-  readonly isLong: boolean;
-  readonly groups: readonly CourseLines[];
-  /** "2 courses selected · 41 competencies" */
-  readonly picked: string;
-}
-
-/** A grade's BC courses to tick. */
-export function readCoursesNow(grade: string, find: string, picked: readonly string[]): CoursesNow {
-  const { isLong, groups } = findCourses(readCourses(grade), find);
-  const lineOf = (course: BcCourse) => ({ key: course.key, name: course.name, counts: courseCounts(course) });
-  return {
-    state: readCurriculumState(),
-    isLong,
-    groups: groups.map(({ subject, courses }) => ({ subject, courses: courses.map(lineOf) })),
-    picked: picksSaid(picked),
-  };
-}
+import { canApply, droppedSaid, iCanSaid, mineSaid, replacedSaid, reviewSaid, scoresSaidOn } from './relinkWords.ts';
 
 export interface RelinkStart {
   /** The class's own courses, and those that replace one the Ministry dropped when that is settled. */
@@ -241,9 +197,6 @@ export function readReview(asked: ReviewAsked): ReviewNow | null {
     canApply: canApply(review),
   };
 }
-
-export const askReview = (asked: ReviewAsked): SettingsQuestion | null =>
-  askApply(asked.classId, readClassState(asked.classId), reviewOf(asked));
 
 /** Apply Changes. */
 export const saveReview = (asked: ReviewAsked): boolean => saveMap(asked.classId, changesOf(reviewOf(asked)));

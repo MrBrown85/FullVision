@@ -59,7 +59,7 @@ extension Account {
   /// Nobody signed in, whoever is on this simulator: nothing is read from its Keychain, or left in the app's settings.
   static func nobody(server: URLSession = .shared) -> Account {
     let choices = UserDefaults(suiteName: UUID().uuidString)!
-    return Account(keeper: NothingKept(), defaults: choices, server: server) { _ in nil }
+    return Account(keeper: NothingKept(), defaults: choices, server: server)
   }
 
   private struct NothingKept: SessionKeeper {

@@ -2,7 +2,7 @@
 
 ## Where It Stands
 
-FullVision is live at fullvision.ca. Since December 29 2026 the computer app is the React app, and it, the phone page and the student page run on a new data layer and new tables ([`ARCHITECTURE.md`](ARCHITECTURE.md)). The Mac and iPad apps are set aside, with no date.
+FullVision is live at fullvision.ca. Since December 29 2026 the computer app is the React app, and it, the phone page and the student page run on a new data layer and new tables ([`ARCHITECTURE.md`](ARCHITECTURE.md)). The Mac and iPad apps are set aside, with no date, and out of the repository.
 
 Built and released: the computer app (scores, rubrics, competencies, the learning map from the BC curriculum, observations, Write Comments and Print Reports), the teacher's phone page, the student page (assignments, Send Work, typed work, recordings, quizzes, feedback, My Learning and Reflect), Bulletins, the help site and Demo Mode.
 

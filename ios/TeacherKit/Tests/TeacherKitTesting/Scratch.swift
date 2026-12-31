@@ -4,7 +4,7 @@ import Foundation
 /// day (Dec 24 2026).
 public enum Scratch {
   /// This run's own folder. All of it goes as the run ends, whatever failed. What a run that died leaves behind goes as a
-  /// later one starts (ios/test-mac.sh, by this name).
+  /// later one starts (ios/test-kit.sh, by this name).
   private static let folder: URL = {
     let url = URL.temporaryDirectory.appending(path: "fullvision-tests-\(UUID().uuidString)")
     try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)

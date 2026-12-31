@@ -4,12 +4,12 @@ import Testing
 
 /// How long one test may take. Without it, one that waits for an answer that never comes holds the whole run (it did on the
 /// second Mac, Dec 24 2026). Swift Testing's own limit names the test and then goes on waiting for it. This one names it,
-/// asks it to stop, and ends the run if it doesn't: the check's other runs still go (ios/test-mac.sh).
+/// asks it to stop, and ends the run if it doesn't: the check's other runs still go (ios/test-kit.sh).
 ///
 /// The longest any test that passed took that night was 181 seconds on the second Mac, beside three others, and 171 in
 /// GitHub's log. Twice that, in whole minutes. One that needs longer by its nature gets a limit of its own.
 public struct InTime: SuiteTrait, TestTrait, TestScoping {
-  /// A slow Mac has longer (ios/test-mac.sh).
+  /// A slow Mac has longer (ios/test-kit.sh).
   private static let minutes = getenv("FV_SLOW_MAC") == nil ? 7 : 20
   /// For a test that can stop to do so.
   private static let grace = 30

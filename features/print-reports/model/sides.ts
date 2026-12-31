@@ -3,25 +3,6 @@
 
 export type PaperSize = 'letter' | 'legal';
 
-/** A row of a table. A heading names the rows under it, and never ends a side. */
-export interface PaperRow {
-  readonly isHeading: boolean;
-  readonly cells: readonly string[];
-}
-
-/** One part of a report. With no rows it is words alone, and stays whole. */
-export interface PaperBlock {
-  readonly title: string;
-  readonly text: string;
-  readonly heads: readonly string[];
-  readonly rows: readonly PaperRow[];
-}
-
-export interface PaperReport {
-  readonly name: string;
-  readonly blocks: readonly PaperBlock[];
-}
-
 /** The rows of a block, by its place in the report, that go on one side: from the first up to, not with, the last. */
 export interface PaperPiece {
   readonly block: number;

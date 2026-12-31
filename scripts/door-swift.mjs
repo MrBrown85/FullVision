@@ -1,13 +1,13 @@
 // The door's types and calls in Swift, and the page rules' beside them, made from data-api/ and features/*/model
-// themselves, so the Mac and iPad app can't ask for something that isn't there, or miss a change to what it gets
-// (docs/data-api.md, "On the Mac").
+// themselves, so the iPhone app can't ask for something that isn't there, or miss a change to what it gets
+// (docs/data-api.md).
 //
 //   node scripts/door-swift.mjs     writes Door+Made.swift and Rules+Made.swift in ios/TeacherKit/…/Door/
 //
-// Made, never committed: every page's pull request would collide on them. npm ci makes them, and so do ios/test-mac.sh and
+// Made, never committed: every page's pull request would collide on them. npm ci makes them, and so do ios/test-kit.sh and
 // ios/test.sh before they build.
 //
-// It reads what each file says, and works nothing out: a read, a save or a rule given to the Mac names the type of
+// It reads what each file says, and works nothing out: a read, a save or a rule given to the app names the type of
 // everything it takes and gives. It stops, and says where, at a type it has no Swift for.
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { posix, resolve } from 'node:path';

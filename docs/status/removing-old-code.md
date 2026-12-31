@@ -2,7 +2,7 @@
 
 What is left of the old data layer, the old way files share names, and the files that are too big. The old computer app went on December 30 2026.
 
-Since December 29 2026 no live screen reads or saves a class through the old data layer (`docs/ARCHITECTURE.md`, "The old data layer"). It stays for the Mac app, for sending what a device held from before the move, for sign-in and Demo Mode's switches, and for some rules the door still calls. The old tables stay until after July 2027.
+Since December 29 2026 no live screen reads or saves a class through the old data layer (`docs/ARCHITECTURE.md`, "The old data layer"). It stays for sending what a device held from before the move, for sign-in and Demo Mode's switches, and for some rules the door still calls. The old tables stay until after July 2027.
 
 ## 1. The Old Data Layer
 

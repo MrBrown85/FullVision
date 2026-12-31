@@ -25,9 +25,6 @@ public enum CrashReports {
       #if os(iOS)
         options.attachScreenshot = false
         options.attachViewHierarchy = false
-      #else
-        // A Mac app carries on after most exceptions unless it is told to report them.
-        options.enableUncaughtNSExceptionReporting = true
       #endif
       options.tracesSampleRate = 0
       options.enableAutoBreadcrumbTracking = true

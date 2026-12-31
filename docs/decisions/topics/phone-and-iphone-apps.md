@@ -184,23 +184,20 @@ The iPad and Mac apps are set aside, with no date. This is what holds if they ar
 
 ## The Mac App
 
-1. **It is on ice.** Colin, December 29 2026: "don't run any mac app tests (swift desktop app) because we're just putting that on ice for a while. so don't run it at night or whenever". No check builds or tests it, on a pull request, after a merge or at night. `iphone-app` stays a required check and covers the two iPhone apps.
-2. **It must stay closed.** It is built on the old data layer and saves to the old tables (`docs/ARCHITECTURE.md`).
-3. Its code, its tests and `ios/test-mac.sh` stay in the repository. The format and lint check still reads its Swift.
-4. It will stop building and nobody will notice. Whoever takes it up starts by making it build, then runs `bash ios/test-mac.sh`. The Swift in `PrintReportsModel.swift` and `PrintRubrics.swift` was changed and never compiled.
-5. The tests of `ios/TeacherKit/` still run, in the teachers' iPhone app's check (`bash ios/test-mac.sh TeacherKit`). It is that app's engine too, and they hold its saves and its sign-in.
+1. **Its code left the repository on December 31 2026,** on Colin's order. A whole copy is in `~/FullVision-Mac-App` on his Mac and under the tag `mac-app-last`. `ios/TeacherKit/` stays, as the teachers' iPhone app's engine; `bash ios/test-kit.sh` tests it.
+2. **A Mac app already built must stay closed.** It saves to the old tables (`docs/ARCHITECTURE.md`).
 
-What it does, for the day it is taken up:
+What was ruled for it, for the day it comes back:
 
-6. The React app is the pattern. Its buttons, sliders, text boxes, menus inside pages, cards and switches look, measure and move as the React app's do, from the same `shared/tokens.css`. The menu bar, right-click menus, the window's frame, the Open, Save and Print boxes, and Settings as its own window stay macOS's.
-7. Colin's December 23 answers on how the rebuilt pages work hold in the Mac app as on the web. They are on each page's own topic page.
-8. The file that holds the teacher's classes and unsent changes can be opened once they have logged in after a restart, even while the screen is locked. Colin: "Yes, Mac only." On iPhone and iPad it can't be opened while the device is locked.
+3. The React app is the pattern. Its buttons, sliders, text boxes, menus inside pages, cards and switches look, measure and move as the React app's do, from the same `shared/tokens.css`. The menu bar, right-click menus, the window's frame, the Open, Save and Print boxes, and Settings as its own window stay macOS's.
+4. Colin's December 23 answers on how the rebuilt pages work hold in the Mac app as on the web. They are on each page's own topic page.
+5. The file that holds the teacher's classes and unsent changes can be opened once they have logged in after a restart, even while the screen is locked. Colin: "Yes, Mac only." On iPhone and iPad it can't be opened while the device is locked.
 
 Points 9 to 14 were the lead's calls for Colin on December 24, and he can reverse any.
 
-9. A save that fails before it is queued shows as a problem on the sync dot. What was typed stays in its box where the page can keep it. There is no line at the foot of the window.
-10. The app never runs on a temporary store. When its store won't open, one screen says "FullVision couldn't open its saved work on this Mac. Free up some disk space, then try again.", with Try Again and Quit. Nothing is written anywhere while it is up.
-11. Changing class keeps the old class on screen until the next one is ready.
-12. Opening Demo Mode's address while saves are waiting asks first, with the app's own leaving question. This holds for the web app too.
-13. Quitting with Reporting Terms dates typed but not saved asks first, with the question the app already uses for unsaved changes.
-14. The small Developing grade on the name card is darkened, same hue, until its words pass 4.5:1. Its background does not change.
+6. A save that fails before it is queued shows as a problem on the sync dot. What was typed stays in its box where the page can keep it. There is no line at the foot of the window.
+7. The app never runs on a temporary store. When its store won't open, one screen says "FullVision couldn't open its saved work on this Mac. Free up some disk space, then try again.", with Try Again and Quit. Nothing is written anywhere while it is up.
+8. Changing class keeps the old class on screen until the next one is ready.
+9. Opening Demo Mode's address while saves are waiting asks first, with the app's own leaving question. This holds for the web app too.
+10. Quitting with Reporting Terms dates typed but not saved asks first, with the question the app already uses for unsaved changes.
+11. The small Developing grade on the name card is darkened, same hue, until its words pass 4.5:1. Its background does not change.

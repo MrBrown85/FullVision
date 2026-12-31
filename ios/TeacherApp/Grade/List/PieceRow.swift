@@ -73,7 +73,7 @@ struct PieceRow: View {
     }
   }
 
-  /// The title, what it is, then when it is due and how its grading stands: the Mac's Assignments card, on a phone.
+  /// The title, what it is, then when it is due and how its grading stands.
   private var words: some View {
     VStack(alignment: .leading, spacing: 8) {
       Text(piece.title).font(.headline).foregroundStyle(Color.ink)

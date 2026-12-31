@@ -32,12 +32,6 @@ export const firstChoices = (kept: KeptPrinting, given: Pick<PrintedClass, 'grad
   scoresAs: given?.gradingStyle === 'letter' ? 'percent' : 'proficiency',
 });
 
-/** One of the things a menu offers. */
-export interface PrintOption {
-  readonly id: string;
-  readonly name: string;
-}
-
 const choice = <Id extends string>(id: Id, name: string) => ({ id, name });
 export const SHEETS = [
   choice('grades', 'Grades'),

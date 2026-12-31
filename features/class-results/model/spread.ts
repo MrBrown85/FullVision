@@ -20,7 +20,7 @@ export const CHARTS: readonly ChartChoice[] = [
 const isDown = ({ levels }: Pick<ScoreSpread, 'levels'>): boolean => levels[0]?.level === 4;
 
 /** A place along the chart, from its left, 0, to its right, 1. */
-export const placed = (spread: Pick<ScoreSpread, 'levels'>, at: number): number => (isDown(spread) ? 1 - at : at);
+const placed = (spread: Pick<ScoreSpread, 'levels'>, at: number): number => (isDown(spread) ? 1 - at : at);
 
 /** The same, as a percent. */
 export const across = (spread: Pick<ScoreSpread, 'levels'>, at: number): string =>

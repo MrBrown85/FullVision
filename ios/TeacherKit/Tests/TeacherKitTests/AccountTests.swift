@@ -16,7 +16,7 @@ struct AccountTests {
   private func account(_ seconds: Double) -> Account {
     keeper.write(server.session(seconds: seconds))
     let defaults = UserDefaults(suiteName: "account-tests-\(UUID().uuidString)")!
-    return Account(keeper: keeper, defaults: defaults, server: server.connection, line: server.line)
+    return Account(keeper: keeper, defaults: defaults, server: server.connection)
   }
 
   @Test func requestsAtOnceShareOneNewToken() async {
@@ -109,7 +109,7 @@ struct AccountTests {
   @Test func aSessionNotKeptIsGoneWhenTheAppCloses() async {
     keeper.write(nil)
     let account = Account(
-      keeper: keeper, defaults: UserDefaults(suiteName: "not-kept")!, server: server.connection, line: server.line)
+      keeper: keeper, defaults: UserDefaults(suiteName: "not-kept")!, server: server.connection)
     account.signedIn(server.session(seconds: 30), kept: false)
     #expect(await account.refresh() != nil)
     #expect(keeper.read() == nil)

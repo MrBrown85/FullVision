@@ -1,5 +1,5 @@
-// What a press on the Mac's Assignments page comes to: a question to answer first, words with a way back, or a place to
-// go. The web page holds the question and goes on by itself; the Mac asks again with `isSure`.
+// What a press on the app's Assignments list comes to: a question to answer first, words with a way back, or a place to
+// go. The web page holds the question and goes on by itself; the app asks again with `isSure`.
 import type { AssessmentId, ChangeId } from '../../../data-api/ids.ts';
 import type { Told } from '../model/told.ts';
 

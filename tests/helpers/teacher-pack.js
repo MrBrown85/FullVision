@@ -105,7 +105,7 @@ function fakeFiles() {
   };
 }
 
-/** The pages of printed reports, as a Mac keeps them (Engine+Files.swift). */
+/** The pages of printed reports, as the app keeps them (Engine+Files.swift). */
 function fakeCopies(kept = new Map()) {
   return {
     get: id => kept.get(id) ?? null,
@@ -187,7 +187,7 @@ function untilClosed() {
   return { act, all, close: () => void (isClosed = true) };
 }
 
-/** `pack` makes the text to run: the iPhone app's, or the door's (scripts/build-door-pack.mjs). */
+/** `pack` makes the text to run. */
 export async function runPack({
   now,
   storage = new Map(),

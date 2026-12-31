@@ -61,7 +61,7 @@ final class EndedSignInTests {
   private func app() -> Teacher {
     let wires = URLSessionConfiguration.ephemeral
     wires.protocolClasses = [Wire.self]
-    let account = Account(keeper: keeper, defaults: settings, server: URLSession(configuration: wires)) { _ in nil }
+    let account = Account(keeper: keeper, defaults: settings, server: URLSession(configuration: wires))
     return Teacher(account: account, store: store, shelf: shelf)
   }
 

@@ -34,7 +34,7 @@ final class LockedPhoneTests {
 
   private func start() -> AppStart {
     AppStart(
-      account: { [keeper, settings] in Account(keeper: keeper, defaults: settings) { _ in nil } },
+      account: { [keeper, settings] in Account(keeper: keeper, defaults: settings) },
       store: { [url] in Store(url: url) }, isUnlocked: { [unowned self] in isUnlocked })
   }
 

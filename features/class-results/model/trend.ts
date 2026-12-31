@@ -35,18 +35,3 @@ export const trendLabel = (category: string): string => (category ? `Earlier in 
 /** "Earlier in Labs: Lab 1 2.9, this one 3.0". */
 export const trendWords = (label: string, points: readonly TrendPoint[]): string =>
   `${label}: ${points.map(({ isThis, title, text }) => `${isThis ? 'this one' : title} ${text}`).join(', ')}`;
-
-/** The line whole, for the Mac. Its places are across from the left, 0 to 1, and down from the top. */
-export interface TrendShown {
-  readonly label: string;
-  readonly words: string;
-  readonly points: readonly TrendPoint[];
-  readonly places: readonly TrendPlace[];
-}
-
-export function trendShown(points: readonly TrendPoint[], category: string): TrendShown | null {
-  if (!points.length) return null;
-  const label = trendLabel(category);
-  const places = trendPlaces(points).map(({ x, y }) => ({ x: x / TREND.width, y }));
-  return { label, words: trendWords(label, points), points: points.map(p => ({ ...p, day: dayWords(p) })), places };
-}

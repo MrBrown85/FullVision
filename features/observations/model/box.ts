@@ -1,4 +1,4 @@
-// The box whole, for a screen in another engine (the Mac's): what it offers, in the web's words and order, and what is
+// The box whole, for a screen in another engine (the app's): what it offers, in the web's words and order, and what is
 // picked from it by id.
 import { readAssessments } from '../../../data-api/assessments.ts';
 import type { AssessmentId, StarterId } from '../../../data-api/ids.ts';

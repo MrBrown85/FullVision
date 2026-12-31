@@ -1,4 +1,4 @@
-// The whole Gradebook in one read, for a screen that can't ask cell by cell: the Mac and iPad app, where every ask
+// The whole Gradebook in one read, for a screen that can't ask cell by cell: the iPhone app, where every ask
 // crosses to another engine. Which rows and columns there are, and every word, is the page's own rules; the door gives the
 // rest. The web page reads the same things a cell at a time (web/useGradebook.ts).
 import type { Assessment, Category } from '../../../data-api/assessments.ts';
