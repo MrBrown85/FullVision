@@ -62,7 +62,7 @@ export function BarMenu(props: {
 }
 
 const LAST = [
-  [{ id: 'hide', name: LABELS.hidePiece, icon: 'eye' as const }],
+  [{ id: 'hide', name: LABELS.hidePiece, icon: 'hide' as const }],
   [{ id: 'delete', name: LABELS.delete, icon: 'trash' as const, isDanger: true }],
 ];
 
@@ -73,7 +73,9 @@ function groupsOf(classId: PageShared['classId'], piece: CalendarPiece) {
   const now = modules.find(({ id }) => id === piece.moduleId)?.name ?? LABELS.noModule;
   return [
     [
-      ...(isClosed(classId, piece.id) ? [{ id: 'reopen', name: LABELS.reopen, isStrong: true }] : []),
+      ...(isClosed(classId, piece.id)
+        ? [{ id: 'reopen', name: LABELS.reopen, icon: 'unlock' as const, isStrong: true }]
+        : []),
       { id: 'open', name: LABELS.open, icon: 'edit' as const },
       { id: 'duplicate', name: LABELS.duplicate, icon: 'copy' as const },
     ],
@@ -83,6 +85,7 @@ function groupsOf(classId: PageShared['classId'], piece: CalendarPiece) {
             {
               id: 'late',
               name: LABELS.lateWork,
+              icon: 'late' as const,
               hint: late.words,
               lines: [late.choices.map(({ id, name }) => ({ id: LATE + id, name }))],
             },
@@ -93,6 +96,7 @@ function groupsOf(classId: PageShared['classId'], piece: CalendarPiece) {
             {
               id: 'module',
               name: LABELS.module,
+              icon: 'folder' as const,
               hint: now,
               lines: [
                 [{ id: MODULE, name: LABELS.noModule }, ...modules.map(({ id, name }) => ({ id: MODULE + id, name }))],
@@ -104,10 +108,10 @@ function groupsOf(classId: PageShared['classId'], piece: CalendarPiece) {
     d === null
       ? []
       : [
-          { id: 'later', name: LABELS.weekLater, hint: `Due ${dayWords(d + 7)}` },
-          { id: 'earlier', name: LABELS.weekEarlier, hint: `Due ${dayWords(d - 7)}` },
+          { id: 'later', name: LABELS.weekLater, icon: 'dateLater' as const, hint: `Due ${dayWords(d + 7)}` },
+          { id: 'earlier', name: LABELS.weekEarlier, icon: 'dateEarlier' as const, hint: `Due ${dayWords(d - 7)}` },
           // One with no date assigned would have neither date, and leave the calendar.
-          ...(piece.hasNoAssigned ? [] : [{ id: 'removeDue', name: LABELS.removeDue }]),
+          ...(piece.hasNoAssigned ? [] : [{ id: 'removeDue', name: LABELS.removeDue, icon: 'dateNone' as const }]),
         ],
     ...LAST,
   ].filter(group => group.length);

@@ -4,6 +4,7 @@ import type { AssessmentId, StudentId } from '../../../../data-api/ids.ts';
 import type { Cell } from '../../../../data-api/marks.ts';
 import { ActionMenu } from '../../../../ui/ActionMenu.tsx';
 import { Icon } from '../../../../ui/Icon.tsx';
+import { LevelDot } from '../../../../ui/LevelDot.tsx';
 import { wentBackToGroup } from '../../model/act.ts';
 import { rowFilled } from '../../model/fill.ts';
 import type { BlockShown, CardGrading } from '../../model/grading.ts';
@@ -31,7 +32,7 @@ export function Members(props: { readonly assessmentId: AssessmentId; readonly s
                 <StatusSwitch cell={cell} status={status} label={`Status for ${name}`} />
                 <ActionMenu
                   label={`More for ${name}`}
-                  actions={[{ name: LABELS.gradeSeparately, onChoose: () => gradeSeparately(cell) }]}
+                  actions={[{ name: LABELS.gradeSeparately, icon: 'student', onChoose: () => gradeSeparately(cell) }]}
                 />
               </>
             )}
@@ -108,8 +109,12 @@ export function FillRow(props: {
       <ActionMenu
         label={LABELS.fillRow}
         actions={[
-          ...props.levels.map(({ key, name }) => ({ name, onChoose: () => fill(key) })),
-          { name: LABELS.clear, onChoose: () => fill(null) },
+          ...props.levels.map(({ key, name, level }) => ({
+            name,
+            icon: <LevelDot level={level} />,
+            onChoose: () => fill(key),
+          })),
+          { name: LABELS.clear, icon: 'clear', onChoose: () => fill(null) },
         ]}
       >
         <Icon name="chevron" />

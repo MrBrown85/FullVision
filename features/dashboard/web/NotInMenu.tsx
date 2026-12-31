@@ -7,8 +7,8 @@ import { LABELS } from '../model/labels.ts';
 
 const LINES = [
   [
-    { id: 'paper', name: LABELS.onPaper },
-    { id: 'scan', name: LABELS.addScan },
+    { id: 'paper', name: LABELS.onPaper, icon: 'file' },
+    { id: 'scan', name: LABELS.addScan, icon: 'camera' },
   ],
 ] as const;
 

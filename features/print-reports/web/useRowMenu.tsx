@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { useState } from 'react';
+import type { Icon } from '../../../ui/Icon.tsx';
 import type { Point } from '../../../ui/PointMenu.tsx';
 import { PointMenu } from '../../../ui/PointMenu.tsx';
 import { pointUnder } from '../../../ui/pointUnder.ts';
@@ -21,6 +22,20 @@ interface Open {
 }
 
 const NOUN = { open: 'Question', checks: 'Item', fields: 'Line' } as const;
+
+const ICONS: Readonly<Record<string, ComponentProps<typeof Icon>['name']>> = {
+  below: 'plus',
+  heading: 'heading',
+  up: 'arrowUp',
+  down: 'arrowDown',
+  to: 'folder',
+  remove: 'trash',
+  copy: 'arrowRight',
+  reset: 'undo',
+};
+
+/** The runs Move To… lists have none: they are only names. */
+const withIcon = <Line extends { readonly id: string }>(line: Line) => ({ ...line, icon: ICONS[line.id] });
 
 /** What the class can do with a form's words besides changing them. */
 export interface FormActs {
@@ -64,7 +79,7 @@ export function useRowMenu(
     <PointMenu
       label={LABELS.moveTo}
       at={open.point}
-      groups={linesFor(wording, form, open)}
+      groups={linesFor(wording, form, open).map(group => group.map(withIcon))}
       isByKey
       onChoose={choose}
       onClose={() => {

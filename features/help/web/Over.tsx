@@ -3,10 +3,10 @@ import { Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
 import { CloseButton } from '../../../ui/CloseButton.tsx';
 import css from './Over.module.css';
 
-/** Help opened large, over the page. */
+/** Help opened large, over the page: a video, a picture, the shortcuts, or all of Help popped out. */
 export const Over = (props: {
   readonly title: string;
-  readonly holds: 'video' | 'keys';
+  readonly holds: 'video' | 'picture' | 'keys' | 'all';
   readonly onClose: () => void;
   readonly children: ReactNode;
 }) => (

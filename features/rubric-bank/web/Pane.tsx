@@ -142,9 +142,9 @@ function More(props: Props & { readonly shown: ShownRubric; readonly onRename: (
       <ActionMenu
         label={LABELS.moreActions}
         actions={[
-          { name: LABELS.duplicate, onChoose: duplicate },
-          { name: LABELS.rename, onChoose: props.onRename },
-          { name: LABELS.deleteRubric, isDanger: true, onChoose: () => setDeleting(true) },
+          { name: LABELS.duplicate, icon: 'copy', onChoose: duplicate },
+          { name: LABELS.rename, icon: 'edit', onChoose: props.onRename },
+          { name: LABELS.deleteRubric, icon: 'trash', isDanger: true, onChoose: () => setDeleting(true) },
         ]}
       />
       {isDeleting && <DeleteBox classId={classId} rubricId={shown.id} onClose={() => setDeleting(false)} />}

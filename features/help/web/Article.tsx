@@ -3,11 +3,18 @@ import { createElement } from 'react';
 import type { Part } from '../model/articles.ts';
 import css from './Article.module.css';
 
+export interface Picture {
+  readonly src: string;
+  readonly alt: string;
+}
+
 /** What an article leads to. */
 export interface Ways {
   readonly slugs: ReadonlySet<string>;
   readonly onArticle: (slug: string) => void;
   readonly onVideo: () => void;
+  /** Opens a picture large. Null where the picture is part of a button already. */
+  readonly onPicture: ((picture: Picture) => void) | null;
   /** An address in today's FullVision, where the help site is. */
   readonly todayAt: (path: string) => string;
 }
@@ -38,16 +45,11 @@ export const Parts = ({ parts, ways }: { readonly parts: readonly Part[]; readon
 function Tag({ tag, attributes, parts, ways }: Exclude<Part, string> & { readonly ways: Ways }) {
   const { class: look = '', href = '', src = '', alt = '', start = '1' } = attributes;
   const inside = <Parts parts={parts} ways={ways} />;
-  const play = (event: MouseEvent<HTMLElement>) => {
-    // Safari gives a button no focus for a click, and closing the video gives it back to what had it.
-    event.currentTarget.focus();
-    ways.onVideo();
-  };
   if (tag === 'a' && look === 'help-video')
     return (
-      <button type="button" className={css['video']} onClick={play}>
-        {inside}
-      </button>
+      <Opens look="video" onOpen={ways.onVideo}>
+        <Parts parts={parts} ways={{ ...ways, onPicture: null }} />
+      </Opens>
     );
   if (tag === 'a')
     return (
@@ -55,10 +57,34 @@ function Tag({ tag, attributes, parts, ways }: Exclude<Part, string> & { readonl
         {inside}
       </Link>
     );
-  if (tag === 'img') return src.startsWith('/help/') && <img src={src} alt={alt} loading="lazy" />;
+  if (tag === 'img') return src.startsWith('/help/') && <Shot src={src} alt={alt} onOpen={ways.onPicture} />;
   if (tag === 'ol') return <ol start={Number(start)}>{inside}</ol>;
   const drawnAs = TAGS.get(tag);
   return drawnAs && createElement(drawnAs, { className: css[look] }, inside);
+}
+
+/** A small picture that opens something large. */
+function Opens(props: { readonly look: string; readonly onOpen: () => void; readonly children: ReactNode }) {
+  const open = (event: MouseEvent<HTMLElement>) => {
+    // Safari gives a button no focus for a click, and closing what opens gives it back to what had it.
+    event.currentTarget.focus();
+    props.onOpen();
+  };
+  return (
+    <button type="button" className={css[props.look]} onClick={open}>
+      {props.children}
+    </button>
+  );
+}
+
+function Shot({ src, alt, onOpen }: Picture & { readonly onOpen: Ways['onPicture'] }) {
+  const drawn = <img src={src} alt={alt} loading="lazy" />;
+  if (!onOpen) return drawn;
+  return (
+    <Opens look="picture" onOpen={() => onOpen({ src, alt })}>
+      {drawn}
+    </Opens>
+  );
 }
 
 /** Another article opens in the panel, and with ⌘ or Ctrl in the help site, as any other link does. */

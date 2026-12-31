@@ -97,10 +97,11 @@ function SheetOf(props: Props & { readonly piece: PieceShown; readonly sheet: Sh
 
 /** See Full Size, and each other piece the page could go to. None while every page is turning. */
 function movesOf({ piece, sheet, split, acts }: Props & { readonly piece: PieceShown; readonly sheet: SheetShown }) {
-  const see = { name: LABELS.seeFull, onChoose: () => acts.onSee(piece, sheet.no) };
+  const see = { name: LABELS.seeFull, icon: 'observe' as const, onChoose: () => acts.onSee(piece, sheet.no) };
   if (split.turning.isTurningEvery) return [see];
   const moves = pageMoves(split.page.pieces, piece.at).map(({ at, name }) => ({
     name,
+    icon: 'folder' as const,
     onChoose: () => split.movePage(sheet.no, at),
   }));
   return [see, ...moves];

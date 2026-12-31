@@ -10,6 +10,7 @@ A classroom teacher, not a software user, who works in spare minutes and reads n
 
 - **One strong control per decision.** Everything else is quiet, or behind one obvious tap (a row's chevron, ⋯ for rare actions).
 - **A gear opens settings; ⋯ holds more actions on that screen or row** (Colin, Dec 19 2026). Never one for the other.
+- **Every action in a menu has an icon, and one action has the same icon in every menu** (Colin, Dec 31 2026): a trash can deletes or removes, a crossed-out eye hides, an arrow up or down moves, a folder moves to another place, a plus adds. A menu that is a list to pick from (a class, a student, a sort order) is words alone, but for a level's coloured dot. The icons are in `ui/Icon.tsx`.
 - **No grey helper text.** No captions, explainer lines, counts or meta text, however true. A name on a control is fine; a sentence explaining it is not. Exceptions (Late, IEP, a page count) appear only when they apply.
 - **FullVision's own shapes**, measured from the running app, never invented:
   - page `--bg`; white cards (`--surface`, `--radius-xl`) that stand off the page;
