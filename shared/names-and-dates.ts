@@ -91,6 +91,13 @@ export function formatDate(ts: string | number | Date | null | undefined) {
   return parseLocalDate(ts).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
+/* Made once: making one takes the browser far longer than using it, and a class shows thousands of days. They take a
+   day in UTC, so one made before the computer moved to another time zone is still right. */
+const dayFormat = (year?: 'numeric') =>
+  new Intl.DateTimeFormat('en-CA', { month: 'short', day: 'numeric', ...(year && { year }), timeZone: 'UTC' });
+const SHORT_DAY = dayFormat();
+const SHORT_DAY_AND_YEAR = dayFormat('numeric');
+
 /* Short date for gradebook column headers: "Apr 25" in the current school
    year, "Apr 25, 2025" otherwise. A school year runs August to July, the
    same boundary as reportingSchoolYear. `today` is for tests. */
@@ -100,9 +107,8 @@ export function formatShortDate(ts: string | number | Date | null | undefined, t
   if (isNaN(d.getTime())) return '';
   const now = today ? parseLocalDate(today) : new Date();
   const schoolYear = (x: Date) => (x.getMonth() >= 7 ? x.getFullYear() : x.getFullYear() - 1);
-  const opts: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric' };
-  if (schoolYear(d) !== schoolYear(now)) opts.year = 'numeric';
-  return d.toLocaleDateString('en-CA', opts);
+  const format = schoolYear(d) === schoolYear(now) ? SHORT_DAY : SHORT_DAY_AND_YEAR;
+  return format.format(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
 }
 
 export function getTodayStr() {

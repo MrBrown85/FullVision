@@ -6,6 +6,8 @@ import type { MarkEdit } from './change.ts';
 import type { Changes } from './changes.ts';
 import type { Fields } from './fields.ts';
 import type { AssessmentId, ClassId, StudentId, TeamId } from './ids.ts';
+import { openKept } from './kept.ts';
+import type { Keep } from './kept.ts';
 import { editsOf } from './things.ts';
 import type { Things } from './things.ts';
 import { copyOf } from './view.ts';
@@ -129,9 +131,11 @@ interface Needs {
 
 class OpenTeams implements Teams {
   readonly #needs: Needs;
+  readonly #keep: Keep;
 
   constructor(needs: Needs) {
     this.#needs = needs;
+    this.#keep = openKept(needs.changes);
   }
 
   list = (classId: ClassId): readonly Team[] =>
@@ -148,10 +152,11 @@ class OpenTeams implements Teams {
       )
       .sort((one, other) => one.askedAt.localeCompare(other.askedAt) || one.id.localeCompare(other.id));
 
-  on(classId: ClassId, work: AssessmentId): readonly Grouped[] {
-    const piece = this.#needs.things.read(classId, 'assessment', work);
-    return piece ? groupsOn(piece, this.#madeOn(classId, work), this.#isOnRoster(classId)) : [];
-  }
+  on = (classId: ClassId, work: AssessmentId): readonly Grouped[] =>
+    this.#keep(classId, `on ${work}`, () => {
+      const piece = this.#needs.things.read(classId, 'assessment', work);
+      return piece ? groupsOn(piece, this.#madeOn(classId, work), this.#isOnRoster(classId)) : [];
+    });
 
   byStudents = (classId: ClassId, work: AssessmentId): readonly StudentId[] =>
     this.#standing(classId, work).flatMap(({ members }) => (members.length > 1 ? members : []));

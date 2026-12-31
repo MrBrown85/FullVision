@@ -106,13 +106,15 @@ function ownWork({ classId, studentId, assessmentId }: Cell): CameIn | null {
 /** Where a student's work is, for the counts: each is in at most one. Null: in none. */
 export type WorkState = 'toGrade' | 'toReturn' | 'returned' | 'notIn' | null;
 
-function stateOf(cell: Cell): WorkState {
+function stateOf(
+  cell: Cell,
+  revision: ReturnType<typeof revisionState>,
+  stands: ReturnType<typeof standOf>,
+): WorkState {
   const { classId, studentId, assessmentId } = cell;
   // Sent back, it is with the student, and its grade is kept.
-  const revision = revisionState(cell);
   if (revision) return ({ open: 'returned', sent: 'toGrade', grading: 'toReturn' } as const)[revision];
   if (quizWaiting(classId, assessmentId, studentId)) return 'toGrade';
-  const stands = standOf(cell);
   if (stands) return stands === 'draft' ? 'toReturn' : 'returned';
   if (!takesWork(classId, assessmentId) || layer().work.read(classId, assessmentId)?.quiz) return null;
   const all = layer().handins.of(classId, { student: studentId, work: assessmentId });
@@ -134,12 +136,14 @@ const readOwn = keptForStudent((classId: ClassId, studentId: StudentId): Readonl
   const questions = readQuestions(classId)?.filter(each => each.studentId === studentId);
   const ownCell = (assessmentId: AssessmentId): OwnCell => {
     const at = { classId, studentId, assessmentId };
-    const state = stateOf(at);
+    const revision = revisionState(at);
+    const stands = standOf(at);
+    const state = stateOf(at, revision, stands);
     const cameIn = takesWork(classId, assessmentId) ? ownWork(at) : null;
     const cell = {
-      draft: holds && isReturnable(at),
+      draft: holds && isReturnable(at, revision, stands),
       toGrade: cameIn !== null && state === 'toGrade',
-      revising: revisionState(at) === 'open',
+      revising: revision === 'open',
       asked: questions?.find(each => each.assessmentId === assessmentId)?.asked ?? null,
       cameIn,
     };
