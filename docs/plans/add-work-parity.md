@@ -1,6 +1,6 @@
 # Add Work for the Class, Everything It Does
 
-The list the rebuilt Add Work for the Class is held to, on the web and in the Mac app, as `gradebook-parity.md` is for the Gradebook (`docs/decisions/2026-12-21-rebuild-in-react-and-swift.md`, point 9). Read from the code and tests on 2026-12-23. Nothing is built from it until Colin has answered the questions at the end.
+The list the rebuilt Add Work for the Class is held to, on the web and in the Mac app, as `gradebook-parity.md` is for the Gradebook (`docs/decisions/topics/how-we-build.md`, "Moving and Removing Old Code"). Read from the code and tests on 2026-12-23. Nothing is built from it until Colin has answered the questions at the end.
 
 **A change to today's Add Work for the Class adds or edits its line here in the same pull request.**
 
@@ -8,7 +8,7 @@ The list the rebuilt Add Work for the Class is held to, on the web and in the Ma
 
 This page puts a teacher's scans, photos and PDFs on an assessment that already exists, for many students at once. Adding work for one student is the Grader's own Add Work (`grader-parity.md` F10). The Inbox's targets and its drop are `dashboard-parity.md` M and N, and printing sticker sheets is `class-settings-parity.md` I21 to I25. The phone page and the iPhone app have an Add Work of their own, not listed here.
 
-Colin's calls are in `docs/DECISIONS.md`, "Add Work for the Class (2026-11-17)". The new Dashboard keeps Add Work in the Inbox at all times (`docs/decisions/2026-12-23-how-the-other-pages-work.md`, 5).
+Colin's calls are in `docs/DECISIONS.md`, "Add Work for the Class (2026-11-17)". The new Dashboard keeps Add Work in the Inbox at all times (`docs/decisions/topics/classes-gradebook-and-settings.md`, "The Inbox").
 
 No grade shows here and none is set, so it works the same in Proficiency, Letter and Both classes.
 

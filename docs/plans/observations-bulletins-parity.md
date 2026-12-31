@@ -1,6 +1,6 @@
 # Observations and Bulletins, Everything They Do
 
-The list the rebuilt Observations and Bulletins pages are held to (`docs/decisions/2026-12-21-rebuild-in-react-and-swift.md`, point 9). A page is done when every line is ticked on the web and the Mac, each with its own test. Read from the code and tests on 2026-12-22 and 2026-12-23.
+The list the rebuilt Observations and Bulletins pages are held to (`docs/decisions/topics/how-we-build.md`, "Moving and Removing Old Code"). A page is done when every line is ticked on the web and the Mac, each with its own test. Read from the code and tests on 2026-12-22 and 2026-12-23.
 
 **A change to today's Observations or Bulletins adds or edits its line here in the same pull request.**
 
@@ -10,7 +10,7 @@ The list the rebuilt Observations and Bulletins pages are held to (`docs/decisio
 
 Add Observation, the box for one note, is already built in both new apps. `gradebook-parity.md` D7 and F4 and `class-results-parity.md` F3 hold where it opens from there. This list has only what the page adds to it (section C). The Dashboard's Bulletins card is `dashboard-parity.md` U, V and W. Observations written by the grader are `grader-parity.md` N32.
 
-Colin's calls are in `docs/DECISIONS.md`: "Observations", "Sentence starters belong to the teacher", "Observation follow-ups", "Observations off the Dashboard", "The Observations feed's bar and filter", "Bulletins" and "The Bulletins write bar". In `docs/decisions/`: `2026-12-06-no-level-on-observations.md`, `2026-12-10-bulletin-kind-and-files.md` and `2026-12-19-bulletin-reactions-are-emoji.md`.
+Colin's calls are in `docs/DECISIONS.md`: "Observations", "Sentence starters belong to the teacher", "Observation follow-ups", "Observations off the Dashboard", "The Observations feed's bar and filter", "Bulletins" and "The Bulletins write bar". What holds now is in `docs/decisions/topics/observations-and-bulletins.md`.
 
 No grade shows on Observations and none is set on either page, so both work the same in Proficiency, Letter and Both classes.
 
@@ -569,4 +569,4 @@ L is checked with slices 1 to 5, and X with 6 to 8.
 
 ## Questions for Colin
 
-Answered on 2026-12-23, with the same numbers: `docs/decisions/2026-12-23-how-the-other-pages-work.md`, "Observations and Bulletins".
+Answered on 2026-12-23: `docs/decisions/topics/observations-and-bulletins.md`. The numbers are those of `2026-12-23-how-the-other-pages-work.md`, "Observations and Bulletins" (removed; in git history).

@@ -1,6 +1,6 @@
 # The Dashboard, Everything It Does
 
-The list the rebuilt Dashboard is held to (`docs/decisions/2026-12-21-rebuild-in-react-and-swift.md`, point 9). The page is done when every line is ticked on the web and the Mac, each with its own test. Read from the code and tests on 2026-12-22, and all of it a second time on 2026-12-23.
+The list the rebuilt Dashboard is held to (`docs/decisions/topics/how-we-build.md`, "Moving and Removing Old Code"). The page is done when every line is ticked on the web and the Mac, each with its own test. Read from the code and tests on 2026-12-22, and all of it a second time on 2026-12-23.
 
 **A change to today's Dashboard adds or edits its line here in the same pull request.**
 
@@ -522,4 +522,4 @@ The frame comes first because the rest sits in it. After that, smallest first, b
 
 ## Questions for Colin
 
-Answered on 2026-12-23, with the same numbers: `docs/decisions/2026-12-23-how-the-other-pages-work.md`, "The Dashboard".
+Answered on 2026-12-23: `docs/decisions/topics/classes-gradebook-and-settings.md`. The numbers are those of `2026-12-23-how-the-other-pages-work.md`, "The Dashboard" (removed; in git history).

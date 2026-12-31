@@ -63,7 +63,7 @@ What happened in class is on the left, one box a part, and the Teacher Comment i
 
 ## Print Reports
 
-- **Send.** No email leaves FullVision before the district answers on teacher-to-family email. The new app keeps no family emails (`docs/decisions/2026-12-23-no-family-or-student-emails-in-the-new-app.md`), so where the addresses would come from is a question for Colin first. To build: a page a family opens by link with a birth-date check, sending through SES in `ca-central-1` with a queue, a delivery log and bounce handling, recipients with a composer and preview, assessment emails from the graded rubric, and PDF attachments last.
+- **Send.** No email leaves FullVision before the district answers on teacher-to-family email. The new app keeps no family emails (`docs/decisions/topics/classes-gradebook-and-settings.md`), so where the addresses would come from is a question for Colin first. To build: a page a family opens by link with a birth-date check, sending through SES in `ca-central-1` with a queue, a delivery log and bounce handling, recipients with a composer and preview, assessment emails from the graded rubric, and PDF attachments last.
 - **The questions to put to the district,** written down so Colin can ask them. Not yet written.
 - **A read-only Reports tab on the phone:** the class's issued copies by term, and the live report for one student. Parked.
 

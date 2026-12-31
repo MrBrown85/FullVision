@@ -1,7 +1,7 @@
 # The iPhone apps (ios/), the students' and the teachers': builds them and runs their tests, only for a change they can
 # feel. The teachers' app packs the web's data layer and page rules, so a change to a file a pack holds runs it too:
 # scripts/ios-changes.mjs asks the packs which files those are.
-# The Mac app is on ice: nothing here builds or tests it (docs/decisions/2026-12-29-mac-app-on-ice.md).
+# The Mac app is on ice: nothing here builds or tests it (docs/decisions/topics/phone-and-iphone-apps.md).
 # iphone-app is a required check (Colin, Dec 19), so it reports on every pull request: a cheap job decides what runs,
 # and iphone-app passes when each job ran and passed or was not needed (as browser-tests does in ci.yml).
 #

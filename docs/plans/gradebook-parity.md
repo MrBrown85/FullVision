@@ -1,6 +1,6 @@
 # The Gradebook, Everything It Does
 
-The list the rebuilt Gradebook is held to (`docs/decisions/2026-12-21-rebuild-in-react-and-swift.md`, point 9). The page is done when every line is ticked on the web and the Mac, each with its own test. Read from the code and tests on 2026-12-22.
+The list the rebuilt Gradebook is held to (`docs/decisions/topics/how-we-build.md`, "Moving and Removing Old Code"). The page is done when every line is ticked on the web and the Mac, each with its own test. Read from the code and tests on 2026-12-22.
 
 **A change to today's Gradebook adds or edits its line here in the same pull request.**
 
@@ -271,7 +271,7 @@ Nothing a teacher can reach is on this list.
 
 ## The Five Questions, Answered
 
-Colin answered them on 2026-12-22 (`docs/decisions/2026-12-22-gradebook-marking-undo-and-look.md`).
+Colin answered them on 2026-12-22 (`docs/decisions/topics/classes-gradebook-and-settings.md`).
 
 1. **Menus in Competencies:** the same cell and column menus as Scores (H16, H17).
 2. **Tab at the end of a row:** leaves the grid in both views (K9).

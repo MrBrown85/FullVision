@@ -2,21 +2,21 @@
 
 A gradebook and report writer for BC classroom teachers, on the proficiency scale (Emerging, Developing, Proficient, Extending, with + and −) and letter/percent for grades 10–12. Only teachers log in; students open their own page with a printed card.
 
-Live at fullvision.ca. Owner: Colin Brown, a Surrey (SD36) teacher. Before changing grading or what students see, read `docs/ROADMAP.md`, `docs/DECISIONS.md` (to 2026-11-30) and `docs/decisions/` (one file per decision since; its README says how to add one).
+Live at fullvision.ca. Owner: Colin Brown, a Surrey (SD36) teacher. Before changing grading or what students see, read `docs/ROADMAP.md` and the topic's page in `docs/decisions/topics/` (what holds now; `docs/decisions/README.md` lists them and says how to change one). `docs/DECISIONS.md` says where an older decision named in code went.
 
 ## Stack
 
 - **Database:** Supabase `gradebook-prod` (`novsfeqjhbleyyaztmlh`, `ca-central-1`). The live tables are in the schema `fv`, which no signed-in user can touch: every save to a class goes through `public.exchange`. The old tables, in `public`, are kept until after July 2027. `fv-move-keep`, the job that kept the two sides the same, is off since Dec 29 2026, so they get nothing new (`docs/ARCHITECTURE.md`). The anon role can run no functions. Student data stays in Canada.
 - **Front end:** strict TypeScript (types Node can strip: no enums or namespaces), ES modules, built by Vite (`scripts/build.sh`). React on the computer; no framework on the phone and student pages. Netlify serves the `production` branch; `netlify/edge-functions/inject-env.js` sets a CSP nonce.
 - **Errors:** Sentry (`shared/sentry-init.js`).
-- **Live since Dec 29 2026:** the React app, a new data layer and new tables (`docs/decisions/2026-12-26-a-new-data-layer-and-database.md`). The Mac and iPad apps are set aside; the Mac app stays closed, as it saves to the old tables. Code rules: `docs/new-code.md` (`npm run check:new`).
+- **Live since Dec 29 2026:** the React app, a new data layer and new tables (`docs/decisions/topics/data-and-saving.md`). The Mac and iPad apps are set aside; the Mac app stays closed, as it saves to the old tables. Code rules: `docs/new-code.md` (`npm run check:new`).
 
 ## Where things live
 
 - `app/`, `features/`, `ui/`: the computer app.
 - `door/`: the only way a screen reads or saves (`docs/data-api.md`). Screens import `data-api/`; `FV_LAYER=new`, which the live build has, puts `door/` in its place.
 - `layer/`: the data layer (`layer/README.md`). `shared/data*.ts` is the old one.
-- `layer/grades/`: the one place that works out a grade (`tests/one-grade-place.test.js` holds everything else to asking it). `shared/calc.ts`: a student's grades, until they move there; change a rule in both till then (`docs/decisions/2026-12-30-one-place-for-grade-math.md`).
+- `layer/grades/`: the one place that works out a grade (`tests/one-grade-place.test.js` holds everything else to asking it). `shared/calc.ts`: a student's grades, until they move there; change a rule in both till then (`docs/decisions/topics/grades.md`).
 - `door/sampleClass.json`: Demo Mode's class, the only sample data (`shared/seed-data.js` on the old data layer).
 - `shared/reporting-term-presets.ts`: schools' reporting periods; refresh each August.
 - `teacher-mobile/`: the phone page. `s/`: the student page. `ios/`: the iPhone apps and the Mac app (Swift; `ios/README.md`).

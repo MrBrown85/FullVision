@@ -1,6 +1,6 @@
 # The Account and the Whole App, Everything It Does
 
-What a teacher can reach today that is about their account or all of FullVision, not one class. The rebuilt frame is held to it, as `gradebook-parity.md` is for the Gradebook (`docs/decisions/2026-12-21-rebuild-in-react-and-swift.md`, point 9). Read from the code and tests on 2026-12-22. Nothing is built from it until Colin has marked it.
+What a teacher can reach today that is about their account or all of FullVision, not one class. The rebuilt frame is held to it, as `gradebook-parity.md` is for the Gradebook (`docs/decisions/topics/how-we-build.md`, "Moving and Removing Old Code"). Read from the code and tests on 2026-12-22. Nothing is built from it until Colin has marked it.
 
 **A change to any of this in today's app adds or edits its line here in the same pull request.**
 
@@ -61,7 +61,7 @@ What a teacher can reach today that is about their account or all of FullVision,
 | D1  | There is no Delete Account. The Privacy Policy says to write to Colin, and that everything is then deleted for good after 30 days. On a Mac it is built and has no test | `u/ui` (no button)     | ✓   |     | `ui` `renderDock`, `privacy.html`    |
 | D2  | Signing in to an account set to be deleted gives the date and asks: Restore, or Continue deletion, which signs out                                                      | `u/login-auth-restore` | ✓   | ✓   | `sign-in` `showRestoreAccountPrompt` |
 
-Today's app can't change a name, an email or a password for someone who is signed in. The rebuilt app's Settings page does (`docs/decisions/2026-12-22-settings-and-the-account.md`), and is held to these:
+Today's app can't change a name, an email or a password for someone who is signed in. The rebuilt app's Settings page does (`docs/decisions/topics/classes-gradebook-and-settings.md`), and is held to these:
 
 | #   | What it does                                                                                                                                                                            | Today's proof | Web | Mac | Where               |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | --- | --- | ------------------- |
@@ -203,7 +203,7 @@ The first lines ticked, and the test that holds each. Later tests name their lin
 
 ## Decided
 
-Colin answered the five questions on 2026-12-22 (`docs/decisions/2026-12-22-settings-and-the-account.md`):
+Colin answered the five questions on 2026-12-22 (`docs/decisions/topics/classes-gradebook-and-settings.md`):
 
 1. **Archived classes go in Download All My Data, marked Archived.** Line E9 changes with it.
 2. **The rebuilt app gets a Settings page.**

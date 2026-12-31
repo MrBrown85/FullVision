@@ -1,6 +1,6 @@
 # Class Settings, Everything It Does
 
-The list the rebuilt Class Settings is held to (`docs/decisions/2026-12-21-rebuild-in-react-and-swift.md`, point 9). The page is done when every line is ticked on the web and the Mac, each with its own test. Read from the code and tests on 2026-12-23.
+The list the rebuilt Class Settings is held to (`docs/decisions/topics/how-we-build.md`, "Moving and Removing Old Code"). The page is done when every line is ticked on the web and the Mac, each with its own test. Read from the code and tests on 2026-12-23.
 
 **A change to today's Class Settings adds or edits its line here in the same pull request.**
 
@@ -10,7 +10,7 @@ The list the rebuilt Class Settings is held to (`docs/decisions/2026-12-21-rebui
 
 A to N are opening the page, its students, importing a roster, the Student Page and its cards, a new class, and Reflect. The class's details, Grading, Reporting Terms, Competencies, archiving, deleting and backups follow from O.
 
-Kept elsewhere: the account and Demo Mode in `settings-parity.md`; the button that opens this page, and the photo warning, in `dashboard-parity.md` (A3, A4, A10, B). Colin's calls are in `docs/DECISIONS.md`: "Class Settings", "Class Settings bars, in the Assignments bar's style", "The Student Page switch is in every class's Class Settings", and the sections on student cards, photos, Reflect and withdrawing; also `docs/decisions/2026-12-18-no-default-school.md`.
+Kept elsewhere: the account and Demo Mode in `settings-parity.md`; the button that opens this page, and the photo warning, in `dashboard-parity.md` (A3, A4, A10, B). Colin's calls are in `docs/DECISIONS.md`: "Class Settings", "Class Settings bars, in the Assignments bar's style", "The Student Page switch is in every class's Class Settings", and the sections on student cards, photos, Reflect and withdrawing; also `docs/decisions/topics/classes-gradebook-and-settings.md`.
 
 ## Opening the Page
 
@@ -1031,4 +1031,4 @@ AB belongs to every slice.
 
 ## Questions for Colin
 
-Answered on 2026-12-23, with the same numbers: `docs/decisions/2026-12-23-how-the-other-pages-work.md`, "Class Settings".
+Answered on 2026-12-23: `docs/decisions/topics/classes-gradebook-and-settings.md`. The numbers are those of `2026-12-23-how-the-other-pages-work.md`, "Class Settings" (removed; in git history).

@@ -1,6 +1,6 @@
 # Class Results, Everything It Does
 
-The list the rebuilt Class Results is held to, as `gradebook-parity.md` is for the Gradebook (`docs/decisions/2026-12-21-rebuild-in-react-and-swift.md`, point 9). Read from the code, its tests and its commits on 2026-12-22. It holds today's panel to `docs/DECISIONS.md` (Class Results, 2026-11-06) and `docs/decisions/2026-12-18-class-averages-in-percent.md`.
+The list the rebuilt Class Results is held to, as `gradebook-parity.md` is for the Gradebook (`docs/decisions/topics/how-we-build.md`, "Moving and Removing Old Code"). Read from the code, its tests and its commits on 2026-12-22. It holds today's panel to `docs/DECISIONS.md` (Class Results, 2026-11-06) and `docs/decisions/topics/grades.md`.
 
 **A change to today's Class Results adds or edits its line here in the same pull request.** **Web** and **Mac** take a ✓ when the line works there and a test proves it. `e/` is `e2e/` and `u/` is `tests/`. n/a: the Mac's Help is the help site (B10), and it prints the grades table by itself (B11). The rebuilt panel leaves out Grade This Assessment (C2) until the grader is built, and Print (C3) until printing is.
 

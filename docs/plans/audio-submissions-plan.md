@@ -2,7 +2,7 @@
 
 Build plan for the Audio Submissions Board (Colin, Nov 30 – Dec 1 2026). Students record or upload a recording in named parts, alone or as a group; the teacher plays it in the grader and pins comments to a moment; students form their own groups with a code; Write It Here gains highlight, superscript, subscript and Symbols.
 
-**Built and released:** every slice, A0 to A12, G1 to G3 and W1, on by default behind the build flags `recordings`, `workTogether`, `writingMarks` and `keepFile` (Colin, Dec 1: "flip those switches on"; a device turns one off with `?fv-build-off=<name>`). Migrations `2026120101` to `2026120108` are applied. The contracts are the code: `tests/helpers/rec-contract.js` (the recording seam), `tests/helpers/take-contract.js` (the safety copy, `s/take-sync.ts`), and the teams seam in `s/team-data.ts`. Unsent pieces on a device are kept 24 hours (`docs/decisions/2026-12-01-unsent-pieces-kept-24-hours.md`).
+**Built and released:** every slice, A0 to A12, G1 to G3 and W1, on by default behind the build flags `recordings`, `workTogether`, `writingMarks` and `keepFile` (Colin, Dec 1: "flip those switches on"; a device turns one off with `?fv-build-off=<name>`). Migrations `2026120101` to `2026120108` are applied. The contracts are the code: `tests/helpers/rec-contract.js` (the recording seam), `tests/helpers/take-contract.js` (the safety copy, `s/take-sync.ts`), and the teams seam in `s/team-data.ts`. Unsent pieces on a device are kept 24 hours (`docs/decisions/topics/student-page.md`).
 
 Board: https://claude.ai/artifact/WjKmyqrpsx794VAiHLJsHS (74 artboards). The latest artboard for a screen is the one to build; artboard 15 (tokens and components) and the redlines 16 and 17 win over earlier ones.
 

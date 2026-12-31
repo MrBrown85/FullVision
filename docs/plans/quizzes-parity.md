@@ -1,6 +1,6 @@
 # Quizzes, Everything They Do
 
-The list the rebuilt Quizzes page is held to (`docs/decisions/2026-12-21-rebuild-in-react-and-swift.md`, point 9). The page is done when every line is ticked on the web and the Mac, each with its own test. Read from the code and tests on 2026-12-23.
+The list the rebuilt Quizzes page is held to (`docs/decisions/topics/how-we-build.md`, "Moving and Removing Old Code"). The page is done when every line is ticked on the web and the Mac, each with its own test. Read from the code and tests on 2026-12-23.
 
 **A change to today's quizzes adds or edits its line here in the same pull request.**
 
@@ -18,7 +18,7 @@ A quiz is a way to do an assessment. It has no page of its own today: it is made
 
 **The student's side is here too, AA to AH.** No other list holds it. The student page (`s/`) is rebuilt after the switch, so those lines take their ticks then. Until then today's student page and iPhone app must go on working with quizzes made, marked and returned in the new teacher apps.
 
-**What the new page does differently, on purpose** (Colin, 2026-12-23, `docs/decisions/2026-12-23-how-the-other-pages-work.md`):
+**What the new page does differently, on purpose** (Colin, 2026-12-23, `docs/decisions/topics/quizzes.md`):
 
 - The older Results Screen goes, and its jobs move into the card: X4 to X8, X11 and X12, with X10 and X13. There is no Results Screen button (M6).
 - The Score on a points quiz can be typed in the card, and Confirm and Update then leave it alone (N11).
@@ -787,6 +787,6 @@ Results by Question (Y, and `class-results-parity.md` H1 to H4) goes on the new 
 
 ## Questions for Colin
 
-Answered on 2026-12-23, with the same numbers: `docs/decisions/2026-12-23-how-the-other-pages-work.md`, "Quizzes".
+Answered on 2026-12-23: `docs/decisions/topics/quizzes.md`. The numbers are those of `2026-12-23-how-the-other-pages-work.md`, "Quizzes" (removed; in git history).
 
 Three grade-math calls are still waiting in `docs/plans/quizzes-plan.md`. The new pages show whatever `shared/calc.ts` answers, so none of them holds up the build. The questions this reading raised went to Colin apart from this list.

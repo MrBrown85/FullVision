@@ -1,20 +1,33 @@
-# Decisions, one file each
+# Decisions, one page for each topic
 
-Settled product decisions made from 2026-12-01 on, one file each, so two pull requests never edit the same lines. Older decisions are in [`../DECISIONS.md`](../DECISIONS.md), which is no longer added to. A topic with a page in `topics/` has what holds now on that page, and its older files are gone (`2026-12-30-decisions-by-topic.md`). So far: [quizzes](topics/quizzes.md).
+What holds now, in `topics/`. Each page has the settled rulings on its topic, their limits, what waits on Colin, and what was the build's or the lead's call rather than his. Where the app doesn't do what was ruled, the page says **The app differs**.
 
-## Adding one
+- [Grades](topics/grades.md)
+- [Assignments and the Grader](topics/assignments-and-grader.md), with rubrics, handouts, group work and Add Work
+- [Quizzes](topics/quizzes.md)
+- [Classes, the Gradebook and Settings](topics/classes-gradebook-and-settings.md), with the Dashboard and Class Results
+- [The Student Page](topics/student-page.md), with cards, handing in and reflections
+- [Reports and Comments](topics/reports-and-comments.md), with the comment bank and the BC curriculum bank
+- [Observations and Bulletins](topics/observations-and-bulletins.md)
+- [The Phone Page and the iPhone Apps](topics/phone-and-iphone-apps.md)
+- [Data and Saving](topics/data-and-saving.md), with history, deletion and backups
+- [How We Build](topics/how-we-build.md), with who decides, tests and releases
 
-- **Name:** `YYYY-MM-DD-short-name.md`, the day it was decided and a few lowercase words with hyphens, for example `2026-12-01-bulletin-notes-two-rows.md`.
-- **First line:** `# The decision's title (YYYY-MM-DD)`, in Title Case.
-- **Then:** what was decided, as numbered points if there are several, and why in a sentence or two. Quote Colin only where his exact words are the authority. No deliberation, build notes, test lists or status; status lives in `docs/status/`.
-- **Nothing else to edit.** The folder is the list. If the topic has a page, edit that instead (below).
+## Looking up an old one
 
-## Changing one
+Code comments name older decisions by heading (`DECISIONS.md`, "Undo keeps its second send") or by file (`docs/decisions/2026-12-01-keep-word-original.md`). [`../DECISIONS.md`](../DECISIONS.md) lists each of those with the page it is on now. The old words are in git.
 
-Never rewrite a settled decision. A new file supersedes it and names the one it replaces, by file name here or by heading in `DECISIONS.md`. Add "Superseded by `…`" at the top of the old file when it is in this folder.
+## Adding or changing one
 
-**A topic with a page:** edit the page in the same pull request, with no new file. Mark the point if it waits on Colin or was the build's call, and say in the pull request what changed and whose word it is.
+Edit the topic's page in the same pull request as the change. No new file, and nothing in `DECISIONS.md`.
+
+- **Say what holds now,** as a numbered point, with why in a sentence. Rewrite the point it changes; don't add a second one beside it. Quote Colin only where his exact words are the authority. No deliberation, build notes, test lists or status; status lives in `docs/status/`.
+- **Whose word it is.** Mark a point that waits on him, or that was the build's or the lead's call.
+- **In the pull request,** say what changed and who decided it. Git history is the record of when.
+- **Two pages on one thing:** the rule goes on one, and the other names it.
+
+If a decision fits no page, give it a file here, `YYYY-MM-DD-short-name.md`, with `# The Decision's Title (YYYY-MM-DD)` as its first line. `tests/docs-sync.test.js` checks those names, the links here, and that `DECISIONS.md` gains no entry dated after 2026-11-30.
 
 ## Citing one
 
-By topic page and section (`docs/decisions/topics/quizzes.md`, "Corrections"), by file name (`docs/decisions/2026-12-01-bulletin-notes-two-rows.md`) or, for the older ones, by heading (`DECISIONS.md`, "Undo keeps its second send"). `tests/docs-sync.test.js` checks the names, first lines and links, and that `DECISIONS.md` gains no entry dated after 2026-11-30.
+By page and section: `docs/decisions/topics/quizzes.md`, "Corrections". Not by a point's number, which changes.

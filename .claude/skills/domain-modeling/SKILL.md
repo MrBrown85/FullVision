@@ -19,7 +19,7 @@ A word teachers or students read on screen is Colin's to choose.
 
 ## Decisions: `docs/decisions/`
 
-Its `README.md` says how to add one. Offer to record a decision only when all three are true:
+Each topic has one page, and its `README.md` says how to change it. Offer to record a decision only when all three are true:
 
 1. It would be costly to change later.
 2. Someone would later wonder why it was done this way.

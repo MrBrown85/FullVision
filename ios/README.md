@@ -1,6 +1,6 @@
 # The Students' iPhone App
 
-SwiftUI, iOS 26 and later, iPhone and iPad. It sits beside the web student page (`s/`), which Chromebooks and Android phones keep. Why it is built this way: `docs/decisions/2026-12-18-iphone-app-in-this-repo.md`. What works and what is left: `docs/status/student-iphone-app.md`.
+SwiftUI, iOS 26 and later, iPhone and iPad. It sits beside the web student page (`s/`), which Chromebooks and Android phones keep. Why it is built this way: `docs/decisions/topics/phone-and-iphone-apps.md`. What works and what is left: `docs/status/student-iphone-app.md`.
 
 Open `StudentApp.xcodeproj` in Xcode and press Run. The first time, Xcode asks to trust the OpenAPIGenerator plugin: that is Apple's, and it makes the app's types.
 
@@ -33,7 +33,7 @@ With Apple's free Personal Team an app stops opening after seven days, until it 
 
 ## The Teachers' iPhone App
 
-`TeacherApp.xcodeproj`, iPhone only so far; iPad and Mac join the same app later (`docs/decisions/2026-12-20-one-teacher-app-iphone-ipad-mac.md`). It runs the phone web page's own data layer (reads, saves, the offline queue, Demo Mode, grade math) in JavaScriptCore and draws the screens in SwiftUI (`docs/decisions/2026-12-19-teacher-app-web-data-layer.md`). Every screen reads and saves through the door the web and the Mac use (`teacher.door`, `docs/data-api.md`). What holds for it and what is left: `docs/status/teacher-iphone-app.md`. Its build runs `node scripts/build-teacher-pack.mjs`, so run `npm ci` once first. That packs the new data layer (`layer/`, `door/`), with nothing to set; the Mac app's build still packs today's.
+`TeacherApp.xcodeproj`, iPhone only so far; iPad and Mac join the same app later (`docs/decisions/topics/phone-and-iphone-apps.md`). It runs the phone web page's own data layer (reads, saves, the offline queue, Demo Mode, grade math) in JavaScriptCore and draws the screens in SwiftUI (`docs/decisions/topics/phone-and-iphone-apps.md`). Every screen reads and saves through the door the web and the Mac use (`teacher.door`, `docs/data-api.md`). What holds for it and what is left: `docs/status/teacher-iphone-app.md`. Its build runs `node scripts/build-teacher-pack.mjs`, so run `npm ci` once first. That packs the new data layer (`layer/`, `door/`), with nothing to set; the Mac app's build still packs today's.
 
 - `TeacherKit/`: a local Swift package that hosts the data layer, for the iPhone, the Mac and the iPad (`Engine/`). `Engine` runs the pack; `Store` is its storage (one SQLite file); `Network` sends its requests with the teacher's token. `Account/`: sign-in with Supabase Auth (password, Google) and the session in the Keychain.
 - `TeacherApp/Frame/`: the tabs, the top bar, the sync dot and Settings. `AppStart` opens the app once the phone can read the sign-in and the store, which it can't while it is locked. There is never a second store. Each later stage fills its own folder.
@@ -59,6 +59,6 @@ The `TeacherMac` scheme in `TeacherApp.xcodeproj`, macOS 26 and later. It signs 
 
 A screen reads with `try await desk.door.readStudents(classId, order: .lastName)` in `.task(id: desk.version)`, and saves with a call such as `setLevel`. The door says when to read again.
 
-**It is on ice since Dec 29 2026: nothing builds or tests `TeacherDesk/` or `TeacherMac/`, so they may no longer build** (`docs/decisions/2026-12-29-mac-app-on-ice.md`). Leave the whole script below alone until Colin takes it up again. `bash ios/test-mac.sh TeacherKit` is the part still in use: the engine's tests alone, for the teachers' iPhone app, on every pull request that reaches it.
+**It is on ice since Dec 29 2026: nothing builds or tests `TeacherDesk/` or `TeacherMac/`, so they may no longer build** (`docs/decisions/topics/phone-and-iphone-apps.md`). Leave the whole script below alone until Colin takes it up again. `bash ios/test-mac.sh TeacherKit` is the part still in use: the engine's tests alone, for the teachers' iPhone app, on every pull request that reaches it.
 
 `bash ios/test-mac.sh` tests both packages and builds the app. No simulator is needed. It runs four tests at once; a run of your own with many suites needs the same (`SWT_EXPERIMENTAL_MAXIMUM_PARALLELIZATION_WIDTH=4 xcrun swift test …`), or the system's JavaScript library can stop it (the script says why). The speed tests (`GradebookSpeedTests`) run by themselves afterwards: beside other tests their times are not the app's.

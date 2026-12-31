@@ -59,7 +59,7 @@ Open: the average, or by hand; a blank as Emerging; Letter classes. The rules ar
 8. On a real sign-in, nothing of a returned quiz is kept on the student's device.
 9. Preview as Student follows the server's rules and writes nothing.
 
-**For Colin:** Your Plan From Last Time goes on the next piece to do, which can be a quiz, where there is no Send My Work. Which piece should a plan belong on?
+**For Colin:** Your Plan From Last Time goes on the next piece to do, which can be a quiz, where there is no Hand In Work. Which piece should a plan belong on?
 
 ## Kinds of Question
 

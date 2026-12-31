@@ -52,14 +52,14 @@ Parts of a page talk to each other: point to preview, click to filter, a named l
 
 Fast and continuous, 150–250 ms. An item that changes place glides there (FLIP, about 220 ms). No staggers, shuffles, spinners, fade-in at the new spot or flashing redraws. No bounce, overshoot or spring: only `--ease-out` or `--motion-ease`. A drag follows the pointer exactly and stays where it is let go (or at the nearest limit).
 
-**Reduce Motion fades; it does not switch animation off** (`docs/decisions/2026-12-05-reduce-motion-fades.md` says what keeps running). Whatever slides, zooms, glides or springs becomes a fade of about 150 ms in place. Windows often reports Reduce Motion unasked, so the app must look right that way.
+**Reduce Motion fades; it does not switch animation off** (`docs/decisions/topics/student-page.md` says what keeps running). Whatever slides, zooms, glides or springs becomes a fade of about 150 ms in place. Windows often reports Reduce Motion unasked, so the app must look right that way.
 
 - **A keyframe** multiplies its distance, scale or offset by `--move` (`translateY(calc(12px * var(--move, 1)))`), which is 0 under Reduce Motion, and starts from `opacity: 0`.
 - **A transition of `transform`, `margin`, `top` and the like** lasts `calc(200ms * var(--move, 1))`; `opacity` keeps its own. If nothing else would fade, add an opacity change under `prefers-reduced-motion: reduce`.
 - **A script that glides** skips its transform under Reduce Motion and calls `MotionSafety.fade(el)`.
 - Never wrap a colour, opacity or hover transition in `no-preference`, and never set `transition: none` or `animation: none` for Reduce Motion except on a size change or a spinner.
 
-A new dialog grows from what opened it by joining `shared/open-glide.ts`'s list. The student page and the phone move like apps their users know (`docs/decisions/2026-12-04-student-page-motion.md`, `2026-12-06-phone-apps-one-family.md`). An entrance is an ordinary CSS animation, transition or `Element.animate`, so `shared/motion-safety.js` can finish it if the clock stalls.
+A new dialog grows from what opened it by joining `shared/open-glide.ts`'s list. The student page and the phone move like apps their users know (`docs/decisions/topics/student-page.md`, `docs/decisions/topics/phone-and-iphone-apps.md`). An entrance is an ordinary CSS animation, transition or `Element.animate`, so `shared/motion-safety.js` can finish it if the clock stalls.
 
 ## Building a designed screen
 
