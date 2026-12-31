@@ -368,16 +368,11 @@ afterEach(() => {
 /* ── The stand-in server and the school computer are true to life ───────── */
 
 describe('the stand-in server', () => {
-  // The live function: the migration that last wrote it whole, with every
-  // later in-place patch (migrations/local-test/batch-a-prelude.sql), then
-  // Batch A's two columns (migrations/2026110902_grade_return.sql).
+  // The function as live has it (database/old/).
   function liveUpdateCourse() {
-    const prelude = read('migrations/local-test/batch-a-prelude.sql');
-    const from = prelude.indexOf('create or replace function public.update_course(');
-    const body = prelude.slice(from, prelude.indexOf('$function$;', from));
-    const batchA = read('migrations/2026110902_grade_return.sql');
-    const patch = batchA.slice(batchA.indexOf("array['public.update_course(uuid,jsonb)'"));
-    return body + patch.slice(0, patch.indexOf("array['public.move_rubric_scores"));
+    const sql = read('database/old/30-functions.sql');
+    const from = sql.indexOf('CREATE OR REPLACE FUNCTION public.update_course(');
+    return sql.slice(from, sql.indexOf('$function$;', from));
   }
 
   it('reads every column of update_course the way the live function does: only from a key the patch has', () => {
@@ -401,10 +396,11 @@ describe('the stand-in server', () => {
       }
     }
     expect(found).toEqual(UPDATE_COURSE_COLUMNS);
-    // Nothing else is assigned from the patch: updated_at is the one other column set.
-    const set = sql.slice(sql.indexOf('update course set'), sql.indexOf('where id = p_course_id'));
+    // Nothing else is assigned from the patch: the others are the server's own times.
+    const start = sql.indexOf('update course set');
+    const set = sql.slice(start, sql.indexOf('where id = p_course_id', start));
     const assigned = (set.match(/^\s{8}(\w+)\s*=/gm) || []).map(l => l.trim().split(/\s/)[0]);
-    expect(assigned.filter(c => !UPDATE_COURSE_COLUMNS[c])).toEqual(['updated_at']);
+    expect(assigned.filter(c => !UPDATE_COURSE_COLUMNS[c])).toEqual(['setting_changed', 'updated_at']);
   });
 
   it('leaves every other column alone when a patch names one', () => {

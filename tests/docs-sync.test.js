@@ -107,25 +107,3 @@ describe('docs/status/', () => {
     expect(mdFiles('docs/status').length).toBeGreaterThan(0);
   });
 });
-
-describe('migrations/local-test/README.md is closed to sections', () => {
-  it('gains no section: a migration’s rehearsal is its own file in migrations/local-test/sections/', () => {
-    let fence = false;
-    const sections = read('migrations/local-test/README.md')
-      .split('\n')
-      .filter(l => {
-        if (/^```/.test(l)) fence = !fence;
-        return !fence && /^## /.test(l);
-      });
-    expect(sections).toEqual(["## One file per migration's tests"]);
-  });
-
-  it('names each file by its day, titled on its first line', () => {
-    const bad = mdFiles('migrations/local-test/sections').filter(
-      f =>
-        !/^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*\.md$/.test(f) ||
-        !/^# \S/.test(firstLine('migrations/local-test/sections/' + f)),
-    );
-    expect(bad).toEqual([]);
-  });
-});

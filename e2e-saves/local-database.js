@@ -33,9 +33,9 @@ function fillTodays() {
   });
   // Migrations not applied to the live database yet, in order, as tests/db/run.mjs takes them.
   for (const file of (process.env.FV_DB_TEST_APPLY || '').split(',').filter(Boolean)) sql('-f', file);
-  // The student page's function has a login of its own, with only the rights the migrations gave it (student.js).
+  // The student page's function has a login of its own, with only the rights live has given it (student.js).
   run('psql', [url('saves'), '-Xq', '-v', 'ON_ERROR_STOP=1', '-f', '-'], {
-    input: loginGrantsSql('migrations'),
+    input: loginGrantsSql(),
     stdio: ['pipe', 'ignore', 'inherit'],
   });
   sql('-c', ACCOUNT, '-f', 'e2e-saves/seed.sql');

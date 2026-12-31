@@ -363,8 +363,8 @@ describe('a picture’s name in Storage', () => {
 });
 
 describe('the SQL builds exactly the keys the route reads', () => {
-  const file = readFileSync(new URL('../migrations/2026120804_quiz_pictures.sql', import.meta.url), 'utf-8');
-  const at = file.indexOf('create or replace function student_submit.quiz_picture(');
+  const file = readFileSync(new URL('../database/old/30-functions.sql', import.meta.url), 'utf-8');
+  const at = file.indexOf('CREATE OR REPLACE FUNCTION student_submit.quiz_picture(');
   const fn = file.slice(at, file.indexOf('$function$;', at));
 
   it('quiz_picture answers a refusal or exactly the route’s keys, in that order', () => {

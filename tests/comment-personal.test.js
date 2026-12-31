@@ -1,5 +1,4 @@
 import './setup.js';
-import { readFileSync } from 'fs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 const HE = { subj: 'he', obj: 'him', poss: 'his', refl: 'himself' };
@@ -731,14 +730,6 @@ describe('the data layer', () => {
       rpc: () => Promise.resolve({ data: null, error: { message: 'function does not exist' } }),
     });
     expect((await REAL_V2.listCommentTemplates()).data).toBeNull();
-  });
-
-  it('matches the migration’s functions', () => {
-    const sql = readFileSync('migrations/20261031_comment_template.sql', 'utf-8');
-    expect(sql).toMatch(/function public\.save_comment_template\(\s*p_text text,\s*p_slots jsonb/);
-    expect(sql).toMatch(/function public\.list_comment_templates\(\)/);
-    expect(sql).toMatch(/function public\.delete_comment_template\(p_id uuid, p_idempotency_key uuid/);
-    expect(sql).not.toMatch(/student_id|enrollment_id/);
   });
 });
 

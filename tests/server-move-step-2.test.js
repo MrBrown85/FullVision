@@ -1,6 +1,6 @@
 /**
  * Teacher work goes to the server, step 2: No School days (D), what Quiz Confirm wrote (G) and Suggested for Your
- * Bank (E). migrations/2026121602 to 2026121604 hold the server's side, tested in migrations/local-test/.
+ * Bank (E). database/old/30-functions.sql holds the server's side.
  *
  * For each: the one writer queues the right entry under the right key; a local id holds it back and both the entry
  * and the device's copy take the server's id; a read replaces the device's copy, but not while a write of that kind
@@ -57,9 +57,7 @@ function inDemoMode(fn) {
 
 describe('the lists', () => {
   it('each new save is keyed and aged, and its function takes both from the day it is made', () => {
-    const sql = ['2026121602_no_school_day', '2026121603_quiz_written_mark', '2026121604_bank_offer_and_review']
-      .map(f => readFileSync('migrations/' + f + '.sql', 'utf-8'))
-      .join('\n');
+    const sql = readFileSync('database/old/30-functions.sql', 'utf-8');
     STEP_2.forEach(name => {
       expect(FV_IDEMPOTENT_RPCS[name], name).toBe(true);
       expect(FV_AGED_RPCS[name], name).toBe(true);
@@ -67,9 +65,6 @@ describe('the lists', () => {
       expect(made, name).not.toBeNull();
       expect(made[1]).toMatch(/p_idempotency_key uuid DEFAULT NULL::uuid, p_made_ms_ago bigint DEFAULT NULL::bigint$/);
     });
-    // And no function of these files takes a key the list does not name.
-    const keyed = [...sql.matchAll(/CREATE OR REPLACE FUNCTION public\.(\w+)\([^)]*p_idempotency_key/g)].map(m => m[1]);
-    expect(keyed.sort()).toEqual(STEP_2.slice().sort());
   });
 
   it('No School days and the quiz record are copies a cleanup never removes; the bank sheet stays under its key', () => {

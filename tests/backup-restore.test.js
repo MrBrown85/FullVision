@@ -585,12 +585,13 @@ describe('restore class from backup', () => {
   });
 
   it("has the server check every record the payload links to is the teacher's own", () => {
-    // migrations/20261103_import_json_restore_owned_links.sql: RLS on a
+    // import_json_restore as live has it (database/old/): RLS on a
     // restored row checks only the parent below, so every other id it names
     // is checked by the restore itself. Not record ids: a tag's bank id, the
     // BC Core Competency codes, the student match hint, and the sentence
     // starter, which the restore looks up among the teacher's own.
-    const sql = readFileSync('migrations/20261103_import_json_restore_owned_links.sql', 'utf-8');
+    const all = readFileSync('database/old/30-functions.sql', 'utf-8');
+    const sql = all.slice(all.indexOf('FUNCTION public.import_json_restore('));
     const rlsParent = {
       report_configs: 'course_id',
       categories: 'course_id',

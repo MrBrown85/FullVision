@@ -9,16 +9,16 @@
  * The rebuild loads, in this order, each part in one transaction, and stops
  * at the first error with the statement that failed:
  *
- *   migrations/baseline/00-supabase-stubs.sql  what Supabase gives every project
- *   migrations/baseline/05-schemas.sql         the app's schemas
- *   migrations/baseline/10-types.sql           types
- *   migrations/baseline/20-sequences.sql       sequences
+ *   database/old/00-supabase-stubs.sql  what Supabase gives every project
+ *   database/old/05-schemas.sql         the app's schemas
+ *   database/old/10-types.sql           types
+ *   database/old/20-sequences.sql       sequences
  *   tables, from docs/schema.generated.sql     bare columns
- *   migrations/baseline/30-functions.sql       every function and procedure, whole
+ *   database/old/30-functions.sql       every function and procedure, whole
  *   keys, from docs/schema.generated.sql       defaults, constraints, indexes, triggers, row security on
- *   migrations/baseline/40-views.sql           views
- *   migrations/baseline/50-table-extras.sql    policies, identity columns, the publication, outside pieces
- *   migrations/baseline/60-grants.sql          grants to the client roles
+ *   database/old/40-views.sql           views
+ *   database/old/50-table-extras.sql    policies, identity columns, the publication, outside pieces
+ *   database/old/60-grants.sql          grants to the client roles
  *
  * Every file but the stubs is printed from the live catalogs by
  * scripts/db-baseline.sql. --import splits that output into those files.
@@ -27,7 +27,7 @@
  *   1. scripts/schema-snapshot.sql on the rebuilt database gives
  *      docs/schema.generated.sql, apart from KNOWN_DIFFERENCES;
  *   2. scripts/db-baseline.sql on the rebuilt database gives the same md5 for
- *      every function and procedure as migrations/baseline/function-md5.txt;
+ *      every function and procedure as database/old/function-md5.txt;
  *   3. it gives the same 60-grants.sql, and the same other parts too.
  *
  * Runs psql, as scripts/schema-snapshot.mjs does (set PSQL to use another
@@ -42,7 +42,7 @@ import { fileURLToPath } from 'node:url';
 import { snapshotText } from './schema-snapshot.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const BASELINE = join(root, 'migrations', 'baseline');
+const BASELINE = join(root, 'database', 'old');
 const SNAPSHOT = join(root, 'docs', 'schema.generated.sql');
 const SNAPSHOT_SQL = join(root, 'scripts', 'schema-snapshot.sql');
 const BASELINE_SQL = join(root, 'scripts', 'db-baseline.sql');
@@ -288,7 +288,7 @@ function importBaseline(file) {
     process.exit(1);
   }
   for (const p of PARTS) writeFileSync(join(BASELINE, p), HEADER + parts[p]);
-  console.log(`Wrote ${PARTS.length} files to migrations/baseline/.`);
+  console.log(`Wrote ${PARTS.length} files to database/old/.`);
 }
 
 function check(url) {
@@ -351,7 +351,7 @@ function main() {
   const dir = mkdtempSync(join(tmpdir(), 'fv-rebuild-'));
   writeFileSync(join(dir, 'tables.sql'), made.tables);
   writeFileSync(join(dir, 'keys.sql'), made.keys);
-  const b = f => [join(BASELINE, f), `migrations/baseline/${f}`];
+  const b = f => [join(BASELINE, f), `database/old/${f}`];
   const steps = [
     b('00-supabase-stubs.sql'),
     b('05-schemas.sql'),

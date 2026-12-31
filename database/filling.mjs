@@ -30,13 +30,5 @@ export function filling(here) {
   const files = inOrder(here).flatMap(file => ['-f', file]);
   // Supabase gives everyone signed in these rights on stored files: only the policies on them say no.
   const rights = 'grant select, insert, update, delete on storage.objects to authenticated';
-  return [
-    '-f',
-    join(here, '../migrations/baseline/00-supabase-stubs.sql'),
-    '-c',
-    rights,
-    '-c',
-    NEW_FUNCTIONS,
-    ...files,
-  ];
+  return ['-f', join(here, 'old/00-supabase-stubs.sql'), '-c', rights, '-c', NEW_FUNCTIONS, ...files];
 }
