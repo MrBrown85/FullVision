@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest';
 import { toChangeId } from '../../../data-api/ids.ts';
 import type { StudentId } from '../../../data-api/ids.ts';
 import type { GroupOf } from '../../../data-api/groupRows.ts';
-import { backQuestion, groupOf, rejoined, separateFrom } from '../model/group.ts';
+import { backQuestion, goesTo, groupOf, rejoined, separateFrom } from '../model/group.ts';
 import { ana, ben, cell, cy, group, madeDoor, madeMark, ROW } from './made.ts';
 
 const made = (...separate: readonly StudentId[]): GroupOf => ({
@@ -48,4 +48,23 @@ it('asks before Back to Group Grade, saying what stays theirs, and not where not
   );
   expect(backQuestion(theirs, { ...door, readGroupSource: () => null })).toBe(null);
   expect(rejoined(theirs, door)).toMatchObject({ words: 'Cy Cole Back to Group Grade', change: 'change-9' });
+});
+
+it('names at the top only those the grade goes to: not one graded separately, nor one Missing or Excused', () => {
+  const isOut = { status: 'excused', locked: true } as const;
+  const namesFor = (unit: ReturnType<typeof group>, excused?: StudentId, students = [ana, ben, cy]) =>
+    goesTo(
+      cell,
+      unit,
+      students,
+      madeDoor({ readMark: ({ studentId }) => madeMark(studentId === excused ? isOut : {}) }),
+    );
+  expect(namesFor(group('Group 1', ana, ben, cy))).toEqual(['Ana', 'Ben', 'Cy']);
+  // Cy is graded separately, and so is no part of the group's grade.
+  expect(namesFor(group('Group 1', ana, ben))).toEqual(['Ana', 'Ben']);
+  expect(namesFor(group('Group 1', ana, ben, cy), ben.id)).toEqual(['Ana', 'Cy']);
+  expect(namesFor(group('', ben))).toEqual([]);
+  // Another Ana in the class.
+  const other = { ...cy, shortName: 'Ana', name: 'Ana Cole' };
+  expect(namesFor(group('Group 1', ana, ben), undefined, [ana, ben, other])).toEqual(['Ana Abe', 'Ben']);
 });

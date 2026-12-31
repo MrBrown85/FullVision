@@ -6,7 +6,9 @@ import { Answers, Box, Foot } from '../../../ui/Box.tsx';
 import { Field } from '../../../ui/Field.tsx';
 import { Labelled } from '../../../ui/Labelled.tsx';
 import { Picker } from '../../../ui/Picker.tsx';
+import { useQuestion } from '../../../ui/useQuestion.tsx';
 import { LABELS } from '../model/labels.ts';
+import { revisionQuestion } from '../model/returning.ts';
 import { reviseChoices } from '../model/revision.ts';
 import css from './ReviseBox.module.css';
 
@@ -26,7 +28,10 @@ function useRevise({ cell, whatToFix: given, onClose }: Props) {
   const [isBusy, setBusy] = useState(false);
   const choices = reviseChoices(cell);
   useUnsaved(LABELS.returnForRevision, whatToFix !== given);
+  const { box: question, ask } = useQuestion();
   const send = async () => {
+    const asked = revisionQuestion(cell);
+    if (asked && !(await ask(asked))) return;
     setBusy(true);
     const rowId = choices.find(choice => choice.rowId === part)?.rowId ?? null;
     const words = await askForRevision(cell, { whatToFix, reviseBy, rowId });
@@ -39,12 +44,12 @@ function useRevise({ cell, whatToFix: given, onClose }: Props) {
     if (isYes) send().catch(reportError);
     else onClose();
   };
-  return { whatToFix, setWhatToFix, reviseBy, setReviseBy, part, setPart, choices, said, isBusy, answer };
+  return { whatToFix, setWhatToFix, reviseBy, setReviseBy, part, setPart, choices, said, isBusy, question, answer };
 }
 
 /** Return for Revision: what to fix, by when, and which part. All of it can be left empty. */
 export function ReviseBox(props: Props) {
-  const { choices, said, isBusy, answer, ...typed } = useRevise(props);
+  const { choices, said, isBusy, question, answer, ...typed } = useRevise(props);
   return (
     <Box title={LABELS.returnForRevision} wide={520} keepsClicks onClose={() => answer(false)}>
       <div className={css['fields']}>
@@ -76,6 +81,7 @@ export function ReviseBox(props: Props) {
       <Foot>
         <Answers yes={isBusy ? LABELS.returning : LABELS.returnForRevision} no={LABELS.cancel} onAnswer={answer} />
       </Foot>
+      {question}
     </Box>
   );
 }

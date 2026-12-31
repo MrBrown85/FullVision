@@ -104,3 +104,29 @@ test('one that fails says so, and keeps what was typed (R3)', async ({ page }) =
   expect(await asked()).toEqual(before);
   await box.getByRole('button', { name: 'Cancel' }).click();
 });
+
+test('with a criterion blank it asks before it returns the grade, and going back keeps what was typed (L5 Q11)', async ({
+  page,
+}) => {
+  await openDemo(page);
+  await openGradebook(page, withWork);
+  await openGrader(page, NOOR, LAB);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const first = 'Scientific Inquiry';
+  await card(page, first).getByRole('group', { name: 'Level' }).locator('[aria-pressed=true]').first().click();
+  await expect(foot(page)).toContainText('Saved. Not returned yet.');
+  await more(page, 'Return for Revision');
+  const box = page.getByRole('dialog', { name: 'Return for Revision' });
+  const send = () => box.getByRole('button', { name: 'Return for Revision' }).click();
+  const question = page.getByRole('alertdialog');
+  await box.getByLabel('What to Fix').fill('Label the parts.');
+  await send();
+  await expect(question).toContainText('Scientific Inquiry isn’t scored yet.');
+  await question.getByRole('button', { name: 'Cancel' }).click();
+  await expect(box.getByLabel('What to Fix')).toHaveValue('Label the parts.');
+  await expect(foot(page)).toContainText('Saved. Not returned yet.');
+  await send();
+  await question.getByRole('button', { name: 'Return Anyway' }).click();
+  await expect(box).toHaveCount(0);
+  await expect(foot(page)).toContainText('Returned for Revision');
+});

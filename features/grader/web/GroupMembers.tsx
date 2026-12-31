@@ -17,13 +17,22 @@ interface Props {
   readonly group: GraderGroup;
 }
 
+const LIST = 'grader-group';
+
+/** Goes to the list, from the names at the top. */
+export function showGroup(): void {
+  const list = document.getElementById(LIST);
+  list?.focus({ preventScroll: true });
+  list?.scrollIntoView({ block: 'nearest' });
+}
+
 /** Students in This Group: each one's own status and grade, and who is graded separately. */
 export function GroupMembers(props: Props) {
   const { grading, group } = props;
   const { title, hint, members, changeOne } = group;
   const nameOf = (id: StudentId) => members.find(({ studentId }) => studentId === id)?.name ?? '';
   return (
-    <section className={css['card']} aria-label={title}>
+    <section id={LIST} tabIndex={-1} className={css['card']} aria-label={title}>
       <h3 className={css['title']}>{title}</h3>
       {hint && <p className={css['hint']}>{hint}</p>}
       {members.map(member => (

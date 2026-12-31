@@ -1,11 +1,12 @@
 // The end of a run through the Inbox: what of it waits to be returned, over the whole class, and returning it.
 import { readAssessment } from '../../../data-api/assessments.ts';
-import { readRunToReturn, returnRun, returnWords } from '../../../data-api/returns.ts';
+import { readRunToReturn, readToReturn, returnRun, returnWords } from '../../../data-api/returns.ts';
+import { BLANKS_DOOR, countSaid, withBlanks } from './blanks.ts';
 import { LABELS } from './labels.ts';
 import type { GraderPlace } from './queue.ts';
 import type { GraderQuestion } from './returning.ts';
 
-const DOOR = { readAssessment, readRunToReturn, returnRun, returnWords };
+const DOOR = { ...BLANKS_DOOR, readAssessment, readRunToReturn, readToReturn, returnRun, returnWords };
 type Reads = Omit<typeof DOOR, 'returnRun'>;
 
 interface PieceWaiting {
@@ -24,12 +25,23 @@ export interface CaughtUp {
 
 const idsIn = ({ run }: GraderPlace) => [...new Set((run?.pieces ?? []).map(({ assessmentId }) => assessmentId))];
 
+/** How many of the class have a rubric with some criteria blank among what waits. */
+function blanksIn(place: GraderPlace, door: Reads): number {
+  const { classId } = place;
+  const everyone = door.readStudents(classId, 'lastName').map(({ id }) => id);
+  const found = idsIn(place).flatMap(assessmentId => {
+    const waiting = door.readToReturn(classId, assessmentId, everyone)?.students ?? [];
+    return withBlanks({ classId, assessmentId }, waiting, door);
+  });
+  return new Set(found).size;
+}
+
 export function caughtUp(place: GraderPlace, door: Reads = DOOR): CaughtUp {
   const { classId } = place;
   const { pieces, count, who, leftOut } = door.readRunToReturn(classId, idsIn(place));
   if (!count) return { pieces: [], returns: null, question: null };
   const { label, question } = door.returnWords(count);
-  const message = [who, leftOut].filter(Boolean).join(' ');
+  const message = [who, leftOut, countSaid(blanksIn(place, door))].filter(Boolean).join(' ');
   return {
     pieces: pieces.map(piece => ({
       title: door.readAssessment(classId, piece.assessmentId)?.title || LABELS.untitled,
