@@ -1,5 +1,5 @@
-// Shapes for shared/comment-bank-engine.ts, the Comment Bank engine, written so the file passes `tsc --strict`.
-// Each lists the fields the file reads or writes, taken from where the objects are built (facts, compsOf,
+// Shapes for shared/comment-bank/, the Comment Bank engine, written so it passes `tsc --strict`.
+// Each lists the fields the engine reads or writes, taken from where the objects are built (facts, compsOf,
 // context, draft, provenance, draftMeta). The data getters and the sentence bank (COMMENT_BANK) are untyped,
 // so their results are cast at the call site. No running code reads this.
 

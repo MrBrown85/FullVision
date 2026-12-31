@@ -1,6 +1,6 @@
 // @ts-check
 /* The realiser (plan PR 9, "Sentence grammar"). Every Generate draft passes through it after selection and before
-   verify (shared/comment-bank-engine.ts); it fills a bank template's slots by the plan's rules:
+   verify (shared/comment-bank/verify.ts); it fills a bank template's slots by the plan's rules:
 
    - Name and pronouns. The student is named in the first sentence that
      mentions them; later sentences use their pronouns, or they/them/their

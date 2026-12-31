@@ -41,8 +41,7 @@ async function openSample(opened: number): Promise<SampleFile> {
   return movedTo(as<SampleFile>(file), opened);
 }
 
-class DemoStandIn implements StandIn {
-  readonly teacher = VISITOR;
+class DemoStandIn implements Omit<StandIn, 'teacher'> {
   readonly #sample: SampleFile;
   readonly #log: DemoLog;
   readonly #server: ReturnType<typeof demoServer>;
@@ -207,9 +206,28 @@ class DemoStandIn implements StandIn {
 }
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 
+/** Once the browser has drawn what it was about to. A tab out of sight draws nothing, nor does the iPhone app's engine. */
+const drawn = (): Promise<void> =>
+  new Promise(done => {
+    if (!('requestAnimationFrame' in globalThis) || document.hidden) return done();
+    requestAnimationFrame(() => setTimeout(done));
+    setTimeout(done, 500);
+  });
+
+/** Its class is put together once something is asked of it, and not before the page shows what this device kept of the
+    class: a server's answer never comes sooner. */
 export async function openStandIn(): Promise<StandIn> {
   const log = await openDemoLog(() => Date.now());
-  return new DemoStandIn(await openSample(log.opened), log);
+  let opening: Promise<DemoStandIn> | null = null;
+  const opened = (): Promise<DemoStandIn> =>
+    (opening ??= drawn().then(async () => new DemoStandIn(await openSample(log.opened), log)));
+  return {
+    teacher: VISITOR,
+    ask: async (name, asks) => (await opened()).ask(name, asks),
+    put: async (name, data) => (await opened()).put(name, data),
+    get: async name => (await opened()).get(name),
+    makeCards: async (classId, asks) => (await opened()).makeCards(classId, asks),
+  };
 }
 
 /** Everything a visitor did, gone from this browser. */

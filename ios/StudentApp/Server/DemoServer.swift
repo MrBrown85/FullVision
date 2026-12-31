@@ -297,6 +297,10 @@ actor DemoServer: StudentServer {
 /// A file at a Demo link: what was handed in here, a take's piece, or the sample's picture as a JPEG as wide as a
 /// real page's.
 extension DemoServer {
+  /// One picture is drawn at a time: each test and screen can have a server of its own, and drawing on several threads
+  /// at once stopped the app.
+  private static let drawing = NSLock()
+
   func file(_ url: URL) throws(Refusal) -> Data {
     if let mine = pictures[url] { return mine }
     if let piece = takePieces[url] { return piece }
@@ -304,10 +308,12 @@ extension DemoServer {
     let format = UIGraphicsImageRendererFormat()
     format.scale = 1
     let size = CGSize(width: 1275, height: 1275 * image.size.height / image.size.width)
-    return UIGraphicsImageRenderer(size: size, format: format).jpegData(withCompressionQuality: 0.85) { context in
-      UIColor.white.setFill()
-      context.fill(CGRect(origin: .zero, size: size))
-      image.draw(in: CGRect(origin: .zero, size: size))
+    return Self.drawing.withLock {
+      UIGraphicsImageRenderer(size: size, format: format).jpegData(withCompressionQuality: 0.85) { context in
+        UIColor.white.setFill()
+        context.fill(CGRect(origin: .zero, size: size))
+        image.draw(in: CGRect(origin: .zero, size: size))
+      }
     }
   }
 }

@@ -6,6 +6,8 @@
 import type { Changes } from './changes.ts';
 import type { Fields } from './fields.ts';
 import type { CheckboxId, ClassId, CriterionId, RubricId } from './ids.ts';
+import { openKept } from './kept.ts';
+import type { Keep } from './kept.ts';
 import { editsOf } from './things.ts';
 import type { Thing, Things } from './things.ts';
 import { editsTo } from './whole.ts';
@@ -58,18 +60,23 @@ const isWritten = ({ text }: { readonly text: string }): boolean => text.trim() 
 
 class OpenRubrics implements Rubrics {
   readonly #needs: Needs;
+  readonly #keep: Keep;
 
   constructor(needs: Needs) {
     this.#needs = needs;
+    this.#keep = openKept(needs.changes);
   }
 
   list = (classId: ClassId): readonly Rubric[] =>
-    this.#needs.things.list(classId, 'rubric').map(rubric => this.#whole(classId, rubric));
+    this.#keep(classId, 'list', () =>
+      this.#needs.things.list(classId, 'rubric').map(rubric => this.#whole(classId, rubric)),
+    );
 
-  read(classId: ClassId, id: RubricId): Rubric | null {
-    const rubric = this.#needs.things.read(classId, 'rubric', id);
-    return rubric && this.#whole(classId, rubric);
-  }
+  read = (classId: ClassId, id: RubricId): Rubric | null =>
+    this.#keep(classId, `read ${id}`, () => {
+      const rubric = this.#needs.things.read(classId, 'rubric', id);
+      return rubric && this.#whole(classId, rubric);
+    });
 
   save(classId: ClassId, { id, rows, comments, ...fields }: Rubric): string | null {
     if (!fields.name.trim()) return null;

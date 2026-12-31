@@ -130,7 +130,7 @@ Every print dialog is drawn in One Print Box.
 ### What the Sentences Say
 
 1. The year, not the term. Colin: "teachers always grade year-to-date and never in individual, isolated terms." Lines about marks rising say "since the last report" and aren't offered until there is a last report. Missing work is counted year to date.
-2. **The app differs:** six For the Family lines (f69, f71, f89, f279, f412, f496) and one Language Goals line (lg-writing, in `shared/comment-bank-engine.ts`) still say "this term". One PE next step (g202) says "the rest of the term".
+2. **The app differs:** six For the Family lines (f69, f71, f89, f279, f412, f496) and one Language Goals line (lg-writing, in `shared/comment-bank/class-lines.ts`) still say "this term". One PE next step (g202) says "the rest of the term".
 3. No shared sentence names a competency by its label (Colin). It uses the skill's own phrase. A teacher's own sentence may use the label.
 4. The strength says where the student is now (Colin): the phrase, with the Ministry scale's words for the level: "is beginning to", "with growing consistency", "consistently", "with depth and complexity".
 5. The best piece backs up the strength. Of pieces tied at the top mark it is one on the strongest competency, then the higher mark, then the newest.

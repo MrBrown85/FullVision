@@ -16,6 +16,7 @@ import { stopKeysWhileLocked } from './lockedKeys.ts';
 import { Opening } from './Opening.tsx';
 import { SIGN_IN_PAGE } from './pages.ts';
 import { focusPressed } from './pressFocus.ts';
+import { bringPages } from './pageCode.ts';
 import { router } from './routes.tsx';
 import { UpdatedCard } from './UpdatedCard.tsx';
 
@@ -37,6 +38,7 @@ async function start(): Promise<void> {
     show(<Opening />);
     await openSignedIn();
   }
+  bringPages().catch(reportError);
   show(<RouterProvider router={router} />);
   await countEveryClass();
 }

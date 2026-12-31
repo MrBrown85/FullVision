@@ -51,8 +51,9 @@ export async function openDemoLog(now: () => number): Promise<DemoLog> {
   database.onversionchange = () => database.close();
   const store = (name: string, mode: IDBTransactionMode = 'readonly') =>
     database.transaction(name, mode, { durability: 'strict' }).objectStore(name);
-  const opened = (await done<number | undefined>(store('about').get('opened'))) ?? now();
-  await done(store('about', 'readwrite').put(opened, 'opened'));
+  const before = await done<number | undefined>(store('about').get('opened'));
+  const opened = before ?? now();
+  if (before === undefined) await done(store('about', 'readwrite').put(opened, 'opened'));
   return {
     opened,
     shelf: {

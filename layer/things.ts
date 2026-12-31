@@ -6,6 +6,7 @@ import type { Changes } from './changes.ts';
 import { FIELDS } from './fields.ts';
 import type { FieldName, Fields, ThingIds, ThingName } from './fields.ts';
 import type { ClassId } from './ids.ts';
+import { openKept } from './kept.ts';
 
 export type Thing<T extends ThingName> = Fields<T> & { readonly id: ThingIds[T] };
 
@@ -76,21 +77,7 @@ export function namedIn<T extends ThingName>(edits: readonly Edit[], thing: T): 
 
 const placeOf = (row: object): number => ('position' in row ? Number(row.position) : 0);
 
-/** Keeps the lists made of a class until something in it changes, by kind: a page asks for the same one hundreds of times. */
-function openLists(changes: Changes) {
-  const lists = new WeakMap<readonly string[], Map<ThingName, readonly unknown[]>>();
-  return <T>(classId: ClassId, thing: ThingName, make: () => readonly T[]): readonly T[] => {
-    const keys = changes.keys(classId);
-    const made = lists.get(keys) ?? new Map<ThingName, readonly unknown[]>();
-    lists.set(keys, made);
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- made below, for this same kind
-    const list = (made.get(thing) as readonly T[] | undefined) ?? make();
-    made.set(thing, list);
-    return list;
-  };
-}
-
-/** The same for a thing, which is what is kept of it until that is replaced. */
+/** Keeps a thing as it reads, which is what is kept of it until that is replaced. */
 function openReads(changes: Changes) {
   const things = new WeakMap<MarkState, unknown>();
   return <T extends ThingName>(classId: ClassId, thing: T, id: ThingIds[T]): Thing<T> => {
@@ -111,7 +98,7 @@ export function openThings(changes: Changes): Things {
       .filter(key => key.startsWith(`${thing}/`))
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- this thing's own key, made with its id
       .map(key => key.slice(thing.length + 1) as ThingIds[T]);
-  const keepList = openLists(changes);
+  const keep = openKept(changes);
   const isThere = (classId: ClassId, thing: ThingName, id: string): boolean =>
     isHere(changes.read(classId, keyOf(thing, id)));
   const put = (classId: ClassId, thing: ThingName, id: string, fields: Readonly<Record<string, unknown>>): string =>
@@ -119,7 +106,7 @@ export function openThings(changes: Changes): Things {
   return {
     read: (classId, thing, id) => (isThere(classId, thing, id) ? read(classId, thing, id) : null),
     list: (classId, thing) =>
-      keepList(classId, thing, () =>
+      keep(classId, thing, () =>
         idsOf(classId, thing)
           .filter(id => isThere(classId, thing, id))
           .map(id => read(classId, thing, id))

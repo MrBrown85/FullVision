@@ -76,8 +76,7 @@ export function noteReturned(cell: Cell): string {
 export const isDraft = (cell: Cell): boolean => standOf(cell) === 'draft';
 
 /** Whether a Return gives this draft: not one asked for again and not marked since, nor a quiz with an answer to assess. */
-export function isReturnable(cell: Cell): boolean {
-  const state = revisionState(cell);
-  const isHeld = state === 'open' || state === 'sent';
-  return isDraft(cell) && !isHeld && !isUnassessed(cell.classId, cell.assessmentId, cell.studentId);
+export function isReturnable(cell: Cell, revision = revisionState(cell), stands = standOf(cell)): boolean {
+  const isHeld = revision === 'open' || revision === 'sent';
+  return stands === 'draft' && !isHeld && !isUnassessed(cell.classId, cell.assessmentId, cell.studentId);
 }

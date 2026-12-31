@@ -493,7 +493,7 @@ export const CommentLint = (function () {
      used only when it starts with a past-tense verb: a word ending in -ed,
      or one of these irregular past forms. The grader's card
      (teacher/page-assignments.js) and the comment engine
-     (shared/comment-bank-engine.ts) share this one check. */
+     (shared/comment-bank/best-piece-sentence.ts) share this one check. */
   var PAST_FORMS = [
     'wrote',
     'made',
