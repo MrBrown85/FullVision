@@ -15,7 +15,7 @@ import { builtFile, entryFile } from '../scripts/e2e-build.mjs';
 /* The page's entry file, which holds most of its own files: the one a test fails to download. Read when a test runs. */
 const entryOf = () => '**' + entryFile('teacher-mobile/index.html');
 /* A chunk the entry imports and the sign-in page does not: the one a test adds a throw to, or holds back. */
-const chunk = () => builtFile('shared/calc.ts');
+const chunk = () => builtFile('shared/constants.ts');
 
 test.use({ serviceWorkers: 'block' });
 

@@ -1,11 +1,15 @@
 // @ts-check
-/* preview-today.ts: what today's data layer has for Preview as a Student (PreviewSource, shared/preview-source.ts). The
-   page is shared/student-view.ts's, from the teacher's cache: returned grades only. */
+/* preview-today.ts: what the old data layer has for Preview as a Student (PreviewSource, shared/preview-source.ts). The
+   page is shared/student-view-today.ts's, from the teacher's cache: returned grades only. What opens the preview over
+   that data layer imports it (data-api/preview.ts), so the live app doesn't. */
 import { _quizCopies } from './data-quiz-copy.ts';
 import { quizLaterHold, quizLaterItem } from './data-quiz-later.ts';
 import type { PreviewSource, PvBack, PvBulletin, PvOpened } from './preview-source.ts';
 import { quizTurn } from './preview-quiz-turn.ts';
+import type { StudentViewToday } from './student-view-today.ts';
 
+const fromCache = (...of: Parameters<typeof StudentViewToday.fromCache>): SvFromCache =>
+  (window.StudentView as typeof StudentViewToday).fromCache(...of);
 const none = () => Promise.resolve(null);
 
 function bulletinsOn(cid: string) {
@@ -98,7 +102,7 @@ const handouts = (cid: string, piece: string) =>
 async function readQuizzes(cid: string, sid: string) {
   if (typeof BuildFlags === 'undefined' || !BuildFlags.on('quizzes') || typeof probeQuizzes !== 'function')
     return false;
-  const built = (await probeQuizzes(cid)) ? StudentView.fromCache(cid, sid, {}) : null;
+  const built = (await probeQuizzes(cid)) ? fromCache(cid, sid, {}) : null;
   if (!built || !built.ready) return false;
   const work = built.view.work || [];
   const kinds = ['due', 'missing', 'back'];
@@ -121,7 +125,7 @@ function read(cid: string, sid: string, came: () => void) {
 }
 
 export const PreviewToday: PreviewSource = {
-  built: (cid, sid, opts) => StudentView.fromCache(cid, sid, opts),
+  built: fromCache,
   student: (cid, sid) => (getStudents(cid) || []).find((s: FvStudent) => s && s.id === sid),
   isPaused(cid, sid) {
     const own = typeof getStudentPageOptions === 'function' ? getStudentPageOptions(cid)[sid] : null;

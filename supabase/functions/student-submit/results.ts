@@ -3,8 +3,8 @@
 //
 // A request with `shape: 2` gets the route's reply as it always was, and
 // beside it `results`: what each piece came to, in words ready to show, and
-// My Learning. The math is the app's own (shared/calc.ts through
-// shared/student-view.ts and s/student-data.ts), packed into one file by
+// My Learning. The math is the app's own (layer/grades/ through
+// layer/student-page/ and shared/student-view.ts), packed into one file by
 // scripts/build-student-math.mjs and handed in by index.ts. Nothing here
 // works out or words a grade.
 //

@@ -16,7 +16,7 @@ Live at fullvision.ca. Owner: Colin Brown, a Surrey (SD36) teacher. Before chang
 - `app/`, `features/`, `ui/`: the computer app.
 - `door/`: the only way a screen reads or saves (`docs/data-api.md`). Screens import `data-api/`; `FV_LAYER=new`, which the live build has, puts `door/` in its place.
 - `layer/`: the data layer (`layer/README.md`). `shared/data*.ts` is the old one.
-- `layer/grades/`: the one place that works out a grade (`tests/one-grade-place.test.js` holds everything else to asking it). `shared/calc.ts`: a student's grades, until they move there; change a rule in both till then (`docs/decisions/topics/grades.md`).
+- `layer/grades/`: the one place that works out a grade (`tests/one-grade-place.test.js` holds everything else to asking it). `layer/student-page/`: a student's page, read into it. `shared/calc.ts`: the old data layer's copy; change a rule in both until it goes (`docs/decisions/topics/grades.md`).
 - `door/sampleClass.json`: Demo Mode's class, the only sample data (`shared/seed-data.js` on the old data layer).
 - `shared/reporting-term-presets.ts`: schools' reporting periods; refresh each August.
 - `teacher-mobile/`: the phone page. `s/`: the student page. `ios/`: the iPhone apps and the Mac app (Swift; `ios/README.md`).
@@ -43,7 +43,7 @@ Demo Mode (`/login.html?demo=1`) runs with no Supabase. Every feature must work 
 
 1. **Never test a migration against `gradebook-prod`.** Use a Supabase branch or `begin … rollback`. Before any change to prod, tell Colin in plain words what it does, what happens to existing data, and whether it can be undone. Attach the SQL, and apply only on his OK (`docs/migrations.md`).
 2. **Grade math changes and anything that deletes data need Colin's review.** Say so in the PR. New words and colours on screen are Colin's choice.
-3. **Grades always follow the class's grading style** (Proficiency / Letter / Both), and only `layer/grades/` works one out or words one (`grades.ts`, `overall.ts`, `words.ts`). Never `toFixed` a level, divide points by a total, or word a grade anywhere else. The student page still asks `shared/calc.ts` until it moves.
+3. **Grades always follow the class's grading style** (Proficiency / Letter / Both), and only `layer/grades/` works one out or words one (`grades.ts`, `overall.ts`, `words.ts`). Never `toFixed` a level, divide points by a total, or word a grade anywhere else.
 4. **Demo Mode is the only sample data.** No Welcome Class, no seeded rows for signed-in teachers.
 5. **Sync failures show only on the sync dot.** No banners, toasts or failed-item lists.
 6. **Client ids:** every id is a UUID made on the device, and the server keeps it (`layer/ids.ts`, `layer/slot.ts`). An id that is not a UUID reaching the database is a bug. Only the old data layer makes local ids and re-keys them.

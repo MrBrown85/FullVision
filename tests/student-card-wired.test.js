@@ -187,7 +187,7 @@ describe('a real card: the code, Is This You?, the Assignments list', () => {
     expect((await row(page, 'Immune System Quick Check', 'assignments')).sub).toMatch(/^Missing · Due /);
     expect((await row(page, 'Disease Research Poster')).result).toBe('');
     expect(text(page)).not.toContain('Demo Mode');
-    expect(page.fetched).toEqual(['../shared/constants.ts', '../shared/calc.ts']);
+    expect(page.fetched).toEqual(['../shared/constants.ts', '../shared/student-grades.ts']);
   });
 
   it('every request goes to the function in Canada with no key, no cookie, and nothing in the address', async () => {
@@ -1074,7 +1074,7 @@ describe('what the list shows from a page reply', () => {
     ['proficiency', 'Proficient +', 'Proficient −', 'Proficient'],
     ['letter', '83%', '63%', '75%'],
     ['both', 'Proficient + · 83%', 'Proficient − · 63%', 'Proficient · 75%'],
-  ])('a %s class: every result is calc.js’s own text', async (system, plus, rubric, whole) => {
+  ])('a %s class: every result is written the class’s own way', async (system, plus, rubric, whole) => {
     const { page } = await listOf(
       [
         piece(1, 'Competency', {
@@ -1101,8 +1101,6 @@ describe('what the list shows from a page reply', () => {
       ],
       system,
     );
-    const format = v => page.run('studentMarkText("class", ' + v + ')');
-    expect(format(10 / 3)).toBe(plus);
     expect((await row(page, 'Competency')).result).toBe(plus);
     expect((await row(page, 'Rubric')).result).toBe(rubric);
     expect((await row(page, 'Overall')).result).toBe(plus);
@@ -1114,7 +1112,7 @@ describe('what the list shows from a page reply', () => {
     expect(await row(page, 'Reading Benchmark')).toBeUndefined();
   });
 
-  it('the class’s own Counts As percents reach calc.js', async () => {
+  it('the class’s own Counts As percents reach the grades', async () => {
     const base = samplePage(TODAY, 'both');
     base.course.grading_scale = { percents: { 4: 95, 3: 80, 2: 60, 1: 40 } };
     base.assessments = [piece(1, 'Whole', { returned_at: at, grade: three })];

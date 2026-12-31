@@ -1,55 +1,37 @@
 // @ts-check
 /* student-view.js — what one student sees on their page (docs/plans/student-page-build-plan.md 1.9 and S4-T1).
 
-   Two halves, so the student page and Preview as Student draw from one
-   thing and cannot differ:
+   build(reply, …): the plain data the page draws, from the server's `page` reply: what is due, what came back with its
+   result, feedback and rubric rows, and what changed since the student last looked. fromPage is that and My Learning,
+   for the student's own page, for student-submit and for Preview as Student.
 
-   1. reply(cid, sid): one student's page for one class, built from the
-      teacher's cache, in the shape the server's `page` route returns
-      (student_submit.page, migrations/2026110904_student_sessions_page.sql;
-      supabase/functions/student-submit/card-routes.ts copies it field by
-      field). Returned grades only. Used by Preview as Student, where there
-      is a cache and no server reply. null while the class's returned
-      grades cannot be read yet (not ready).
+   Nothing here works out a grade: `gradeWith` is given what does (shared/student-grades.ts), and rubric levels' names are
+   constants.js's. The old data layer's half, a reply from the teacher's cache, is shared/student-view-today.ts.
 
-   2. build(reply, cid, cellOf): the plain data the page draws, from such a
-      reply: what is due, what came back with its result, feedback and
-      rubric rows, and what changed since the student last looked. The
-      student page calls it on the server's reply (fromPage); Preview calls
-      it on reply() (fromCache). Each piece's result comes from `cellOf`, which asks shared/calc.js for that piece's
-      cell as the class's grading style shows it: on the teacher's side inside withReturnedOnly, on the student's side
-      from s/student-data.js. Nothing here formats a grade: words and figures come from calc.js and constants.js only.
-
-   The line this file holds: a grade never returned is not here at all,
-   nor its comment, nor a number worked out from it. Grades are read only
-   through the data layer's returned set (getReturnedScores and
-   getReturnedRubricCheckIds) and the rule in shared/grade-state.js. While
-   a signed-in class that holds grades has not loaded its Draft and
-   Returned rows, the answer is "not ready" ({ ready: false }), never a
-   throw into a draw and never every score.
+   A grade never returned is not here at all, nor its comment, nor a number worked out from it.
    Pure: no DOM, no network, no storage, no clock. */
+export function str(v: unknown) {
+  return v == null ? '' : String(v);
+}
+export function num(v: unknown) {
+  const n = v == null || v === '' ? NaN : Number(v);
+  return isFinite(n) ? n : null;
+}
+// Text, or null when there is none (the server sends an empty name or Description as null).
+export function textOrNull(v: unknown) {
+  return v != null && String(v) !== '' ? String(v) : null;
+}
+
 export const StudentView = (function () {
   'use strict';
 
-  var NOT_READY = 'RETURNED_NOT_LOADED';
-  // Who a piece is not for: the new app's rule (data-api/leftOut.ts). Today's app gives none.
-  let leftOut: (cid: string, sid: string, a: FvAssessment) => boolean = () => false;
+  /** What works out a student's grades from their page. Null: it is not here yet, so every result is blank. */
+  let gradesFrom: ((reply: SvReplyPage) => SvGrades) | null = null;
+  const NO_RESULT: SvResult = { kind: 'none', text: '', word: '' };
 
-  function str(v: unknown) {
-    return v == null ? '' : String(v);
-  }
-  function num(v: unknown) {
-    if (v == null || v === '') return null;
-    var n = Number(v);
-    return isFinite(n) ? n : null;
-  }
   // Text as sent, or '' for anything that is not text (a new key of the wrong type shows nothing).
   function text(v: unknown) {
     return typeof v === 'string' ? v : '';
-  }
-  // Text, or null when there is none (the server sends an empty name or Description as null).
-  function textOrNull(v: unknown) {
-    return v != null && String(v) !== '' ? String(v) : null;
   }
   // A time as the server writes it, in milliseconds, or null (as s/student-data.js reads it).
   function when(v: unknown) {
@@ -74,347 +56,9 @@ export const StudentView = (function () {
     return JSON.stringify(v === undefined ? null : v);
   }
 
-  /* ── Ready, or waiting ─────────────────────────────────────── */
-
-  /* Can this class's returned grades be read now? The seam's own question
-     (teacher/report-scores.js, ReportScores.ready) where it is loaded; the
-     same test where it is not. Only the data layer's not-loaded refusal is
-     waited out; any other error is a fault and is thrown. */
-  function ready(cid: string) {
-    if (typeof ReportScores !== 'undefined' && ReportScores && typeof ReportScores.ready === 'function') {
-      return ReportScores.ready(cid);
-    }
-    if (typeof getReturnedScores !== 'function') return false;
-    try {
-      getReturnedScores(cid);
-      return true;
-    } catch (e) {
-      if (e && (e as { code?: string }).code === NOT_READY) return false;
-      throw e;
-    }
-  }
-
-  /* ── 1. The reply, from the teacher's cache ────────────────── */
-
-  function pieceOf(cid: string, aid: string) {
-    return (getAssessments(cid) || []).find(function (a: FvAssessment) {
-      return a && a.id === aid;
-    });
-  }
-
-  /* How a piece is scored now, as GradeState.partInUse takes it: the part
-     of a grade the student is given (migrations/2026110902_grade_return.sql
-     3b, _grade_copy_in_use). */
-  function scoringOf(cid: string, a: FvAssessment): SvScoring {
-    if (isPointsScored(a)) return { kind: 'points' };
-    var rubricId = a.rubricId || a.rubric_id;
-    if (rubricId) {
-      var rubric = getRubricById(cid, rubricId) || { criteria: [] };
-      var criteria = (rubric.criteria || []).filter(Boolean);
-      var checks = [] as string[];
-      criteria.forEach(function (c: FvCriterion) {
-        (c.checks || []).forEach(function (k: FvRubricCheck) {
-          if (k && k.id) checks.push(String(k.id));
-        });
-      });
-      return {
-        kind: 'rubric',
-        criteria: criteria.map(function (c: FvCriterion) {
-          return String(c.id);
-        }),
-        checks: checks,
-      };
-    }
-    var tags = scoreTagIds(a, cid).filter(function (id: string) {
-      return !isUnlinkedTag(id);
-    });
-    return tags.length ? { kind: 'competencies', tags: tags } : { kind: 'overall' };
-  }
-
-  /* The grade the student has been given on one piece, as a copy, or null.
-     Read from the returned set only: its entries for the piece and its
-     ticks, put into a copy by the data layer's own reader of a cell
-     (_gradeOf, the copy the rule keeps), then only the part the piece is
-     scored by now. Missing and Excused win at once: nothing. */
-  function givenCopy(
-    cid: string,
-    sid: string,
-    a: FvAssessment,
-    status: string | null,
-    scoring: SvScoring,
-    returned: SvReturnedScores,
-  ) {
-    if (status === 'NS') return null; // Excused keeps its grade (docs/decisions/2026-12-16-student-sees-excused-score.md)
-    var entries = (returned[sid] || []).filter(function (e) {
-      return e && e.assessmentId === a.id;
-    });
-    var checks = getReturnedRubricCheckIds(cid, sid, a.id) || [];
-    if (!entries.length && !checks.length) return null;
-    return GradeState.partInUse(GradeState.copyOf(_gradeOf(a, entries, checks)), scoring);
-  }
-
-  /* What a category counts toward the course grade, as the server states it
-     (migrations/local-test/s4-m1-contract.md, "category_percent"): the
-     category's weight where "counts N% of your grade" is true as the class
-     is set up, 0 where its work counts toward nothing, null where no percent
-     would be true. The class's setup, never this student's arithmetic. */
-  function categoryPercent(cid: string, a: FvAssessment, category: { weight?: number | null } | null) {
-    if (!category || isDibelsScored(a)) return null;
-    if (Number(category.weight) === 0) return 0;
-    var total = ((typeof getCategories === 'function' && getCategories(cid)) || []).reduce(function (
-      sum: number,
-      c: { weight?: number | null } | null,
-    ) {
-      return sum + Number((c && c.weight) || 0);
-    }, 0);
-    return courseGradeMode(cid) !== 'proficiency' && Math.abs(total - 100) < 1e-9 ? Number(category.weight) : null;
-  }
-
-  // A piece's Core Competencies, each once, in the Ministry's order, by their names.
-  function coreCompetenciesOf(a: FvAssessment) {
-    var ids = typeof _coreCompetencyIdsOf === 'function' ? _coreCompetencyIdsOf(a.coreCompetencyIds) : [];
-    return ids
-      .map(function (id) {
-        var cc = typeof getCoreCompetency === 'function' ? getCoreCompetency(id) : null;
-        return cc ? { id: str(id), name: str(cc.label) } : null;
-      })
-      .filter(Boolean);
-  }
-
-  function rubricReply(rubric: FvRubric, tags: Record<string, SvReplyTag>): SvReplyRubric {
-    var out = {
-      id: str(rubric.id),
-      name: str(rubric.name || rubric.title),
-      style: typeof rubricStyle === 'function' ? rubricStyle(rubric) : str(rubric.style) || 'standard',
-      criteria: (rubric.criteria || []).filter(Boolean).map(function (c) {
-        var levels = c.levels || {};
-        var values = c.levelValues || {};
-        var row = {
-          id: str(c.id),
-          name: str(c.name || c.label),
-          weight: num(c.weight),
-        } as SvReplyCriterion;
-        [1, 2, 3, 4].forEach(function (l) {
-          row['level_' + l + '_value'] = num(values[l]) != null ? num(values[l]) : l;
-        });
-        [1, 2, 3, 4].forEach(function (l) {
-          row['level_' + l + '_descriptor'] = str(levels[l]);
-        });
-        // A Six-Point rubric's two more scores (shared/rubric-scale.js).
-        if (window.RubricScale && RubricScale.has(rubric)) {
-          row.level_5_descriptor = str(levels[5]);
-          row.level_6_descriptor = str(levels[6]);
-        }
-        // The competencies this row counts toward, only those still on the class, by id.
-        row.tag_ids = (Array.isArray(c.tagIds) ? c.tagIds : [])
-          .map(str)
-          .filter(function (id, i, all) {
-            return !!tags[id] && all.indexOf(id) === i;
-          })
-          .sort();
-        row.checks = (c.checks || [])
-          .filter(function (k) {
-            return k && k.id;
-          })
-          .slice()
-          .sort(function (x, y) {
-            return (
-              Number(x.level) - Number(y.level) ||
-              (Number(x.displayOrder) || 0) - (Number(y.displayOrder) || 0) ||
-              (String(x.id) < String(y.id) ? -1 : String(x.id) > String(y.id) ? 1 : 0)
-            );
-          })
-          .map(function (k) {
-            return { id: str(k.id), level: num(k.level), label: str(k.label) };
-          });
-        return row;
-      }),
-    } as SvReplyRubric;
-    // Its own level columns (shared/rubric-scale.js), as the server sends them.
-    if (Array.isArray(rubric.scale) && rubric.scale.length) out.scale = rubric.scale;
-    return out;
-  }
-
-  /* One student's page for one class, as the server's `page` route returns
-     it, from the cache. null when the class's returned grades cannot be
-     read yet, or the class or student is not here. What the server sends
-     and this does not: expires_at and classes (the device's session). */
-  function reply(cid: string, sid: string): SvReplyPage | null {
-    if (!cid || !sid || !ready(cid)) return null;
-    var course = (typeof COURSES !== 'undefined' && COURSES[cid]) || null;
-    var student = (getStudents(cid) || []).find(function (s: FvStudent) {
-      return s && s.id === sid;
-    });
-    if (!course || !student) return null;
-    var returned = getReturnedScores(cid);
-    var today = courseToday(cid);
-
-    var tags = {} as Record<string, SvReplyTag>;
-    (getAllTags(cid) || []).forEach(function (t: FvTag) {
-      if (!t || !t.id) return;
-      // Its I Can statements as the class has them: in order, not trimmed, blanks kept (as the server sends them).
-      var iCan = t.i_can_statements || t.iCanStatements;
-      tags[t.id] = {
-        label: str(t.label),
-        code: str(t.code),
-        i_can: (Array.isArray(iCan) ? iCan : []).filter(function (s) {
-          return typeof s === 'string';
-        }),
-      };
-    });
-
-    // An assessment is listed once its date has come; one with no date as soon as it exists. Never a Draft.
-    var listed = (getAssessments(cid) || []).filter(function (a: FvAssessment) {
-      return a && a.id && !a.isDraft && !leftOut(cid, sid, a) && (!a.date || String(a.date).slice(0, 10) <= today);
-    });
-    // Undated first, then oldest first; the class's own order within a day.
-    listed = listed
-      .map(function (a: FvAssessment, i: number) {
-        return { a: a, i: i };
-      })
-      .sort(function (x: { a: FvAssessment; i: number }, y: { a: FvAssessment; i: number }) {
-        var p = x.a.date ? String(x.a.date).slice(0, 10) : '';
-        var q = y.a.date ? String(y.a.date).slice(0, 10) : '';
-        if (p !== q) return p < q ? -1 : 1;
-        return x.i - y.i;
-      })
-      .map(function (x: { a: FvAssessment; i: number }) {
-        return x.a;
-      });
-
-    var rubricIds = {} as Record<string, boolean>;
-    listed.forEach(function (a: FvAssessment) {
-      if (a.rubricId || a.rubric_id) rubricIds[(a.rubricId || a.rubric_id) as string] = true;
-    });
-    var rubrics = (getRubrics(cid) || [])
-      .filter(function (r: FvRubric) {
-        return r && rubricIds[r.id];
-      })
-      .map(function (r: FvRubric) {
-        return rubricReply(r, tags);
-      })
-      .sort(function (x: SvReplyRubric, y: SvReplyRubric) {
-        return x.id < y.id ? -1 : x.id > y.id ? 1 : 0;
-      });
-
-    var assessments = listed.map(function (a: FvAssessment) {
-      var dibels = isDibelsScored(a);
-      var status = getAssignmentStatus(cid, sid, a.id) || null;
-      var row = dibels ? null : getGradeReturn(cid, sid, a.id);
-      var scoring = scoringOf(cid, a);
-      var grade = dibels ? null : givenCopy(cid, sid, a, status, scoring, returned as SvReturnedScores);
-      // When it came back. A grade given with no return date was there before the rule was kept (no row; or a
-      // row this device made when a draft was saved over it, which keeps the old grade as returned_copy and no
-      // date). The server's first batch dated those the day it was applied, which this device does not know, so
-      // the piece's own date stands in.
-      var returnedAt = row && row.returned_at ? row.returned_at : null;
-      if (!returnedAt && grade) returnedAt = a.date || a.dueDate || today;
-      var tagIds = (a.tagIds || a.tag_ids || []).filter(function (id: string) {
-        return !!tags[id];
-      });
-      var moduleId = a.moduleId || a.module_id;
-      var unit = moduleId && typeof getModuleById === 'function' ? getModuleById(cid, moduleId) : null;
-      var categoryId = a.categoryId || a.category_id;
-      var category = categoryId && typeof getCategoryById === 'function' ? getCategoryById(cid, categoryId) : null;
-      return {
-        id: str(a.id),
-        title: str(a.title),
-        date: a.date ? String(a.date).slice(0, 10) : null,
-        due_date: a.dueDate || a.due_date ? String(a.dueDate || a.due_date).slice(0, 10) : null,
-        created_at: a.created_at || a.createdAt || null,
-        score_mode: dibels ? 'dibels' : str(a.scoreMode || a.score_mode) || 'proficiency',
-        max_points: num(a.maxPoints != null ? a.maxPoints : a.max_points),
-        quiz_dropped_points: num(a.quizDroppedPoints),
-        weight: num(a.weight),
-        students_see_factored: !!(a.studentsSeeFactored || a.students_see_factored),
-        rubric_id: a.rubricId || a.rubric_id || null,
-        tag_ids: tagIds.slice().sort(),
-        description: textOrNull(a.description),
-        module_name: unit && unit.name != null ? str(unit.name) : null,
-        category_name: category && category.name != null ? str(category.name) : null,
-        category_percent: categoryPercent(cid, a, category),
-        core_competencies: coreCompetenciesOf(a),
-        resources: resourcesReply(cid, a.id),
-        status: status,
-        returned_at: returnedAt,
-        updated_at: (row && row.updated_at) || null,
-        seen_at: (row && row.seen_at) || null,
-        grade: grade,
-        previous: status === 'NS' || !returnedAt || !row ? null : GradeState.studentPrevious(row, status, scoring),
-      };
-    });
-
-    return {
-      ok: true,
-      v: 1,
-      student: { enrollment_id: str(sid), first_name: str(displayNameFirst(student)) },
-      course: {
-        id: str(cid),
-        name: str(course.name),
-        block: str(course.block),
-        grading_system: courseGradeMode(cid),
-        // The class's own Counts As percents and points bands, or the defaults (calc.js reads them).
-        grading_scale: getGradingScale(cid) || null,
-        // No teacher_name: the student page never names the teacher (Colin's ruling 112).
-      },
-      tags: tags,
-      rubrics: rubrics,
-      assessments: assessments,
-    };
-  }
-
-  /* ── 2. What the page draws, from a reply ──────────────────── */
+  /* ── What the page draws, from a reply ──────────────────── */
 
   var STATUSES = { NS: 'NS', EXC: 'EXC', LATE: 'LATE' } as Record<string, string>;
-
-  // A piece's total for everyone, as calc.js reads it: a quiz question dropped for everyone off (2026120507).
-  function rowTotal(r: SvReplyAssessment) {
-    return pieceTotal({ scoreMode: r.score_mode, maxPoints: r.max_points, quizDroppedPoints: r.quiz_dropped_points });
-  }
-
-  /* The result line, worded by calc.js and constants.js as the student page's list words it. A level or points
-     result also carries the 1-4 band its colour comes from (calc.js's), and points their parts for Your Feedback:
-     the score, the most, the percent (formatPointsPercent) and how full its bar is. */
-  function resultOf(cid: string, a: SvReplyAssessment, cell: CalcCell | null): SvResult {
-    var out = { kind: 'none', text: '', word: '' } as SvResult;
-    if (!cell) return out;
-    if (cell.kind === 'level') {
-      // A level reads as its proficiency with its + or − (calc.js studentMarkText), never a figure out of 4
-      // (DECISIONS, "Student-facing levels are proficiencies", 2026-11-12): "Proficient +" in a Proficiency class,
-      // "Proficient + · 83%" in a Both class (the piece's %), the gradebook cell's % in a Letter class. The word is
-      // in the text, so it is not said again beside it.
-      out.kind = 'level';
-      if (courseGradeMode(cid) === 'letter') {
-        out.text = str(cell.text);
-        out.word = levelWord(cid, cell.value) || '';
-      } else {
-        out.text = studentMarkText(cid, cell.value, cell.percentText);
-        out.word = '';
-      }
-      out.level = num(cell.level) || 0;
-    } else if (cell.kind === 'points') {
-      // Out of the student's own total when a question didn't count for them (calc.js's cell: pointsOwnTotal), else the
-      // piece's: 8 / 9, never 8 / 10.
-      const max = num(cell.outOf) || rowTotal(a) || 100;
-      var fp = ((a.students_see_factored && factoredPoints(a, cell.value, max)) || {
-        points: cell.value,
-        outOf: max,
-      }) as { points: number | undefined; outOf: number; factor?: number };
-      out.kind = 'points';
-      out.text = formatPoints(fp.points) + ' / ' + formatPoints(fp.outOf);
-      out.level = num(cell.level) || 0;
-      out.points = formatPoints(fp.points);
-      out.outOf = formatPoints(fp.outOf);
-      if (fp.factor) out.factor = fp.factor;
-      out.percent = formatPointsPercent(cell.value, max);
-      // A bar, not a grade: how much of it is filled, 0 to 100.
-      out.bar = Math.max(0, Math.min(100, (Number(cell.value) / max) * 100));
-    } else if (cell.kind === 'complete') {
-      out.kind = 'complete';
-      out.text = cell.mark === 'complete' ? 'Complete' : 'Incomplete';
-    }
-    return out;
-  }
 
   // A level's name alone, "Developing": constants.js's scoreLevelText with no + or −.
   function levelName(level: unknown) {
@@ -568,6 +212,7 @@ export const StudentView = (function () {
     row: SvReplyAssessment,
     tags: Record<string, SvReplyTag>,
     rubric: SvReplyRubric | null | undefined,
+    resultOf: SvResultOf | null | undefined,
   ) {
     var previous = row.previous;
     piece.updatedAt = str(row.updated_at);
@@ -579,18 +224,10 @@ export const StudentView = (function () {
       var was = before.find(b => b.id === r.id);
       if (was && was.text && was.text !== r.text) Object.assign(r, { was: was.text, wasLevel: was.level });
     });
-    /* A piece with a result only (points, or Complete/Incomplete) has no
-       rows: its Your Result says what it was, worded as resultOf words a
-       result ("6 / 10", "Incomplete"), so Updated says what changed. */
-    var res = piece.result || {};
-    var v = num(previous.value);
-    var then = '';
-    if (res.kind === 'complete' && v != null) then = v > 0 ? 'Complete' : 'Incomplete';
-    else if (res.kind === 'points' && v != null && typeof formatPoints === 'function') {
-      const sawOf = num(previous.out_of) || rowTotal(row) || 100; // never today's own total
-      then = formatPoints(res.factor ? v * res.factor : v) + ' / ' + formatPoints(sawOf * (res.factor || 1));
-    }
-    if (then && res.text && then !== res.text) res.was = then;
+    // A result with no rows under it (points, Complete, one level for all of it) says what it was itself.
+    const isAlone = !rows.length || piece.result.kind === 'points' || piece.result.kind === 'complete';
+    const then = isAlone && resultOf ? resultOf(piece.id, previous) : null;
+    if (then && then.kind === piece.result.kind && then.text !== piece.result.text) piece.result.was = then.text;
   }
 
   // A list from a reply, or none when what came is not a list.
@@ -631,24 +268,6 @@ export const StudentView = (function () {
       .map(function (id) {
         return { id: id, name: str(tags[id].label), iCan: iCanOf(tags[id]) };
       });
-  }
-
-  /* A piece's handouts and links as the server's page sends them
-     (Handouts and Links): those ready for students, in the order added,
-     [ { id, kind: 'pdf' | 'link', title, url, page_count } ]. A handout
-     still uploading is not sent. From the data layer's store
-     (getAssessmentResources), [] without it. */
-  function resourcesReply(cid: string, aid: string) {
-    if (typeof getAssessmentResources !== 'function') return [];
-    return getAssessmentResources(cid, aid, { ready: true }).map(function (r: SvCacheResource) {
-      return {
-        id: str(r.id),
-        kind: r.kind,
-        title: str(r.title),
-        url: r.kind === 'link' ? str(r.url) : null,
-        page_count: r.kind === 'pdf' ? r.pageCount : null,
-      };
-    });
   }
 
   // A handout file's kinds (2026111706): a web page, a text file, an EPUB.
@@ -718,11 +337,8 @@ export const StudentView = (function () {
     };
   }
 
-  /* The plain data the student page draws, from a `page` reply (the
-     server's, or reply() above). `cellOf(piece)` gives calc.js's cell for one returned piece (assessmentCellValue,
-     past any Excused: the grade kept under it, decisions/2026-12-16) in this class; it is asked
-     only for a piece that came back with a grade. With no cellOf, results
-     are left blank (the page then says they did not load).
+  /* The plain data the student page draws, from a `page` reply (the server's, or student-view-today.ts's). `resultOf`
+     gives what one returned piece came to. Without it results are left blank (the page says they did not load).
 
      { student: { id, firstName },
        course:  { name, block, gradingSystem },
@@ -732,7 +348,7 @@ export const StudentView = (function () {
        changes: [ { id, title, why: 'updated' | 'back' | 'revise' } ],
        questionnaires: [ { id, title, line, minutes, state: 'open' |
                 'sent' | 'soon', opensOn, until, sentOn } ],
-       learning: null here; fromCache's My Learning (learning() below) }
+       learning: null here; learningFrom() below fills it }
      piece: { id, title, date, dueDate, kind: 'due' | 'sent' | 'back' | 'missing' |
               'excused', late, returnedAt, updated, unseen,
               result: { kind: 'level' | 'points' | 'complete' | 'none',
@@ -968,7 +584,7 @@ export const StudentView = (function () {
 
   /* What the piece's card and screens draw of its revision: the request,
      the criteria by name, and once the revision's grade is returned, Before
-     and After: the first version's result (calc.js's, through cellOf) and
+     and After: the first version's result (through resultOf) and
      each row's level then and now. Nothing is worked out here. */
   function revisionView(
     piece: SvPiece,
@@ -976,8 +592,7 @@ export const StudentView = (function () {
     row: SvReplyAssessment,
     tags: Record<string, SvReplyTag>,
     rubric: SvReplyRubric | null | undefined,
-    cid: string,
-    cellOf: SvCellOf | undefined,
+    resultOf: SvResultOf | null | undefined,
   ): SvRevision {
     var names = {} as Record<string, string>;
     (rubric ? rubricView(rubric, null, tags).rows : []).forEach(function (r) {
@@ -1004,7 +619,7 @@ export const StudentView = (function () {
       before: null as SvRevision['before'],
     } as SvRevision;
     if (rev.state !== 'returned' || !rev.firstGrade || piece.result.kind === 'none') return out;
-    var first = resultOf(cid, row, typeof cellOf === 'function' ? cellOf(piece.id, rev.firstGrade) : null);
+    var first = (resultOf && resultOf(piece.id, rev.firstGrade)) || NO_RESULT;
     var then = {} as Record<string, SvRow>;
     gradeRows(row, rev.firstGrade, tags, rubric).forEach(function (r) {
       if (r.text) then[r.id] = r;
@@ -1057,59 +672,6 @@ export const StudentView = (function () {
     };
   }
 
-  /* The `feedback` reply for one student from the teacher's cache, in the
-     contract's shape, for Preview as Student: the marks the student was
-     given on each piece, as the data layer's getStudentMarkCounts counts
-     them (the given copy only, none while the piece hides its Mark Up or
-     Missing or Excused is on it). Before that reader exists, none. */
-  function feedbackReply(cid: string, sid: string, page: SvReplyPage | null | undefined): SvReplyFeedback {
-    var counts = typeof getStudentMarkCounts === 'function' ? getStudentMarkCounts : null;
-    // The student's own revision on each piece (S11-F2): getStudentRevision, the student's shape.
-    var revisionFor = typeof getStudentRevision === 'function' ? getStudentRevision : null;
-    var assessments = [] as SvReplyFeedbackEntry[];
-    list(page && page.assessments).forEach(function (row) {
-      var m = counts && row && row.id ? counts(cid, sid, row.id) : null;
-      var rev = revisionFor && row && row.id ? revisionFor(cid, sid, row.id) : null;
-      if (!m && !rev) return;
-      var entry = {
-        id: str(row.id),
-        marks: m ? { pages: m.pages, notes: m.notes } : null,
-      } as SvReplyFeedbackEntry;
-      if (rev) entry.revision = rev as SvReplyRevision;
-      assessments.push(entry);
-    });
-    // Reflect on Feedback, the class's switch (Batch C's course column, as the data layer reads it
-    // for Demo Mode and for a signed-in class): the preview shows its button.
-    var on = typeof getReflectOnFeedback === 'function' && getReflectOnFeedback(cid) === true;
-    return { ok: true, v: 1, reflect_on_feedback: on, assessments: assessments };
-  }
-
-  /* The `work` reply for Preview as Student, read from the teacher's copy (getStudentWork, no network): each
-     piece's Student Work setting and what is in, so a card shows Hand In My Work, Handed In, Replace as the student's
-     page does. Without that reader (no data layer) Send Work is off and only page counts come (pagesBy). */
-  function workReplyFromCache(cid: string, sid: string, page: SvReplyPage | null | undefined): SvReplyWork {
-    if (typeof getStudentWork === 'function') {
-      var got = getStudentWork(cid, sid);
-      if (got && got.ok === true) return got;
-    }
-    var newest = typeof getStudentSubmission === 'function' ? getStudentSubmission : null;
-    var assessments = [] as SvReplyWorkEntry[];
-    list(page && page.assessments).forEach(function (row) {
-      var sub = newest && row && row.id ? newest(cid, sid, row.id) : null;
-      if (!sub || sub.state === 'sending') return;
-      assessments.push({
-        id: str(row.id),
-        students_send: 'nothing',
-        sent: {
-          sent_by: sub.sent_by === 'teacher' ? 'teacher' : 'student',
-          on_paper: sub.on_paper === true,
-          pages: list(sub.files).filter(Boolean).length,
-        },
-      });
-    });
-    return { ok: true, v: 1, send_work: false, assessments: assessments };
-  }
-
   /* The `group_work` reply (S12-F1; Batch C's contract), by piece: how
      many are in the student's group, whether the group's work is in, how
      many pages, whether the student sent any of them, and when it was
@@ -1152,7 +714,7 @@ export const StudentView = (function () {
   function build(
     page: Partial<SvReplyPage>,
     cid: string,
-    cellOf: SvCellOf | undefined,
+    resultOf: SvResultOf | null | undefined,
     work: SvReplyWork | null | undefined,
     feedback: SvReplyFeedback | null | undefined,
     groups: SvReplyGroups | null | undefined,
@@ -1236,7 +798,7 @@ export const StudentView = (function () {
         var seen = when(row.seen_at);
         piece.updated = changed != null && !(seen != null && seen >= changed) && canon(row.previous) !== canon(grade);
         piece.unseen = !(seen != null && seen >= Math.max(returned || 0, changed || 0));
-        piece.result = resultOf(cid, row, typeof cellOf === 'function' ? cellOf(piece.id) : null);
+        piece.result = { ...((resultOf && resultOf(piece.id)) || NO_RESULT) };
         piece.comment = str(grade.comment);
         piece.marks = marked[piece.id] || null;
         piece.reflection = reflections[piece.id] || null; // the student's reflection on it (S10-F1)
@@ -1245,21 +807,13 @@ export const StudentView = (function () {
         } else if (row.score_mode !== 'points' && row.score_mode !== 'complete') {
           piece.competencies = gradeRows(row, grade, tags, null);
         }
-        if (piece.updated) markWas(piece, row, tags, row.rubric_id ? rubrics[row.rubric_id] : null);
+        if (piece.updated) markWas(piece, row, tags, row.rubric_id ? rubrics[row.rubric_id] : null, resultOf);
       }
       /* A revision asked for (S11-F2): Needs Revision while nothing is in, Sent again once it is in, and Back with
          Before and After once its grade is returned. Missing and Excused show their status. */
       var rev = hidden ? null : revisions[piece.id] || null;
       if (rev && (rev.state !== 'returned' || grade)) {
-        piece.revision = revisionView(
-          piece,
-          rev,
-          row,
-          tags,
-          row.rubric_id ? rubrics[row.rubric_id] : null,
-          cid,
-          cellOf,
-        );
+        piece.revision = revisionView(piece, rev, row, tags, row.rubric_id ? rubrics[row.rubric_id] : null, resultOf);
         if (rev.state === 'open') piece.kind = 'revise';
         else if (rev.state === 'sent') piece.kind = 'sent';
         var asked = when(rev.askedAt);
@@ -1308,8 +862,7 @@ export const StudentView = (function () {
       today: todayIn(cid),
       changes: changes,
       questionnaires: questionnairesOf(page),
-      // My Learning: fromCache fills it when the class shows it. The server's `page` sends nothing for it yet, so
-      // on the student's own device it stays null and the tab says it is off.
+      // learningFrom's, when their page shows it.
       learning: null,
       // Reflect on Feedback (S10): on only when the class's switch is (the `feedback` reply says so).
       reflectOn: !!(
@@ -1387,103 +940,46 @@ export const StudentView = (function () {
 
   /* ── My Learning (S13-T1) ──────────────────────────────────── */
 
-  /* Show My Learning, the class's switch (Class Settings › Student Page,
-     S13-F1), or with `sid` that student's own Show or Hide first
-     (effectiveShowOverallGrade, shared/data-reflect.js). Missing is off. In the teacher's apps a
-     signed-in class's switch is the server's (getCourseFeedbackOptions), so Preview as Student
-     follows it too; the student's page reads its own settings (s/student-data.js). */
-  function learningOn(cid: string, sid?: string) {
-    if (sid && typeof effectiveShowOverallGrade === 'function') return effectiveShowOverallGrade(cid, sid);
-    var cfg = (typeof getCourseConfig === 'function' && getCourseConfig(cid)) || {};
-    if (cfg.show_my_learning === true) return true;
-    return typeof getCourseFeedbackOptions === 'function' && getCourseFeedbackOptions(cid).show_my_learning === true;
-  }
-
-  // A whole level, 1 to 4, for a level's colour and its step on the ladder; 0 with none (calc.js's).
-  function bandOf(value: unknown) {
-    return nearestScoreLevel(Number(value)).level;
-  }
-
-  /* One skill's mark on one returned piece: the piece, its date, and the
-     mark named by constants.js's scoreLevelText ("Proficient +") in a class
-     that uses levels, or calc.js's formatLevel ("78%") in a Letter class.
-     `value` places it on How It's Going (a + or − a third of a level, as
-     every calculation counts it). */
-  function markOf(cid: string, p: SvPiece, e: FvScoreEntry) {
-    var value = scoreModValue(e);
-    var whole = e.level != null ? Number(e.level) : Number(e.score);
-    var letter = courseGradeMode(cid) === 'letter';
-    return {
-      id: p.id,
-      title: p.title,
-      date: p.dueDate || p.date || '',
-      // Placed by the step it is named by, so the dot's height says no more than its name (calc.js studentLevelStep).
-      value: letter ? value : studentLevelStep(value),
-      level: bandOf(value),
-      text: letter ? formatLevel(cid, value) : scoreLevelText(whole, e.mod) || levelText(cid, value),
-      code: letter ? '' : levelCode(value),
-    };
-  }
-
-  /* One skill (a competency of the learning map): its name, its I Can
-     statements as the learning map holds them (the curriculum bank's), the
-     level calc.js gives it from returned work (getSectionProficiency),
-     worded as the class grades, and its marks on each returned piece,
-     newest first. */
-  function skillOf(cid: string, sid: string, sec: FvSection, back: Record<string, SvPiece>): SvSkillBuilt {
-    var value = getSectionProficiency(cid, sid, sec.id);
-    var letter = courseGradeMode(cid) === 'letter';
-    var iCan = [] as string[];
-    var pieces = [] as Array<ReturnType<typeof markOf>>;
-    (sec.tags || []).forEach(function (t: FvTag) {
-      (t.i_can_statements || t.iCanStatements || []).forEach(function (s: unknown) {
-        var line = str(s).trim();
-        if (line) iCan.push(line);
-      });
-      tagMarksByAssessment(cid, sid, t.id).forEach(function (e) {
-        var p = back[e.assessmentId];
-        if (p && Number(e.score) > 0) pieces.push(markOf(cid, p, e));
-      });
-    });
-    pieces.sort(function (x, y) {
-      return x.date === y.date ? samePieceDateOrder(cid, y.id, x.id) : x.date < y.date ? 1 : -1;
-    });
-    var has = value > 0;
-    var bankTag = (sec.tags || []).find(function (t: FvTag) {
-      return !!(t && t.bank_id);
-    });
-    var bankId = bankTag ? str(bankTag.bank_id) : null;
+  /* One skill (a competency of the learning map): its name, its I Can statements as the learning map holds them (the
+     curriculum bank's), its level from returned work, and its mark on each returned piece, newest first. */
+  function skillOf(sec: FvSection, given: SvCompetencyGiven | undefined, work: SvPiece[]): SvSkillBuilt {
+    const tags = sec.tags || [];
+    const on = new Map((given ? given.on : []).map(mark => [mark.work, mark] as const));
+    const bankTag = tags.find((t: FvTag) => !!(t && t.bank_id));
+    const bankId = bankTag ? str(bankTag.bank_id) : null;
     return {
       id: str(sec.id),
       name: str(sec.name || sec.shortName || sec.id),
-      level: bandOf(value),
-      text: has ? (letter ? formatLevel(cid, value) : levelWord(cid, value)) : '',
-      code: has && !letter ? levelCode(value) : '',
-      iCan: iCan,
-      pieces: pieces,
-      next: has ? nextStepOfSkill(cid, sid, sec.id, bankId) : null,
-      value: has ? value : 0,
-      bankId: bankId,
+      level: given ? given.level : 0,
+      text: given ? given.text : '',
+      code: given ? given.code : '',
+      iCan: tags
+        .flatMap((t: FvTag) => t.i_can_statements || t.iCanStatements || [])
+        .map((line: unknown) => str(line).trim())
+        .filter(Boolean),
+      pieces: work.flatMap(p => {
+        const mark = on.get(p.id);
+        if (!mark) return [];
+        const { value, level, text: words, code } = mark;
+        return [{ id: p.id, title: p.title, date: p.dueDate || p.date || '', value, level, text: words, code }];
+      }),
+      next: given ? nextStepFrom(given.step, bankId) : null,
+      value: given ? given.value : 0,
+      bankId,
     };
   }
 
-  /* A skill's Next Step (ruling 114): calc.js's nextStepLevel says which
-     level's step applies, and the comment bank says it, word for word, as
-     Generate reads a competency's bank entry (CommentBank.bankEntry, for
-     the first of the skill's competencies from the BC bank). { top: true }
-     at Extending ("You've Reached the Top Step"); { top: false, text }
-     below it; null when nothing is returned on the skill, the bank has no
-     step for it, or the comment bank is not on the page (the student's own
-     device, until the server sends My Learning). */
-  function nextStepOfSkill(cid: string, sid: string, sectionId: string, bankId: string | null) {
-    if (typeof nextStepLevel !== 'function') return null;
-    var n = nextStepLevel(cid, sid, sectionId);
-    if (!n) return null;
-    if (n.top) return { top: true, text: '' };
-    var bank = typeof CommentBank !== 'undefined' && CommentBank && CommentBank.bankEntry;
-    var e = bank && bankId ? CommentBank.bankEntry(bankId) : null;
-    var text = e && e.steps ? sentence((e.steps as Record<string, string>)[n.key]) : '';
-    return text ? { top: false, text: text } : null;
+  /* A skill's Next Step (ruling 114), from the level it is at: the comment bank says it, word for word, as Generate reads
+     a competency's bank entry (CommentBank.bankEntry, for the first of the skill's competencies from the BC bank).
+     { top: true } at Extending ("You've Reached the Top Step"); { top: false, text } below it; null with nothing
+     returned on it, or when the bank has no step for it. */
+  function nextStepFrom(level: number, bankId: string | null) {
+    if (!level) return null;
+    if (level >= 4) return { top: true, text: '' };
+    const bank = typeof CommentBank !== 'undefined' && CommentBank && CommentBank.bankEntry;
+    const entry = bank && bankId ? CommentBank.bankEntry(bankId) : null;
+    const step = entry && entry.steps ? sentence((entry.steps as Record<string, string>)[levelName(level)]) : '';
+    return step ? { top: false, text: step } : null;
   }
 
   // A bank step as a sentence: a capital first, a full stop last (as CompetencyWording writes one).
@@ -1516,18 +1012,10 @@ export const StudentView = (function () {
     return s && s.next && !s.next.top && s.next.text ? { id: s.id, name: s.name, text: s.next.text } : null;
   }
 
-  /* How the grade has moved in a month (calc.js gradeMonthChange, returned
-     work only, as of the class's today): { dir: 1 | -1, from } when the
-     word or letter changed, else null (no board shows the same word). */
-  function monthChange(cid: string, sid: string) {
-    if (typeof gradeMonthChange !== 'function' || typeof courseToday !== 'function') return null;
-    var m = gradeMonthChange(cid, sid, courseToday(cid));
-    return m && m.dir ? { dir: m.dir, from: str(m.from) } : null;
-  }
-
   /* The class's skills in the learning map's order, in its folders, under
      each course's name when the class holds more than one. */
-  function skillGroups(cid: string, sid: string, back: Record<string, SvPiece>): SvSkillGroup[] {
+  function skillGroups(cid: string, competencies: readonly SvCompetencyGiven[], work: SvPiece[]): SvSkillGroup[] {
+    const given = new Map(competencies.map(each => [each.id, each] as const));
     var grouped = getGroupedSections(cid) || { groups: [], ungrouped: [] };
     var subjects = {} as Record<string, string>;
     ((typeof getSubjects === 'function' && getSubjects(cid)) || []).forEach(function (s) {
@@ -1547,7 +1035,7 @@ export const StudentView = (function () {
           subject: g.subject,
           folder: folder,
           skills: g.sections.map(function (sec) {
-            return skillOf(cid, sid, sec, back);
+            return skillOf(sec, given.get(sec.id), work);
           }),
         });
       });
@@ -1569,40 +1057,7 @@ export const StudentView = (function () {
     return out;
   }
 
-  /* What Makes Up Your Grade: each category with a grade, its weight and
-     the student's letter and % on its work (calc.js's assessmentGroupGrade,
-     the category's own way of adding up). Letter and Both classes only. */
-  function categoriesOf(cid: string, sid: string): SvLearning['categories'] {
-    if (courseGradeMode(cid) === 'proficiency') return [];
-    var all = getAssessments(cid) || [];
-    return ((typeof getCategories === 'function' && getCategories(cid)) || [])
-      .slice()
-      .sort(function (x: { displayOrder?: number }, y: { displayOrder?: number }) {
-        return (Number(x.displayOrder) || 0) - (Number(y.displayOrder) || 0);
-      })
-      .map(function (category: { id: string; name?: string; weight?: number | null }) {
-        var g = assessmentGroupGrade(
-          cid,
-          sid,
-          all.filter(function (a: FvAssessment) {
-            return (a.categoryId || a.category_id || null) === category.id;
-          }),
-          typeof categoryCalcMode === 'function' ? categoryCalcMode(category) : 'points',
-        );
-        if (!g || !g.letter) return null;
-        return {
-          id: str(category.id),
-          name: str(category.name),
-          weight: num(category.weight),
-          text: g.letter,
-          level: g.level,
-        };
-      })
-      .filter(Boolean) as SvLearning['categories'];
-  }
-
-  /* The student's My Learning, from the teacher's cache. Called inside withReturnedOnly (fromCache), so every level,
-     letter and % is calc.js's on returned work only, for the year so far. `view` is the page built from the same reply
+  /* The student's My Learning, from returned work only, for the year so far. `view` is the page built from the same reply
      (its returned pieces and its Missing work). { mode: 'proficiency' | 'letter' | 'both', empty, overall: { text,
      level, word, letter: null | { grade, pct } }, categories: [ { id, name, weight, text, level } ], strongest: skill |
      null, missing: [ piece ], work: [ piece ] (returned pieces with a result, newest first), groups: [ { subject,
@@ -1611,71 +1066,51 @@ export const StudentView = (function () {
      student's or the class's: no average, no rank, no count of anyone else. trend: { dir: 1 | -1, from } | null, how
      the grade moved in a month; next: { id, name, text } | null, the Next Step My Learning names; skill.next: { top,
      text } | null, its own Next Step, or the Top Step. */
-  function learning(cid: string, sid: string, view: SvView): SvLearning {
-    return readAsOfTerm(cid, null, function () {
-      var mode = courseGradeMode(cid);
-      var back = {} as Record<string, SvPiece>;
-      var work = [] as SvPiece[];
-      view.work.forEach(function (p) {
-        if (p.kind === 'back' && p.result && p.result.text) {
-          back[p.id] = p;
-          work.push(p);
-        }
+  function learningFrom(cid: string, view: SvView, given: SvLearningGiven): SvLearning {
+    const work = view.work.filter(p => p.kind === 'back' && p.result.text);
+    const groups = skillGroups(cid, given.competencies, work);
+    // A tie goes to the one on more work, then the first in the class's order, as on the teacher's Overview.
+    const strongest =
+      groups
+        .flatMap(g => g.skills)
+        .filter(s => s.value > 0)
+        .sort((one, other) => other.value - one.value || other.pieces.length - one.pieces.length)[0] ?? null;
+    const next = overallNextStep(groups);
+    groups.forEach(g =>
+      g.skills.forEach(s => {
+        delete (s as { value?: number }).value;
+        delete (s as { bankId?: string | null }).bankId;
+      }),
+    );
+    // What Makes Up Your Grade: each category with a grade, in the class's order.
+    const categories = ((typeof getCategories === 'function' && getCategories(cid)) || [])
+      .slice()
+      .sort(
+        (x: { displayOrder?: number }, y: { displayOrder?: number }) =>
+          (Number(x.displayOrder) || 0) - (Number(y.displayOrder) || 0),
+      )
+      .flatMap((category: { id: string; name?: string; weight?: number | null }): SvLearning['categories'] => {
+        const its = given.categories.find(each => each.id === category.id);
+        if (!its) return [];
+        return [
+          { id: its.id, name: str(category.name), weight: num(category.weight), text: its.text, level: its.level },
+        ];
       });
-      var groups = skillGroups(cid, sid, back);
-      var strongest: SvSkillBuilt | null = null;
-      groups.forEach(function (g) {
-        g.skills.forEach(function (s) {
-          if (s.value > 0 && (!strongest || s.value > strongest.value)) strongest = s;
-        });
-      });
-      var badges = studentGradeBadges(cid, sid);
-      var summary = studentGradeSummary(cid, sid);
-      var overall = {
-        // No figure out of 4 (calc.js studentGradeText).
-        text: studentGradeText(cid, sid).text,
-        level: summary.level,
-        word: badges.prof ? levelWord(cid, getOverallProficiency(cid, sid)) : '',
-        letter: badges.letter ? { grade: str(badges.letter.grade), pct: str(badges.letter.pct) } : null,
-      };
-      var next = overallNextStep(groups);
-      groups.forEach(function (g) {
-        g.skills.forEach(function (s) {
-          delete (s as { value?: number }).value;
-          delete (s as { bankId?: string | null }).bankId;
-        });
-      });
-      var missing = view.work
-        .filter(function (p) {
-          return p.kind === 'missing';
-        })
-        .reverse();
-      return {
-        mode: mode,
-        empty: !summary.text && !work.length,
-        overall: overall,
-        trend: monthChange(cid, sid),
-        next: next,
-        categories: categoriesOf(cid, sid),
-        strongest: strongest,
-        missing: missing,
-        work: work,
-        groups: groups,
-        // The four steps of a skill's ladder, Emerging to Extending, named by constants.js and calc.js.
-        steps: [1, 2, 3, 4].map(function (l) {
-          return { level: l, name: levelName(l), code: levelCode(l) };
-        }),
-      };
-    });
+    return {
+      mode: given.mode,
+      empty: !given.overall.text && !work.length,
+      overall: given.overall,
+      trend: given.trend,
+      next,
+      categories,
+      strongest,
+      missing: view.work.filter(p => p.kind === 'missing').reverse(),
+      work,
+      groups,
+      steps: given.steps,
+    };
   }
 
-  /* ── The two doors ─────────────────────────────────────────── */
-
-  /* Preview as Student: one student's page from the teacher's cache.
-     { ready: false } while the class's returned grades cannot be read;
-     otherwise { ready: true, reply, view }. Every result is worked out by
-     calc.js on returned grades only. view.learning is My Learning when the
-     class shows it, or when opts.learning asks for it, else null. */
   /* Preview never tells the teacher what the student has opened
      (DECISIONS, "Student page build rulings (2026-11-10)" 10; Colin's
      ruling 116, "Take it out"). The cache holds when the student opened
@@ -1695,138 +1130,38 @@ export const StudentView = (function () {
     return copy;
   }
 
-  function fromCache(cid: string, sid: string, opts: { learning?: boolean } | undefined): SvFromCache {
-    // opts.learning: work My Learning out as if the class showed it (Preview's See What They'd See,
-    // S13-F1). Nothing is saved; the class's switch is not read or changed.
-    var showLearning = !!(opts && opts.learning) || learningOn(cid, sid);
-    var page = unopened(reply(cid, sid));
-    if (!page) return { ready: false } as SvFromCache;
-    var feedback = feedbackReply(cid, sid, page);
-    var work = workReplyFromCache(cid, sid, page);
-    // As the student's page: work dated after the class's today is not counted (shared/data.js).
-    var asStudent =
-      typeof withStudentsToday === 'function'
-        ? withStudentsToday
-        : function (c: string, fn: () => unknown) {
-            return fn();
-          };
-    var view = asStudent(cid, function () {
-      return withReturnedOnly(function () {
-        var v = build(
-          page as SvReplyPage,
-          cid,
-          function (aid, firstGrade) {
-            // Before and After's first version (S11-F2): the data layer's own reading of it, for the student.
-            if (firstGrade) {
-              return typeof getRevisionFirstCell === 'function' ? getRevisionFirstCell(cid, sid, aid, true) : null;
-            }
-            var a = pieceOf(cid, aid);
-            return a ? assessmentCellValue(cid, sid, a, true) : null;
-          },
-          // What is in, for See Your Work's page counts only (workReplyFromCache).
-          work,
-          feedback,
-          // Group work from the cache (S12-T1's reader), counts only, as the student's page gets it.
-          typeof getStudentGroupWork === 'function' ? getStudentGroupWork(cid, sid) : null,
-        );
-        v.learning = showLearning ? learning(cid, sid, v) : null;
-        return v;
-      });
-    }) as SvView;
-    return { ready: true, reply: page, feedback: feedback, work: work, view: view };
-  }
-
-  /* Before and After's first version on the student's own device (S11-F2):
-     calc.js's cell for one piece read with the first version's grade in
-     place of the one returned, exactly as the rest of the page's results
-     are worked out (s/student-data.js reads the reply; calc.js works the
-     cell out). The page in use is put back at once, whatever happens, so
-     every other result is as it was. Only on the page in use, and only for
-     a piece that came back: nothing for anything else. */
-  function firstCellOnPage(
-    serverReply: SvReplyPage,
-    p: SvStudentPage,
-    aid: string,
-    firstGrade: SvGrade,
-  ): CalcCell | null {
-    if (typeof StudentData === 'undefined' || !StudentData || StudentData.page() !== p) return null;
-    var cid = p.course.id;
-    var sid = p.student.id;
-    var swapped = Object.assign({}, serverReply, {
-      assessments: list(serverReply && serverReply.assessments).map(function (row) {
-        return row && row.id === aid && row.returned_at ? Object.assign({}, row, { grade: firstGrade }) : row;
-      }),
-    });
-    var other = StudentData.fromServer(swapped);
-    if (!(other.grades as Record<string, unknown>)[aid]) return null;
-    var a = other.assessments.find(function (x) {
-      return x.id === aid;
-    });
-    var clear = function () {
-      if (typeof clearProfCache === 'function') clearProfCache();
-    };
-    try {
-      StudentData.use(other);
-      clear();
-      return a ? assessmentCellValue(cid, sid, a, true) : null;
-    } finally {
-      StudentData.use(p);
-      clear();
-    }
-  }
-
-  /* The student page: the view of the server's reply, once
-     s/student-data.js holds it (StudentData.use(StudentData.fromServer(
-     reply))). Results come from calc.js on that page's own readers; with
-     calc.js not loaded they are blank. */
+  /* The page of the server's reply, once s/student-data.js holds it (StudentData.use(StudentData.fromServer(reply))): it
+     answers for the class's names, folders and I Can statements. */
   function fromPage(
-    serverReply: SvReplyPage,
+    reply: SvReplyPage,
     studentPage: SvStudentPage | null | undefined,
     work: SvReplyWork | null | undefined,
     feedback: SvReplyFeedback | null | undefined,
     groups: SvReplyGroups | null | undefined,
   ): SvView {
-    var p = studentPage;
-    var cid = p && p.course ? p.course.id : '';
-    var sid = p && p.student ? p.student.id : '';
-    var ready = typeof assessmentCellValue === 'function';
-    var v = build(
-      serverReply,
-      cid,
-      function (aid, firstGrade) {
-        if (!ready || !p) return null;
-        if (firstGrade) return firstCellOnPage(serverReply, p, aid, firstGrade);
-        var a = (p.assessments || []).find(function (x) {
-          return x.id === aid;
-        });
-        return a ? assessmentCellValue(cid, sid, a, true) : null;
-      },
-      work,
-      feedback,
-      groups,
-    );
-    // My Learning on the student's own device (S13-W1): only when the class shows it and the
-    // page carries what calc.js needs (s/student-data.js's `learning`), worked out as Preview does.
-    if (v && ready && p && p.learning) {
+    const cid = studentPage && studentPage.course ? studentPage.course.id : '';
+    const grades = gradesFrom && studentPage ? gradesFrom(reply) : null;
+    const view = build(reply, cid, grades && grades.result, work, feedback, groups);
+    // My Learning: only when the class shows it and the page carries what it needs.
+    if (grades && studentPage && studentPage.learning) {
       try {
-        v.learning = learning(cid, sid, v);
+        const given = grades.learning;
+        view.learning = given && learningFrom(cid, view, given);
       } catch (e) {
-        v.learning = null;
+        view.learning = null;
       }
     }
-    return v;
+    return view;
   }
 
   return {
-    ready: ready,
-    leaveOut: (rule: typeof leftOut) => void (leftOut = rule),
-    reply: reply,
-    build: build,
-    fromCache: fromCache,
-    fromPage: fromPage,
-    unopened: unopened,
-    feedbackReply: feedbackReply,
-    learningOn: learningOn,
+    gradeWith: (from: (reply: SvReplyPage) => SvGrades) => void (gradesFrom = from),
+    /** Whether results can be worked out yet. */
+    canGrade: () => gradesFrom !== null,
+    build,
+    learningFrom,
+    fromPage,
+    unopened,
   };
 })();
 

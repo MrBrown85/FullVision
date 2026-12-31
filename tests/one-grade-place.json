@@ -126,12 +126,9 @@
   },
   "door/workWall.ts": { "sums": ["cell.points / (outOfFor(piece, grades.mark(studentId, piece)) || 100)"] },
   "features/quizzes/model/kindWords.ts": { "sums": ["(madePoints(question) ?? 0) / Math.max(1, parts)"] },
-  "s/app.ts": { "calc": ["(everything)", "assessmentCellValue"] },
-  "s/assignments.ts": { "calc": ["assessmentCellValue", "levelWord"] },
   "s/fb-rubric.ts": { "sums": ["Math.round(Number(level))"] },
   "s/page-view.ts": { "sums": ["Math.round(Number(level))"] },
   "s/rubric-whole.ts": { "sums": ["Math.round(Number(level))"] },
-  "scripts/student-math/entry.mjs": { "calc": ["(nothing by name)"] },
   "shared/comment-bank-engine.ts": {
     "calc": ["courseGradeMode", "levelText", "nextLetterBand", "printedLevel", "roundLevel", "wholePercent"],
     "sums": ["Math.round(printedLevel(Number(v)) * 10)", "Number(f.grade.pct) < 50", "Number(f.grade.pct) < 50"]
@@ -161,7 +158,6 @@
     ]
   },
   "shared/constants.ts": {
-    "calc": ["oneDecimal", "wholePercent"],
     "sums": [
       "[ { label: 'A', min: 86, level: 4 }, { label: 'B', min: 73, level: 3 }, { label: 'C+', min: 67, level: 2 }, { label: 'C', min: 60, level: 2 }, { label: 'C-', min: 50, level: 1 }, { label: 'F', min: 0, level: 1 }, ]",
       "oneDecimal(pct).toFixed(1)"
@@ -181,7 +177,6 @@
   "shared/data-state.ts": { "calc": ["bumpGradeData"] },
   "shared/data.ts": { "calc": ["bumpGradeData"] },
   "shared/grade-report.ts": { "calc": ["(nothing by name)"] },
-  "shared/preview-replies.ts": { "calc": ["(nothing by name)"] },
   "shared/quiz-model.ts": { "calc": ["assessmentCellValue", "pieceTotal", "quizSuggestions"] },
   "shared/quiz-piece.ts": { "calc": ["quizDroppedPoints"] },
   "shared/report-blocks.ts": {
@@ -251,35 +246,6 @@
   "shared/report-one.ts": { "calc": ["courseGradeMode"] },
   "shared/report-scores.ts": { "calc": ["_scoreSet", "withReturnedOnly"] },
   "shared/seed-data.js": { "calc": ["quizByLevel"] },
-  "shared/student-view.ts": {
-    "calc": [
-      "assessmentCellValue",
-      "assessmentGroupGrade",
-      "clearProfCache",
-      "courseGradeMode",
-      "formatLevel",
-      "formatPointsPercent",
-      "getOverallProficiency",
-      "getSectionProficiency",
-      "gradeMonthChange",
-      "levelCode",
-      "levelText",
-      "levelWord",
-      "nearestScoreLevel",
-      "nextStepLevel",
-      "pieceTotal",
-      "readAsOfTerm",
-      "samePieceDateOrder",
-      "studentGradeBadges",
-      "studentGradeSummary",
-      "studentGradeText",
-      "studentLevelStep",
-      "studentMarkText",
-      "tagMarksByAssessment",
-      "withReturnedOnly"
-    ],
-    "sums": ["Number(cell.value) / max"]
-  },
   "teacher-mobile/components.ts": { "calc": ["levelCode", "roundLevel"] },
   "teacher-mobile/entry.js": { "calc": ["(nothing by name)"] },
   "teacher-mobile/grade-card-reader.ts": { "calc": ["levelCode"] }

@@ -2,16 +2,10 @@ import type { ReactNode } from 'react';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { GradingStyle } from '../../../data-api/classes.ts';
 import type { ClassId } from '../../../data-api/ids.ts';
+import { previewLearning } from '../../../data-api/preview.ts';
 import type { PageStudent } from '../../../data-api/pageStudents.ts';
 import type { PageChange } from '../../../data-api/pageSwitches.ts';
-import {
-  changePage,
-  countDrafts,
-  previewLearning,
-  readPageSwitches,
-  releasesDrafts,
-  setExtra,
-} from '../../../data-api/pageSwitches.ts';
+import { changePage, countDrafts, readPageSwitches, releasesDrafts, setExtra } from '../../../data-api/pageSwitches.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { Card } from '../../../ui/Card.tsx';
 import { Segments } from '../../../ui/Segments.tsx';
