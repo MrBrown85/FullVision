@@ -28,7 +28,7 @@ P1, P2 and P3 can be built at once. Demo Mode's sample class has one course, so 
 3. The 44 comments already written. Recommended: none changed. Each shows beside the course boxes with Copy Into each course, until used or dismissed.
 4. Where a course's level shows first. Recommended: the report and Write Comments, then the Gradebook, then the student page and phone.
 5. Insufficient Evidence for one course. Recommended: not in the first build.
-6. What becomes of Each Course Counts Equally, if the combined overall leaves the report.
+6. What becomes of Each Course Counts Equally, if the combined overall leaves the report. Recommended: leave it.
 
 ## Write Comments
 
@@ -37,8 +37,8 @@ What happened in class is on the left, one box a part, and the Teacher Comment i
 **Waiting on Colin:**
 
 - **Sentences from observations.** The Observations box is read-only until he decides: a Concern, or a note naming another student, would go into a family's report.
-- **If Handed In** on the Missing Work box: the teacher-only projected grade. New grade math; it never prints.
-- **Grade So Far This Year as a line** since September, which reads the grade at earlier dates. His review.
+- **If Handed In** on the Missing Work box: the teacher-only projected grade, already worked out in `door/outlook.ts` for the card on a student's name. It never prints.
+- **A line graph of the grade since September** in the Grade So Far This Year box. It reads the grade at earlier dates. His review.
 - **+ What You Wrote on It** (quotes the feedback on the best piece) and **+ Next Chance** (names the next assessment of the same skill).
 - **Skills | Topics:** no sentence is tagged to a unit yet.
 - **Whether approval should block Issue Reports.** Not now; look again after a term of use.
@@ -63,7 +63,7 @@ What happened in class is on the left, one box a part, and the Teacher Comment i
 
 ## Print Reports
 
-- **Send.** No email leaves FullVision before the district answers on teacher-to-family email. Storing guardian emails is allowed (Colin, October 24). To build: a page a family opens by link with a birth-date check, sending through SES in `ca-central-1` with a queue, a delivery log and bounce handling, recipients with a composer and preview, assessment emails from the graded rubric, and PDF attachments last.
+- **Send.** No email leaves FullVision before the district answers on teacher-to-family email. The new app keeps no family emails (`docs/decisions/2026-12-23-no-family-or-student-emails-in-the-new-app.md`), so where the addresses would come from is a question for Colin first. To build: a page a family opens by link with a birth-date check, sending through SES in `ca-central-1` with a queue, a delivery log and bounce handling, recipients with a composer and preview, assessment emails from the graded rubric, and PDF attachments last.
 - **The questions to put to the district,** written down so Colin can ask them. Not yet written.
 - **A read-only Reports tab on the phone:** the class's issued copies by term, and the live report for one student. Parked.
 
