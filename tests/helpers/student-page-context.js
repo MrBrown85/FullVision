@@ -117,10 +117,17 @@ function engineCode(file) {
 /* A file's text to run in the page's context: a classic script as it is, a module's text (appSource) in a block,
    so its own names stay its own, as in a browser, and what it offers reaches the page through its bridge. */
 export function asScript(file) {
+  const made = scripts.get(String(file));
+  if (made !== undefined) return made;
   const module = sourceTypeOf(codeOf(String(file), readFileSync(file, 'utf8'))) === 'module';
   const text = withImports(appSource(file, { own: true }), relative(ROOT, file), module);
-  return module ? '{' + engineCode(file) + text + '\n' + sharedConstants(file) + '}' : text;
+  const script = module ? '{' + engineCode(file) + text + '\n' + sharedConstants(file) + '}' : text;
+  scripts.set(String(file), script);
+  return script;
 }
+// Each file's text is worked out once a test file: a page opened 25 times in one test read, parsed and bundled every
+// script 25 times, which took a test past its 20 seconds on a slow machine.
+const scripts = new Map();
 
 /* A module's exported constants, put on the page's window for the files that import them. Its functions are there
    already: one declared in a block reaches the window by itself. */
