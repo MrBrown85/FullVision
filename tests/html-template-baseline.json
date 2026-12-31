@@ -78,7 +78,6 @@
     "shared/report-blocks.ts",
     "shared/report-legend.ts",
     "shared/report-response.ts",
-    "shared/report-sheets.ts",
     "shared/report-student-page.ts",
     "shared/sign-in.ts",
     "shared/writing-html.ts",

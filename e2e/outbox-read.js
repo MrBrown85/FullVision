@@ -35,9 +35,3 @@ export function outboxHeld(page) {
       }),
   );
 }
-
-/* Nothing ever went through the outbox on this device: no write committed, none waiting, no note, no old value. */
-export async function outboxNeverWritten(page) {
-  const held = await outboxHeld(page);
-  return held.version === 0 && !held.entries.length && !held.dead.length && !held.notes.length && held.old === null;
-}

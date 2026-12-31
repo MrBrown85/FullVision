@@ -7,8 +7,8 @@ import { WORK, fakeStudentSubmit, sampleCard } from '../tests/helpers/fake-stude
 import { pagesPdf } from '../tests/fixtures/pdf-fixtures.mjs';
 
 /* Check and Send's screens as a real card draws them, for one piece, as markup to compare
-   (e2e/student-send-kinds.spec.js against e2e/fixtures/send-released/, which
-   scripts/capture-send-released.mjs takes from the released page, origin/production). Each screen is
+   (e2e/student-send-kinds.spec.js against e2e/fixtures/send-released/, taken
+   from the released page). Each screen is
    one fresh card: the ways in; a photo chosen (the page grid and Add Page or File); a Word file
    chosen (Check Your Writing: what came across, its picture, Edit and Send); an older .doc chosen
    (its card, with Send Just the File); a Word file with no words (its card, with Choose a PDF

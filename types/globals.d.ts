@@ -10,9 +10,10 @@
 // This file holds only what no one file owns: the server-call types, the
 // Supabase client's shape and what the page is given from outside the app.
 // What a file sets is in types/globals/ at that file's own path, with .d.ts
-// for .js (teacher/grader-view.ts sets GraderView: types/globals/teacher/
-// grader-view.d.ts), so two pull requests that add or change two files'
-// globals never edit the same lines. tsconfig.json reads types/**/*.d.ts, so
+// for .ts (shared/sign-in.ts: types/globals/shared/sign-in.d.ts), so two pull
+// requests that add or change two files' globals never edit the same lines.
+// Each name there has its module's own type, and goes when its bridge does
+// (docs/plans/es-modules-plan.md, "The Bridge"). tsconfig.json reads types/**/*.d.ts, so
 // a new file there needs no list. Nothing is added here unless no file owns
 // it; tests/globals-split.test.js holds both rules.
 

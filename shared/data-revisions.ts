@@ -966,7 +966,6 @@ Object.assign(window, {
   _revisionSubmission,
   _revisionsAfterRowSave,
   _classRevisions,
-  _revisionsByTime,
   _revisionNewest,
   _revisionOpen,
   _revisionRow,

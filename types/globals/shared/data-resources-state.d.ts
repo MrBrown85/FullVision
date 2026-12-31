@@ -1,5 +1,3 @@
-// What shared/data-resources-state.ts sets for other files to use through its bridge, as the type check sees it: the module's own
-// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
 declare var RESOURCE_MAX_PAGES: typeof import('../../../shared/data-resources-state.ts').RESOURCE_MAX_PAGES;
 declare var RESOURCE_TITLE_MAX: typeof import('../../../shared/data-resources-state.ts').RESOURCE_TITLE_MAX;
 declare var RESOURCE_URL_MAX: typeof import('../../../shared/data-resources-state.ts').RESOURCE_URL_MAX;

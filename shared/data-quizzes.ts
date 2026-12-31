@@ -1106,7 +1106,6 @@ Object.assign(window, {
   _quizDemoSave,
   saveDemoQuizSeed,
   _quizUnsentFind,
-  saveQuiz,
   forgetQuiz,
   copyQuiz,
 });

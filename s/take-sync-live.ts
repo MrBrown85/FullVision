@@ -53,7 +53,6 @@ interface TlTake {
 export const TakeSyncLive = (function () {
   var MAX_PIECE = 262144;
   var MAX_PIECES = 1100;
-  var READ_BATCH = 200;
   var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
   var CODES: Record<string, string> = {
     gone: 'take_gone',

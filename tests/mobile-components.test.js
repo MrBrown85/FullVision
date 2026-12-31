@@ -2,7 +2,7 @@
  * Mobile shared components tests — teacher-mobile/components.ts
  *
  * Tests avatar helpers, navigation bar, proficiency colors,
- * relative time, date grouping, HTML escaping, haptics, and toasts.
+ * relative time, HTML escaping, haptics, and toasts.
  */
 
 import './setup-mobile.js';
@@ -28,30 +28,6 @@ describe('MComponents.avatarColor', () => {
     // Just verify both are valid colors
     expect(color1).toBeTruthy();
     expect(color2).toBeTruthy();
-  });
-});
-
-/* ── avatarInitials ─────────────────────────────────────────── */
-describe('MComponents.avatarInitials', () => {
-  it('returns first + last initials', () => {
-    expect(MComponents.avatarInitials({ firstName: 'John', lastName: 'Smith' })).toBe('JS');
-  });
-
-  it('uses preferred name over firstName', () => {
-    expect(MComponents.avatarInitials({ firstName: 'Jonathan', preferred: 'Jon', lastName: 'Smith' })).toBe('JS');
-  });
-
-  it('handles missing last name', () => {
-    expect(MComponents.avatarInitials({ firstName: 'Cece', lastName: '' })).toBe('C');
-  });
-
-  it('handles missing first name', () => {
-    expect(MComponents.avatarInitials({ firstName: '', lastName: 'Khan' })).toBe('K');
-  });
-
-  it('returns uppercase', () => {
-    const result = MComponents.avatarInitials({ firstName: 'john', lastName: 'doe' });
-    expect(result).toBe('JD');
   });
 });
 
@@ -171,41 +147,6 @@ describe('MComponents.relativeTime', () => {
     const result = MComponents.relativeTime('2024-01-15T10:00:00Z');
     expect(result).toContain('Jan');
     expect(result).toContain('15');
-  });
-});
-
-/* ── dateGroupLabel ─────────────────────────────────────────── */
-// The fixtures in these suites compute dates relative to `new Date()` and
-// compare against dateGroupLabel's internal local-date math. Straddling a
-// UTC-midnight boundary makes `.toISOString()` return a different day than
-// local `new Date()`, causing flakes. Freeze time to mid-day UTC so the
-// fixture and the comparison agree on "today".
-describe('MComponents.dateGroupLabel', () => {
-  beforeEach(() => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date('2026-04-20T12:00:00Z'));
-  });
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
-  it('returns "Today" for today', () => {
-    const today = new Date().toISOString().substring(0, 10);
-    expect(MComponents.dateGroupLabel(today)).toBe('Today');
-  });
-
-  it('returns "Yesterday" for yesterday', () => {
-    const yesterday = new Date(Date.now() - 86400000).toISOString().substring(0, 10);
-    expect(MComponents.dateGroupLabel(yesterday)).toBe('Yesterday');
-  });
-
-  it('returns "This week" for 3 days ago', () => {
-    const threeDays = new Date(Date.now() - 3 * 86400000).toISOString().substring(0, 10);
-    expect(MComponents.dateGroupLabel(threeDays)).toBe('This week');
-  });
-
-  it('returns "Earlier" for old dates', () => {
-    expect(MComponents.dateGroupLabel('2024-01-01')).toBe('Earlier');
   });
 });
 
@@ -394,49 +335,5 @@ describe('MComponents.avatarColor distribution', () => {
     expect(MComponents.avatarColor('')).toBeTruthy();
     // Numeric
     expect(MComponents.avatarColor('12345')).toBeTruthy();
-  });
-});
-
-/* ── avatarInitials edge cases ──────────────────────────────── */
-describe('MComponents.avatarInitials edge cases', () => {
-  it('handles all empty fields', () => {
-    const result = MComponents.avatarInitials({ firstName: '', preferred: '', lastName: '' });
-    expect(result).toBe('');
-  });
-
-  it('handles only preferred name', () => {
-    const result = MComponents.avatarInitials({ firstName: '', preferred: 'Zee', lastName: '' });
-    expect(result).toBe('Z');
-  });
-
-  it('handles unicode names', () => {
-    const result = MComponents.avatarInitials({ firstName: 'André', preferred: '', lastName: 'Müller' });
-    expect(result).toBe('AM');
-  });
-});
-
-/* ── dateGroupLabel edge cases ──────────────────────────────── */
-describe('MComponents.dateGroupLabel edge cases', () => {
-  beforeEach(() => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date('2026-04-20T12:00:00Z'));
-  });
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
-  it('returns "This week" for 2 days ago', () => {
-    const twoDays = new Date(Date.now() - 2 * 86400000).toISOString().substring(0, 10);
-    expect(MComponents.dateGroupLabel(twoDays)).toBe('This week');
-  });
-
-  it('returns "This week" for 6 days ago', () => {
-    const sixDays = new Date(Date.now() - 6 * 86400000).toISOString().substring(0, 10);
-    expect(MComponents.dateGroupLabel(sixDays)).toBe('This week');
-  });
-
-  it('returns "Earlier" for 7 days ago', () => {
-    const sevenDays = new Date(Date.now() - 7 * 86400000).toISOString().substring(0, 10);
-    expect(MComponents.dateGroupLabel(sevenDays)).toBe('Earlier');
   });
 });

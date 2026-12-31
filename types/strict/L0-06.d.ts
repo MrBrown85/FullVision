@@ -29,11 +29,3 @@ export interface ModuleRow {
   sortOrder?: number;
   created?: string;
 }
-
-/** Something that may scroll into view: an element, or a stand-in without the browser's methods. */
-export interface ScrollTarget {
-  isConnected: boolean;
-  parentElement: HTMLElement | null;
-  scrollIntoView?: (opts?: ScrollIntoViewOptions) => void;
-  getBoundingClientRect?: () => DOMRect;
-}

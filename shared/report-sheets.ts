@@ -24,7 +24,6 @@ export const ReportSheets = (function () {
   /* The sheet's padding: the letterhead sits near the top; the content
      column is 720px wide on both papers. */
   var PAD_TOP = 24;
-  var PAD_SIDE = 48;
   var PAD_BOTTOM = 36;
   var PAGE_STYLE_ID = 'report-sheets-page';
 
@@ -41,7 +40,6 @@ export const ReportSheets = (function () {
      never reworded (DECISIONS "Report forms" 5). */
   var GAP = 12;
   var ROW_W = 720;
-  var HALF_W = (ROW_W - GAP) / 2;
   /* One ruled line, from reports.css (.report-ruled repeats every 22px). */
   var LINE_PX = 22;
   /* A v5 (grid) form's rows were 20px; a comment box's chrome about 40px. */
@@ -1015,19 +1013,6 @@ export const ReportSheets = (function () {
     return st;
   }
 
-  function cellWidth(size: string) {
-    return size === 'half' ? HALF_W : ROW_W;
-  }
-
-  /* ── Preview ────────────────────────────────────────────────── */
-  function _applyZoom(preview: HTMLElement, paper: string) {
-    var p = PAPER[paper] || PAPER.letter;
-    var sheetW = p.w * PX_PER_IN;
-    var avail = Math.max(320, preview.clientWidth - 56);
-    var z = Math.min(1, avail / sheetW);
-    preview.style.setProperty('--sheet-zoom', String(Math.round(z * 1000) / 1000));
-  }
-
   function _setPageStyle(paper: string) {
     var style = document.getElementById(PAGE_STYLE_ID);
     if (!style) {
@@ -1037,11 +1022,6 @@ export const ReportSheets = (function () {
     }
     // Sheets carry their own padding, so the page itself has none.
     style.textContent = '@media print { @page { size: ' + paperSize(paper) + '; margin: 0; } }';
-  }
-
-  function clearPageStyle() {
-    var style = document.getElementById(PAGE_STYLE_ID);
-    if (style) style.remove();
   }
 
   function _summary(students: FvStudent[]): RsSummary {
@@ -1081,36 +1061,9 @@ export const ReportSheets = (function () {
     return summary.perStudent[st.id];
   }
 
-  /* Renders every student's sheets into `preview`. Returns a summary
-     { students, sheets, pages, continued: [names], over: [names],
-     noComment: [names], perStudent }. opts.layout lays out one student
-     (One Report's, ReportOne.layoutWith). */
-  function renderPreview(opts: RsPreviewOpts): RsSummary {
-    var preview = opts.preview;
-    var paper = PAPER[opts.paper] ? opts.paper : 'letter';
-    var lay = opts.layout;
-    var stage = _stage(document.body, ROW_W); // as classSummary: measured inside the old preview, a class took 8 s
-    var summary = _summary(opts.students);
-    summary.sideHeight = sideHeight(paper);
-    var html = opts.students
-      .map(function (st) {
-        var r = lay(opts.cid, st, opts.ctx, { paper: paper, stage: stage });
-        _count(summary, st, r).html = r.html;
-        return r.html;
-      })
-      .join('');
-    stage.remove();
-    // html-safe: the students' renders from opts.layout (ReportOne.layoutStudent): ids and names esc()'d, cells from ReportBlocks.renderReportBlock
-    preview.innerHTML = html;
-    preview.classList.add('report-sheets-on');
-    _applyZoom(preview, paper);
-    _setPageStyle(paper);
-    return summary;
-  }
-
-  /* The class laid out, without rendering: the same
-     summary renderPreview returns, minus the HTML. For the fit line while
-     one student is on screen. opts.layout as renderPreview. */
+  /* The class laid out, without rendering, for the fit line while one
+     student is on screen. opts.layout lays out one student
+     (ReportOne.layoutWith). */
   function classSummary(cid: string, students: FvStudent[], ctx: ReportBlockCtx, opts: RsSummaryOpts): RsSummary {
     opts = (opts || {}) as RsSummaryOpts;
     var paper = PAPER[opts.paper] ? opts.paper : 'letter';
@@ -1302,15 +1255,12 @@ export const ReportSheets = (function () {
     hiddenFor: hiddenFor,
     pack: pack,
     sideHeight: sideHeight,
-    cellWidth: cellWidth,
     classSummary: classSummary,
     classSummaryLater: classSummaryLater,
     keeper: keeper,
     keptLayouts: keptLayouts,
     paperSize: paperSize,
-    renderPreview: renderPreview,
     ruleOldCopy: ruleOldCopy,
-    clearPageStyle: clearPageStyle,
     setPageStyle: _setPageStyle,
     // One Report (report-one.js) lays its own cells out with these.
     one: {

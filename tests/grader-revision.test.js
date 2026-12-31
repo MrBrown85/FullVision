@@ -20,7 +20,7 @@
  */
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { U, seedClass, clearClass, closePages } from './helpers/pin-save-paths.js';
+import { U, seedClass, clearClass } from './helpers/pin-save-paths.js';
 
 const CID = U(1);
 const PIECE = U(31); // 2.6 The Conscription Crisis
@@ -125,7 +125,6 @@ beforeEach(() => {
   localStorage.clear();
 });
 afterEach(() => {
-  closePages();
   vi.useRealTimers();
   clearClass(CID);
   localStorage.clear();

@@ -331,7 +331,6 @@ if (typeof window !== 'undefined') {
   window.reportingSchoolYear = reportingSchoolYear;
   window.reportingTermDistrict = reportingTermDistrict;
   window.reportingTermSchools = reportingTermSchools;
-  window.reportingTermSchoolGroups = reportingTermSchoolGroups;
   window.reportingTermPreset = reportingTermPreset;
   window.reportingTermReportNames = reportingTermReportNames;
   window.reportingTermsSchoolMatch = reportingTermsSchoolMatch;

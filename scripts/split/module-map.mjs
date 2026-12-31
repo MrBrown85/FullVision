@@ -10,8 +10,7 @@
 //
 // For every top-level statement of the file: its lines, the names it declares, which of the file's other names it
 // reads, assigns or changes in place, and what it reads from its imports and from the global table. For every name:
-// each app file that imports it, and each that reads it as a global (bare, or on window). scripts/split/map.mjs
-// does this for a classic script; this one reads a module, with its types blanked (scripts/source-code.mjs).
+// each app file that imports it, and each that reads it as a global (bare, or on window).
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';

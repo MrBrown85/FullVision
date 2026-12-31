@@ -189,15 +189,6 @@ export const PROF_LABELS: Record<number, string> = {
 // Insufficient Evidence, as BC reports say it: nothing scored yet.
 export const PROF_CODES: Record<number, string> = { 0: 'IE', 1: 'EMG', 2: 'DEV', 3: 'PRF', 4: 'EXT' };
 
-/* Rubric Levels: the order a class draws the four levels, wherever it draws
-   them (scoring cards, the rubric editor, printed rubrics, reports, the
-   phone). 'desc' puts Extending first (left or top), the default; 'asc'
-   puts Emerging first. Per class: course.level_order on the server,
-   `levelOrder` in the class's course config here. Math in calc.js and the
-   stored shape of a rubric never follow it; only what is drawn does.
-   Keyboard shortcuts stay tied to the level: 1 is always Emerging and 4
-   always Extending, wherever the button sits. */
-export const LEVEL_ORDER_DEFAULT = 'desc';
 export function levelOrder(course: { levelOrder?: string; level_order?: string } | null | undefined): number[] {
   var v = course && (course.levelOrder || course.level_order);
   return v === 'asc' ? [1, 2, 3, 4] : [4, 3, 2, 1];
@@ -666,14 +657,9 @@ export function addedAssessmentTypes(assessments: Array<{ evidenceType?: string 
   });
 }
 
-export const CATEGORY_REQUIRED_HINT =
-  'This class has categories, so each assignment needs one to count toward the grade.';
 export const NEEDS_CATEGORY_LABEL = 'Needs a Category';
 export const NEEDS_CATEGORY_TIP =
   'This class has categories, so this work needs one. Edit the assignment to choose one.';
-if (typeof window !== 'undefined') {
-  window.categoryTintByIndex = categoryTintByIndex;
-}
 export const PROF_COLORS: Record<number, string> = {
   0: '#bbb',
   1: 'var(--score-1)',
@@ -806,13 +792,11 @@ export const _AVATAR_COLORS = [
 ];
 
 export const CONFIDENCE_LABELS = { 1: 'Beginning', 2: 'Growing', 3: 'Confident', 4: 'Leading' };
-export const CONFIDENCE_COLORS = { 1: 'var(--score-1)', 2: 'var(--score-2)', 3: 'var(--score-3)', 4: 'var(--score-4)' };
 
 /* ── Learner Profile: Observation dimensions & constants ──── */
 /* Two groups: Learning Dispositions (how they learn) + Relational & Identity (who they are) */
 export const LEARNING_DIMS = ['engagement', 'curiosity', 'selfRegulation', 'resilience'];
 export const RELATIONAL_DIMS = ['belonging', 'identity', 'collaboration', 'respect', 'responsibility'];
-export const OBS_DIMS = LEARNING_DIMS.concat(RELATIONAL_DIMS);
 export const OBS_LABELS = {
   engagement: 'Engagement',
   curiosity: 'Curiosity & Exploration',
@@ -823,28 +807,6 @@ export const OBS_LABELS = {
   collaboration: 'Collaboration',
   respect: 'Respect',
   responsibility: 'Responsibility & Reciprocity',
-};
-export const OBS_SHORT = {
-  engagement: 'Eng',
-  curiosity: 'Curious',
-  selfRegulation: 'Self-Reg',
-  resilience: 'Resil',
-  belonging: 'Belong',
-  identity: 'Identity',
-  collaboration: 'Collab',
-  respect: 'Respect',
-  responsibility: 'Respons.',
-};
-/* How often a student shows a disposition: one scale, used by the Term
-   Questionnaire's pills and the printed report. Developing means proficiency
-   only (DECISIONS "Report forms" 12). */
-export const OBS_LEVEL_LABELS = { 0: 'Not Rated', 1: 'Rarely', 2: 'Sometimes', 3: 'Usually', 4: 'Consistently' };
-export const OBS_LEVEL_COLORS = {
-  0: 'var(--text-3)',
-  1: 'var(--score-1)',
-  2: 'var(--score-2)',
-  3: 'var(--score-3)',
-  4: 'var(--score-4)',
 };
 
 export const OBS_SENTIMENTS = {
@@ -894,14 +856,6 @@ export function obsPrivateLabelHtml(ob: ObsPrivacy | null | undefined): string {
   }
   return '<span class="obs-private" title="Private: never printed or sent home">' + lock + 'Private</span>';
 }
-
-export const OBS_CONTEXTS = {
-  'whole-class': { label: 'Whole class' },
-  'small-group': { label: 'Small group' },
-  independent: { label: 'Independent' },
-  presentation: { label: 'Presentation' },
-  discussion: { label: 'Discussion' },
-};
 
 /* A follow-up's quick choices, in the order the chips show (Colin, Nov 17).
    Resolved closes a Concern. The keys are observation.follow_up_kind. */
@@ -978,51 +932,6 @@ export const WIDGET_KEYS = WIDGET_REGISTRY.map(function (w) {
   return w.key;
 });
 
-/* ── Social / Character Traits ────────────────────────────── */
-export const SOCIAL_TRAITS_POSITIVE = [
-  { id: 'leader', label: 'Leader' },
-  { id: 'collaborative', label: 'Collaborative' },
-  { id: 'independent', label: 'Independent' },
-  { id: 'peer-mentor', label: 'Peer Mentor' },
-  { id: 'risk-taker', label: 'Risk Taker' },
-  { id: 'reflective', label: 'Reflective' },
-  { id: 'creative', label: 'Creative Thinker' },
-  { id: 'persistent', label: 'Persistent' },
-  { id: 'organized', label: 'Organized' },
-  { id: 'empathetic', label: 'Empathetic' },
-  { id: 'curious', label: 'Curious' },
-  { id: 'respectful', label: 'Respectful' },
-  { id: 'positive-attitude', label: 'Positive Attitude' },
-  { id: 'detail-oriented', label: 'Detail-Oriented' },
-  { id: 'advocate', label: 'Self-Advocate' },
-];
-export const SOCIAL_TRAITS_CONCERN = [
-  { id: 'needs-support', label: 'Needs Support' },
-  { id: 'often-late', label: 'Often Late' },
-  { id: 'device-issue', label: 'Device Issue' },
-  { id: 'reminders-focus', label: 'Reminders to Focus' },
-  { id: 'often-absent', label: 'Often Absent' },
-  { id: 'incomplete-work', label: 'Incomplete Work' },
-  { id: 'disorganized', label: 'Disorganized' },
-  { id: 'off-task', label: 'Off-Task Behaviour' },
-  { id: 'social-conflicts', label: 'Social Conflicts' },
-  { id: 'low-confidence', label: 'Low Confidence' },
-  { id: 'avoids-challenges', label: 'Avoids Challenges' },
-  { id: 'rushed-work', label: 'Rushes Work' },
-];
-export const SOCIAL_TRAITS_POSITIVE_IDS = new Set(
-  SOCIAL_TRAITS_POSITIVE.map(function (t) {
-    return t.id;
-  }),
-);
-export const SOCIAL_TRAITS_CONCERN_IDS = new Set(
-  SOCIAL_TRAITS_CONCERN.map(function (t) {
-    return t.id;
-  }),
-);
-
-/* ── Shared HTML: Unified Toolbar ──────────────────────────── */
-export const TB_SIDEBAR_SVG = `<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="2.5" width="13" height="11" rx="2"/><line x1="5.5" y1="2.5" x2="5.5" y2="13.5"/></svg>`;
 /* Line icons for buttons and search fields. The app uses no emoji: text
    labels first, these where a control needs a glyph. */
 export const _LINE_SVG =
@@ -1087,15 +996,6 @@ export const LINE_ICONS = {
     _LINE_SVG +
     '<rect x="1.5" y="2.5" width="13" height="3.5" rx="1"/><path d="M2.5 6v6.5a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V6"/><path d="M6.5 9h3"/></svg>',
 };
-export const TB_PAGES = [
-  { id: 'dashboard', label: 'Dashboard', href: '/dashboard' },
-  { id: 'assignments', label: 'Assignments', href: '/assignments' },
-  // Drawn only while the build switch is on (renderDock in teacher/ui.js).
-  { id: 'bulletins', label: 'Bulletins', href: '/bulletins', flag: 'bulletins' },
-  { id: 'observations', label: 'Observations', href: '/observations' },
-  { id: 'spreadsheet', label: 'Gradebook', href: '/gradebook' },
-  { id: 'reports', label: 'Reporting', href: '/reports' },
-];
 
 /* ── Idempotent write RPCs ──────────────────────────────────── */
 /* Server-side write paths that accept an optional `p_idempotency_key uuid`
@@ -1207,9 +1107,7 @@ export const KEYBOARD_SHORTCUTS = [
 
 // The bridge: the classic files read these as globals until each imports them.
 Object.assign(window, {
-  PRONOUNS_OPTIONS,
   BC_DESIGNATIONS,
-  SUPPORT_FLAGS,
   designationInfo,
   PROF_LABELS,
   PROF_CODES,
@@ -1224,8 +1122,6 @@ Object.assign(window, {
   isDibelsScored,
   DIBELS_COURSE_TAGS,
   courseOffersDibels,
-  DIBELS_CUTS,
-  DIBELS_PERIOD_NAMES,
   DIBELS_LEVELS,
   dibelsAccuracy,
   dibelsMazeAdjusted,
@@ -1249,13 +1145,9 @@ Object.assign(window, {
   assessmentTypeKey,
   assessmentTypeOf,
   assessmentTypeLabel,
-  isAddedAssessmentType,
   addedAssessmentTypes,
-  CATEGORY_REQUIRED_HINT,
-  NEEDS_CATEGORY_LABEL,
   NEEDS_CATEGORY_TIP,
   PROF_COLORS,
-  tintText,
   PROF_TINT,
   CORE_COMPETENCIES,
   getCoreCompetency,
@@ -1265,8 +1157,6 @@ Object.assign(window, {
   BC_LETTER_BAND_PERCENTS,
   SUBJECT_COLOURS,
   _AVATAR_COLORS,
-  CONFIDENCE_LABELS,
-  CONFIDENCE_COLORS,
   LEARNING_DIMS,
   RELATIONAL_DIMS,
   OBS_LABELS,
@@ -1275,16 +1165,11 @@ Object.assign(window, {
   isReflectionObservation,
   isPrivateObservation,
   obsPrivateLabelHtml,
-  OBS_CONTEXTS,
   OBS_FOLLOW_UP_KINDS,
   OBS_STARTER_SUGGESTIONS,
-  obsTagColor,
   WIDGET_REGISTRY,
   WIDGET_KEYS,
-  TB_SIDEBAR_SVG,
-  _LINE_SVG,
   LINE_ICONS,
-  TB_PAGES,
   FV_IDEMPOTENT_RPCS,
   FV_CACHE_FIRST,
   KEYBOARD_SHORTCUTS,

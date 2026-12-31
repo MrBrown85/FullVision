@@ -4,7 +4,7 @@ Stop sharing code through global names and tag order: each file imports what it 
 
 ## Where It Stands
 
-**Slices 0 to 10 are built and released** (released in #2715 and #2743): one queue for every tag, tools that read modules, the converter (`scripts/modules/convert.mjs`), `shared/`, the grade math, the data layer, the phone, the student page, the desktop with on-demand `import()` loaders, and one entry module per page (slice 10: the phone #2721, the student page #2722, the early files #2729, the desktop with the sign-in and health pages #2731). The files are now `.ts`.
+**Slices 0 to 10 are built and released** (released in #2715 and #2743): one queue for every tag, tools that read modules, the converter, `shared/`, the grade math, the data layer, the phone, the student page, the desktop with on-demand `import()` loaders, and one entry module per page (slice 10: the phone #2721, the student page #2722, the early files #2729, the desktop with the sign-in and health pages #2731). The files are now `.ts`.
 
 **Slice 11, bridges off, is under way.** The unbridge tool (`scripts/modules/unbridge.mjs`) and every bridge that nothing read are off (#2744, #2782, #2783, released). On Dec 16 `npm run debt` counted 2,874 names a module still puts on `window` and 1,381 `typeof` checks for a name from another file.
 
@@ -39,7 +39,6 @@ In batches as callers finish, one lane, each batch cut from fresh `main`:
 
 - **Entries are generated, never edited by hand.** `scripts/modules/entry.mjs` turns a page's module tags into one entry module that imports the same files in the same order, and rewrites the page to load it. It can be re-run on a fresh `main`, so a conflict on a page is solved by running it again. It refuses what it cannot prove safe (a classic file between modules that reads an app name as it loads, an import cycle that does work as it loads, a tag it does not recognise). `--prove` checks the order.
 - **The guard.** `shared/entry-guard.js`, a classic tag before the entry, shows Could Not Open with Try Again when a file fails, throws or does not arrive. On the student page it speaks in a student's words (`data-fv-words="student"`).
-- **Early files.** A page named in `scripts/modules/entry-page.mjs` `EARLY` gets an early list (`entry-early.mjs`): its first files, which the guard starts with `import()` the moment it runs, so the session and the outbox start before the last file arrives. The entry still imports every file, early ones first.
 - **Never split an entry with a second `import()` for "the rest":** it runs after DOMContentLoaded, `load` and the first `pageshow`, and files that listen for those never hear them (tried and dropped).
 - **Unit tests do not import a page's entry** (it starts the app); `tests/setup.js` reads the list from the entry.
 

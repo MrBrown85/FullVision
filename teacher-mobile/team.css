@@ -1,5 +1,4 @@
-/* Groups Asking on the phone (artboard 72): the Grade tab's pill and the sheet. Behind the build flag workTogether.
-   Faces and colours are shared/team.css's. */
+/* Groups Asking on the phone (artboard 72): the Grade tab's pill and the sheet. Behind the build flag workTogether. */
 .m-tg-team {
   height: 28px;
   display: inline-flex;
@@ -74,13 +73,32 @@
   align-items: center;
   gap: 10px;
 }
-.m-team-who .team-faces .tt-face {
+.team-faces {
+  display: flex;
+}
+.tt-face {
+  flex: none;
   width: 30px;
   height: 30px;
   margin-right: -8px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--surface);
+  color: #fff;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
-.m-team-who .team-faces .tt-face + .tt-face {
-  margin-left: 0;
+/* The artboards' colour by person (artboard 15); a group shows three faces. */
+.team-face-0 {
+  background: #0066cc;
+}
+.team-face-1 {
+  background: #7c4dcc;
+}
+.team-face-2 {
+  background: #00838f;
 }
 .m-team-text {
   flex: 1;

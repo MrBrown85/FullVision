@@ -9,8 +9,7 @@
 // (a `defer` tag between two modules), which entry-checks.mjs judges.
 import path from 'node:path';
 import * as acorn from 'acorn';
-import { scriptTags, srcPath } from '../split/plain.mjs';
-import { importPath, isAppFile } from './repo.mjs';
+import { importPath, isAppFile, scriptTags, srcPath } from './repo.mjs';
 import { ENTRY_ATTR, GENERATED_MARK } from './entry-list.mjs';
 
 /** The four pages, in the order slice 10 takes them (the phone first). */
@@ -21,19 +20,9 @@ export const GUARD = 'shared/entry-guard.js';
 /** The pages whose guard speaks to someone other than a teacher: its tag carries data-fv-words, and the guard picks
     its words by it (shared/entry-guard.js). */
 export const GUARD_WORDS = { 's/index.html': 'student' };
-/** Each page's last early file: the page's files up to and including it start the moment the guard runs, from their
-    own short list (earlyRelOf), instead of after every file has arrived (docs/plans/es-modules-plan.md, "Early
-    files"). The desktop's and the phone's: the loading line (loading-screen.js), the outbox's IndexedDB
-    (outbox-store.js) and the session's restore (supabase.js). A page not named has none: the student page starts
-    nothing early (its first frame is the page's own HTML, its loading line starts when s/student.ts draws, and it has
-    no outbox or session); the sign-in and health pages load five files and two, and draw nothing until the last. */
-export const EARLY = { 'teacher-mobile/index.html': 'shared/supabase.ts' };
-/** The early list beside a page's entry: teacher-mobile/entry-early.js. */
-export const earlyRelOf = entryRel => entryRel.replace(/\.js$/, '-early.js');
 /** The guard's tag for `page`, written from the site's root with `prefix`. */
 export const guardTag = (page, prefix) =>
-  `<script src="${prefix}${GUARD}"${GUARD_WORDS[page] ? ` data-fv-words="${GUARD_WORDS[page]}"` : ''}` +
-  `${EARLY[page] ? ` data-fv-early="${prefix}${earlyRelOf(entryRelOf(page))}"` : ''}></script>`;
+  `<script src="${prefix}${GUARD}"${GUARD_WORDS[page] ? ` data-fv-words="${GUARD_WORDS[page]}"` : ''}></script>`;
 /** The stylesheet the guard's screen needs, and the mark on the link the generator writes for it into the head of a
     page that has no loading screen of its own (the sign-in and health pages): fetched with the page, so a connection
     that drops later still shows a styled screen. */
@@ -221,23 +210,6 @@ export function entryText(page, entryRel, run) {
   return lines.join('\n');
 }
 
-/** The early list's text: the first files of `run`, in order. The guard starts it with import() as soon as it runs;
-    the entry imports the same files first, and a module runs once, so each runs once and in the same order. */
-export function earlyText(page, earlyRel, run) {
-  const lines = [
-    '// @ts-check',
-    GENERATED_MARK,
-    `// ${page}'s early files: the first ${run.length} its entry imports, in the same order. shared/entry-guard.js starts`,
-    "// this list with import() the moment it runs, so these files run as soon as they arrive, before the page's other",
-    '// files have; the entry imports them first too, and the browser runs each file once (docs/plans/es-modules-plan.md,',
-    '// "Early files"). scripts/modules/entry.mjs writes it from entry-page.mjs EARLY; never edit it by hand.',
-    '',
-    ...run.map(item => `import '${importPath(earlyRel, item.rel)}';`),
-    '',
-  ];
-  return lines.join('\n');
-}
-
 /** The entry's second line. An entry with it is the generator's to write again: on a page with no tag for it (main's
     page, taken whole after a merge that conflicted), entry.mjs writes it afresh from the page's module tags. */
 export { GENERATED_MARK };
@@ -280,26 +252,6 @@ export function readEntry(text, entryRel) {
     prevLine = st.loc.end.line;
   }
   return { items, problems };
-}
-
-/** Each page's entry that imports `mainRel`, with an import line for `pieceRel` put right before that file's (above
-    its `//` notes, which stay with it): [{ entryRel, text }]. A split's new module goes there (scripts/split/cut.mjs),
-    where its tag went before the entries: run before the file it was cut from, which imports it anyway. An entry
-    that does not import `mainRel`, or imports `pieceRel` already, is left out. `read` gives a file's text or null. */
-export function entriesWithPiece(read, mainRel, pieceRel) {
-  const out = [];
-  for (const entryRel of ENTRY_PAGES.map(entryRelOf)) {
-    const text = read(entryRel);
-    if (text === null) continue;
-    const lines = text.split('\n');
-    const piece = `import '${importPath(entryRel, pieceRel)}';`;
-    let at = lines.indexOf(`import '${importPath(entryRel, mainRel)}';`);
-    if (at < 0 || lines.includes(piece)) continue;
-    while (at > 0 && lines[at - 1].startsWith('//')) at--;
-    lines.splice(at, 0, piece);
-    out.push({ entryRel, text: lines.join('\n') });
-  }
-  return out;
 }
 
 /** `html` with every cut range out and the guard and entry tags where the last module tag was. */

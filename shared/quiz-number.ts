@@ -107,7 +107,6 @@ Object.assign(window, {
   quizNumberRead,
   quizStudentBody,
   quizNumberUnit,
-  quizNumberFigure,
   quizNumberFractions,
   quizNumberReadBack,
   quizNumberWords,

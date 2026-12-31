@@ -167,13 +167,6 @@ export function withFreshLearningMapIds(map: FvLearningMap | null | undefined) {
   return copy;
 }
 
-export function resetLearningMap(cid: string) {
-  _cache.learningMaps[cid] = _builtInLearningMap(cid); // ref change auto-busts tag/section caches
-  // v2: local-only reset. The legacy config_learning_maps table was dropped;
-  // the structural learning-map RPCs (upsert_subject / delete_section / etc.)
-  // now live under window.v2.* and are called from the UI directly.
-  ClassCopies.remove('learningmap', cid);
-}
 export function ensureCustomLearningMap(cid: string) {
   // getLearningMap handles migration, so use it as the source
   var map = getLearningMap(cid);
@@ -720,14 +713,6 @@ type FoundGroup = FvCompetencyGroup | undefined;
 export function getCompetencyGroupById(cid: string, gid: string): FoundGroup {
   return (getCompetencyGroups(cid) as FvCompetencyGroup[]).find(g => g.id === gid);
 }
-export function setSectionGroup(cid: string, sectionId: string, groupId: string | null | undefined) {
-  var map: FvLearningMap = ensureCustomLearningMap(cid);
-  var sec = (map.sections || []).find(s => s.id === sectionId);
-  if (!sec) return;
-  if (groupId) sec.groupId = groupId;
-  else delete sec.groupId;
-  saveLearningMap(cid, map);
-}
 export function getGroupedSections(cid: string): {
   groups: { group: FvCompetencyGroup; sections: FvSection[] }[];
   ungrouped: FvSection[];
@@ -746,47 +731,6 @@ export function getGroupedSections(cid: string): {
     else ungrouped.push(sec);
   });
   return { groups: groups.map(g => groupMap[g.id]), ungrouped: ungrouped };
-}
-export function addCustomSection(
-  cid: string,
-  opts: {
-    subject?: string;
-    label?: string;
-    color?: string;
-    text?: string;
-    groupId?: string | null;
-    i_can_statements?: string[];
-  },
-) {
-  var map: FvLearningMap = ensureCustomLearningMap(cid);
-  var id = 'custom_' + uid();
-  var sub = map.subjects && map.subjects[0] ? map.subjects[0].id : '';
-  var color = (map.subjects && map.subjects[0] ? map.subjects[0].color : '#6366f1') as string;
-  var sec: FvSection = {
-    id: id,
-    subject: opts.subject || sub,
-    name: opts.label || 'Custom Standard',
-    shortName: opts.label || 'Custom',
-    color: opts.color || color,
-    _custom: true,
-    tags: [
-      {
-        id: id,
-        label: opts.label || 'Custom Standard',
-        text: opts.text || '',
-        color: opts.color || color,
-        subject: opts.subject || sub,
-        name: opts.label || 'Custom Standard',
-        shortName: opts.label || 'Custom',
-        i_can_statements: opts.i_can_statements || [],
-      },
-    ],
-  };
-  if (opts.groupId) sec.groupId = opts.groupId;
-  if (!map.sections) map.sections = [];
-  map.sections.push(sec);
-  saveLearningMap(cid, map);
-  return sec;
 }
 export function removeSection(cid: string, sectionId: string) {
   var map: FvLearningMap = ensureCustomLearningMap(cid);
@@ -864,14 +808,11 @@ export function getSectionForTag(cid: string, tagId: string | null | undefined) 
 Object.assign(window, {
   saveLearningMap,
   withFreshLearningMapIds,
-  ensureCustomLearningMap,
   mergeRemovedSectionsFromServer,
-  resolveLearningMapId,
   _learningMapTags,
   _patchLearningMapEntityId,
   _learningMapSignatures,
   saveCompetencyGroups,
-  setSectionGroup,
 });
 
 // The bridge for names another file or a test sets, or reads while this file sets them again: a getter and setter on

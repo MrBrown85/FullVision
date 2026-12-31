@@ -79,37 +79,6 @@ export async function loadCurriculumIndex() {
   }
 }
 
-export function getCoursesByGrade(grade: unknown) {
-  if (!CURRICULUM_INDEX) return [];
-  const results = [];
-  for (const [shortTag, course] of Object.entries(CURRICULUM_INDEX)) {
-    if (course.grade === grade) {
-      let competencyCount = 0;
-      for (const cat of course.categories || []) {
-        competencyCount += (cat.competencies || []).length;
-      }
-      results.push({
-        short_tag: shortTag,
-        course_name: course.course_name,
-        subject: course.subject,
-        competencyCount: competencyCount,
-        categoryCount: (course.categories || []).length,
-        statementCount: competencyCount,
-      });
-    }
-  }
-  return results.sort((a, b) => a.course_name.localeCompare(b.course_name));
-}
-
-export function getSubjectsByGrade(grade: unknown) {
-  if (!CURRICULUM_INDEX) return [];
-  const subjects: Set<string> = new Set();
-  for (const course of Object.values(CURRICULUM_INDEX)) {
-    if (course.grade === grade) subjects.add(course.subject);
-  }
-  return [...subjects].sort();
-}
-
 /* The class's learning map from the BC curriculum courses it links to.
    One section per competency, named from the bank's short_label (one name
    per competency). A category marked folder: true becomes a folder holding
@@ -329,10 +298,7 @@ export function _curriculumCategoryShortName(name: string | null | undefined) {
 // The bridge: the classic files read these as globals until each imports them.
 Object.assign(window, {
   loadCurriculumIndex,
-  getCoursesByGrade,
-  getSubjectsByGrade,
   buildLearningMapFromTags,
-  curriculumCompKey,
   curriculumGradingDefaults,
 });
 

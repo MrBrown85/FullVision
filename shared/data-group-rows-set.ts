@@ -383,9 +383,7 @@ export function _rekeyGroupRows(cid: string, kind: string, localId: string, serv
 
 // The bridge: the classic files read these as globals until each imports them.
 Object.assign(window, {
-  _groupRowValue,
   backToGroupRowMoves,
-  groupRowMovesOn,
   setRowForEachStudent,
   backToGroupOnRowSource,
   setApartOnRow,

@@ -1,7 +1,7 @@
 /**
  * The new Dashboard's cards (data-api/work.ts, data-api/glance.ts, features/dashboard/model) against today's top bar
  * (teacher/dash-overview.ts, dash-insights.ts) on Demo Mode's class: every number, grade and word the same, in all three
- * grading styles; and on classes fast-check makes up (tests/helpers/dashboard-classes.js; FC_RUNS sets how many). It goes when the old page does.
+ * grading styles.
  */
 import { runInThisContext } from 'node:vm';
 import './setup.js';
@@ -17,7 +17,7 @@ const wasDemo = window.isDemoMode;
 const ids = () => getStudents(CID).map(({ id }) => id);
 
 beforeAll(() => runInThisContext(appSource('shared/seed-data.js')));
-/** Demo Mode's class as it comes: nothing left of the test, or the made-up class, before. */
+/** Demo Mode's class as it comes: nothing left of the test before. */
 function startOver() {
   Object.keys(COURSES).forEach(cid => _clearCourseLocalState(cid));
   localStorage.clear();

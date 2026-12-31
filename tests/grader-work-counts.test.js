@@ -12,7 +12,7 @@
  */
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { U, seedClass, clearClass, closePages } from './helpers/pin-save-paths.js';
+import { U, seedClass, clearClass } from './helpers/pin-save-paths.js';
 
 const CID = U(1);
 const PIECE = U(31); // 2.6 The Conscription Crisis: Students Send Photos
@@ -101,7 +101,6 @@ beforeEach(() => {
   localStorage.clear();
 });
 afterEach(() => {
-  closePages();
   clearClass(CID);
   localStorage.clear();
   window.isDemoMode = wasDemo;

@@ -121,7 +121,7 @@ export async function loadDibelsScores(cid: string) {
 }
 
 // The bridge: the classic files read these as globals until each imports them.
-Object.assign(window, { DIBELS_PERIODS, _DIBELS_FIELDS, loadDibelsScores });
+Object.assign(window, { DIBELS_PERIODS, loadDibelsScores });
 
 // The bridge for names another file or a test sets, or reads while this file sets them again: a getter and setter on
 // window, so every file reads and writes this module's one variable (rules.mjs, SHARED_VARIABLES and TEST_SEAMS).

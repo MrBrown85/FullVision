@@ -1,15 +1,10 @@
-// What shared/data.ts sets for other files to use through its bridge, as the type check sees it: the module's own
-// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
 declare var getSyncDotState: typeof import('../../../shared/data-sync-status.ts').getSyncDotState;
-declare var _rerenderDeferred: typeof import('../../../shared/data.ts')._rerenderDeferred;
 declare var _invalidateAndRerender: typeof import('../../../shared/data.ts')._invalidateAndRerender;
 declare var courseDayOf: typeof import('../../../shared/data.ts').courseDayOf;
 declare var courseToday: typeof import('../../../shared/data.ts').courseToday;
 declare var retryActiveCourseLoad: typeof import('../../../shared/data-class-loading.ts').retryActiveCourseLoad;
 declare var COURSES: typeof import('../../../shared/data.ts').COURSES;
-declare var _studentWorkRekeyed: typeof import('../../../shared/data.ts')._studentWorkRekeyed;
 declare var v2: typeof import('../../../shared/data-server-calls.ts').v2;
-declare var GB: typeof import('../../../shared/data.ts').GB;
 
 interface Window {
   __MOBILE?: boolean;
