@@ -122,6 +122,9 @@ export const pointsOfLevel = (value: number, scale: Scale): number =>
 /** The whole level a value reads as: the figure as it is printed, rounded. 2.47 prints 2.5 and is 3; 2.44 is 2. */
 export const levelRead = (value: number): Level => toLevel(wholeNumber(oneDecimal(value)));
 
+/** The whole level whose colour a figure has on the phone. None for one past the four levels. */
+export const colourLevel = (value: number): Level => (oneDecimal(value) >= 4.5 ? 0 : levelRead(value));
+
 /** Whether a level reads Proficient or better. */
 export const isProficient = (value: number): boolean => levelRead(value) >= 3;
 

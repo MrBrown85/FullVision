@@ -1,10 +1,8 @@
 // The Work Wall: every student's work on one assessment, side by side, with how each stands and the level they have. It can
 // be looked at by one criterion of the rubric, or by one competency. The teacher's own view: a grade not returned is in it.
 import type { WallRow, WallViews } from '../data-api/workWall.ts';
-import { cellOf, levelOnRow } from '../layer/grades/cell.ts';
-import type { Piece } from '../layer/grades/graded-class.ts';
-import type { Grades } from '../layer/grades/grades.ts';
-import { competencyLevel, isOut, outOfFor } from '../layer/grades/piece.ts';
+import { levelOnRow, outOfFour } from '../layer/grades/cell.ts';
+import { competencyLevel, isOut } from '../layer/grades/piece.ts';
 import { levelRead } from '../layer/grades/scale.ts';
 import { levelText } from '../layer/grades/words.ts';
 import { readAssessment } from './assessments.ts';
@@ -38,13 +36,6 @@ export const readWallViews = kept((classId: ClassId, id: AssessmentId): WallView
 type WallMark = Pick<WallRow, 'mark' | 'level' | 'worth'>;
 const UNMARKED: WallMark = { mark: '', level: 0, worth: 0 };
 
-/** The level out of 4, to put them in order by. */
-function worthOf(grades: Grades, studentId: StudentId, piece: Piece): number {
-  const cell = cellOf(grades, studentId, piece);
-  if (cell.kind === 'level') return cell.value;
-  return cell.kind === 'points' ? (cell.points / (outOfFor(piece, grades.mark(studentId, piece)) || 100)) * 4 : 0;
-}
-
 /** On one criterion or competency alone. A mark that isn't a level, such as Missing, still shows. */
 function markBy(classId: ClassId, studentId: StudentId, { id }: Assessment, by: string): WallMark {
   return onPiece(classId, id, UNMARKED, (grades, piece) => {
@@ -60,7 +51,7 @@ function markBy(classId: ClassId, studentId: StudentId, { id }: Assessment, by: 
 
 const wholeMark = (classId: ClassId, studentId: StudentId, piece: Assessment): WallMark => ({
   ...cornerOf(classId, studentId, piece),
-  worth: onPiece(classId, piece.id, 0, (grades, own) => worthOf(grades, studentId, own)),
+  worth: onPiece(classId, piece.id, 0, (grades, own) => outOfFour(grades, studentId, own)),
 });
 
 function rowsOf(classId: ClassId, id: AssessmentId, by: string, students: readonly StudentId[]): readonly WallRow[] {

@@ -2,6 +2,7 @@
 import { accuracyOf, goalsOf, mazeScore } from '../layer/grades/reading.ts';
 import { BC_PERCENTS, LETTERS, pointsPercent, signOn, STEPS, THIRD, USUAL, valueOf } from '../layer/grades/scale.ts';
 import { codeOf, figure, nameOf, percentText, pointsText, signText } from '../layer/grades/words.ts';
+import { esc } from './html.ts';
 
 export interface Course {
   id: string;
@@ -500,7 +501,7 @@ export function parsePointsInput(text: unknown, max: number, saved?: number | nu
 export function pointsPctHtml(v: number | null | undefined, max: number, digits: number | boolean): string {
   if (v == null || !(max > 0)) return '';
   var pct = pointsPercent(v, max);
-  var html = digits ? figure(pct) + '%' : percentText(pct);
+  var html = esc(digits ? figure(pct) + '%' : percentText(pct));
   return v > max ? html + '<span class="gb-pts-bonus">bonus</span>' : html;
 }
 

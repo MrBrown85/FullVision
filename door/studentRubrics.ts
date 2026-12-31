@@ -1,9 +1,8 @@
 // How one student did on each criterion of a rubric, over every assessment that used it, the oldest first.
 import type { RubricLevels } from '../data-api/studentRubrics.ts';
-import { levelOnRow } from '../layer/grades/cell.ts';
+import { averageOnRow, levelOnRow } from '../layer/grades/cell.ts';
 import type { Piece } from '../layer/grades/graded-class.ts';
 import type { Grades } from '../layer/grades/grades.ts';
-import { sum } from '../layer/grades/numbers.ts';
 import { stepNearest } from '../layer/grades/scale.ts';
 import { levelText, stepText } from '../layer/grades/words.ts';
 import { kept } from './changes.ts';
@@ -16,12 +15,6 @@ import type { WorkRubric } from './rubricOf.ts';
 import { rubricOf } from './rubricOf.ts';
 
 export type * from '../data-api/studentRubrics.ts';
-
-/** Each counted its Factor times, as every average of levels is. */
-function meanOf(scores: readonly { readonly value: number; readonly piece: Piece }[]): number {
-  const times = sum(scores.map(({ piece }) => piece.factor));
-  return times > 0 ? sum(scores.map(({ value, piece }) => value * piece.factor)) / times : 0;
-}
 
 function criterionOf(
   grades: Grades,
@@ -39,7 +32,7 @@ function criterionOf(
       full: value === null ? '' : levelText(grades.of, value),
     })),
     moved: movedIn(grades.of, scores),
-    average: levelIn(grades.of, meanOf(scores)),
+    average: levelIn(grades.of, averageOnRow(scores)),
   };
 }
 

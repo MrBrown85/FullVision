@@ -5,7 +5,7 @@ import { readClassDetails } from '../data-api/classDetails.ts';
 import { readPicker } from '../data-api/classes.ts';
 import { toClassId } from '../data-api/ids.ts';
 import { isDemo } from '../data-api/open.ts';
-import { levelRead } from '../layer/grades/scale.ts';
+import { colourLevel } from '../layer/grades/scale.ts';
 import { codeRead } from '../layer/grades/words.ts';
 
 export const MComponents = (function () {
@@ -410,7 +410,7 @@ export const MComponents = (function () {
 
   /* ── Proficiency color (CSS var resolved) ──────────────────── */
   function profBg(level: number): string {
-    return PROF_COLORS[levelRead(level)];
+    return PROF_COLORS[colourLevel(level)];
   }
 
   /* ── Offline detection ─────────────────────────────────────── */

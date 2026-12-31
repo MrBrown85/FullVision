@@ -28,7 +28,7 @@ const keep = (key: string, answer: WorkAnswer): boolean => {
   return true;
 };
 /** From now on it does. Asked for by name, as each app starts: left to loading this file, it went with the last import of it
-    (docs/testing.md, "What a build does by loading"). */
+    (docs/testing.md, "What a build does by loading a file"). */
 export const keepRefusedWork = (): void => {
   keptWork.keep = keep;
 };
