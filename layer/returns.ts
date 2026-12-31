@@ -8,6 +8,7 @@ import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import type { Markups } from './markups.ts';
 import { revisionIn } from './revision.ts';
 import type { Revision } from './revision.ts';
+import type { Things } from './things.ts';
 import { copyOf } from './view.ts';
 import type { Cell } from './work.ts';
 
@@ -30,6 +31,12 @@ export interface Returns {
     classId: ClassId,
     cell: Cell,
   ): (Revision & { readonly state: 'open' | 'sent' | 'grading' | 'returned' }) | null;
+}
+
+/** Whether students see a grade only once it is returned. */
+export function holdsGrades(things: Pick<Things, 'read'>, classId: ClassId): boolean {
+  const its = things.read(classId, 'class', classId);
+  return Boolean(its?.studentPage) && its?.returns === 'on_return';
 }
 
 interface Needs {

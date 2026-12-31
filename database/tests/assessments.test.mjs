@@ -3,11 +3,12 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, before, test } from 'node:test';
+import { markKey } from '../../layer/change.ts';
 import { openNoSchool } from '../../layer/no-school.ts';
 import { editsOf } from '../../layer/things.ts';
 import { server } from './server.mjs';
 import { addClass, addStudent, addTeacher, change, deviceFor, hoursAgo, stored } from './world.mjs';
-import { TODAY, workApp } from './work-app.mjs';
+import { handIn, TODAY, workApp } from './work-app.mjs';
 
 let stop = () => {};
 let mine, laptop, phone;
@@ -217,6 +218,38 @@ test('work given a rubric has each level on the rows about its competency, with 
   assert.equal(await has('line', { criterion: mine.method }), 'Clear steps');
   assert.deepEqual(await has('level', { criterion: mine.results }), { level: 2, sign: 0 });
   assert.deepEqual(await has('level', competency), { level: 3, sign: 1 });
+});
+
+test('work given a rubric leaves a returned mark returned, and one changed since, or with marks on its pages, waiting', async () => {
+  const { ada, ben, competency } = mine;
+  const cal = await addStudent(mine, 'Cal');
+  const dee = await addStudent(mine, 'Dee');
+  const device = deviceFor(mine.owner, mine);
+  await device.send([change(editsOf('class', mine.id, { studentPage: true, returns: 'on_return' }))]);
+  await laptop.app.send();
+  const { id } = laptop.work.make(mine.id, { title: 'Talk', scoring: 'levels', competencies: [competency] });
+  const rows = laptop.lab().rows.map(row => ({ ...row, competencies: [competency] }));
+  laptop.rubrics.save(mine.id, { ...laptop.lab(), rows });
+  const put = (student, level) => ({ student, work: id, part: 'level', competency, put: { level, sign: 0 } });
+  laptop.app.add(mine.id, [put(ada, 3), put(ben, 2), put(cal, 1), put(dee, 4)]);
+  laptop.returns.give(mine.id, id, [ada, ben, cal]);
+  await laptop.app.send();
+  laptop.app.add(mine.id, [put(ben, 4)]);
+  const page = await handIn(laptop, mine, { student: cal, work: id });
+  laptop.markups.save(mine.id, page, [{ id: randomUUID(), put: { type: 'tick', color: 'red', x: 0.1, y: 0.5 } }]);
+  await laptop.app.send();
+  laptop.work.set(mine.id, id, { rubric: mine.rubric });
+  const given = () =>
+    [ada, ben, cal, dee].map(student => {
+      const { returned, parts } = laptop.app.read(mine.id, markKey({ student, work: id }));
+      const onRows = (returned.given ?? []).filter(({ criterion }) => criterion).map(each => each.put.level);
+      return [onRows, Object.values(parts).filter(({ criterion }) => criterion).length];
+    });
+  const those = [[[3, 3], 2], [[], 2], [[], 2], [[], 2]]; // prettier-ignore
+  assert.deepEqual(given(), those);
+  await laptop.app.send();
+  assert.deepEqual(given(), those);
+  assert.equal(laptop.markups.isWaiting(mine.id, id, cal), true);
 });
 
 test('a row set back to the group gives its mark to a member with none, but not to one who is Missing; differing marks stay, each apart; Undo takes it all back', async () => {

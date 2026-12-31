@@ -112,6 +112,39 @@ test('a grade is on the page once it is returned, as it was returned, and hidden
   assert.equal((await read()).grade, null);
 });
 
+test('a returned grade is still on the page when its work is given a rubric, and one not returned stays off it', async () => {
+  const device = await workApp(mine);
+  const competency = { competency: mine.competency };
+  const { id } = device.work.make(mine.id, { title: 'Talk', scoring: 'levels', competencies: [mine.competency] });
+  const rows = device.lab().rows.map(row => ({ ...row, competencies: [mine.competency] }));
+  device.rubrics.save(mine.id, { ...device.lab(), rows });
+  const put = (student, part, value) => ({ student, work: id, part, ...competency, put: value });
+  const words = said('Clear steps.');
+  device.app.add(mine.id, [
+    put(mine.ada, 'level', { level: 3, sign: 1 }),
+    put(mine.ada, 'line', words),
+    put(mine.ben, 'level', { level: 2, sign: 0 }),
+  ]);
+  device.returns.give(mine.id, id, [mine.ada, mine.ben]);
+  // Changed since: a Draft, and the teacher's own.
+  device.app.add(mine.id, [put(mine.ben, 'level', { level: 4, sign: 0 })]);
+  await device.app.send();
+  const [ada, ben] = [await openPage(mine, mine.ada, BORN), await openPage(mine, mine.ben, NUMBER)];
+  const read = async page => pieceOn(await page('page'), id).grade;
+  assert.equal((await read(ada)).tags[mine.competency].value, 3);
+  device.work.set(mine.id, id, { rubric: mine.rubric });
+  await device.app.send();
+  const { criteria } = await read(ada);
+  assert.deepEqual(
+    [criteria[mine.method].value, criteria[mine.method].modifier, criteria[mine.method].comment],
+    [3, 1, words],
+  );
+  assert.equal(JSON.stringify(await read(ben)).includes('4'), false);
+  const { returns } = await deviceFor(mine.owner, mine).catchUp(null);
+  const has = student => returns.find(each => each.student === student && each.work === id).given;
+  assert.deepEqual([has(mine.ada).length, has(mine.ben).map(each => each.put.level)], [6, [2]]);
+});
+
 /** The teacher's own app, with every request turned down that holds one of these, until the returned function is called. */
 async function turnedDown(isBad) {
   const app = await appFor(mine);

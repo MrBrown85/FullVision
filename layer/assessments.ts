@@ -1,20 +1,22 @@
 // A class's work as a screen reads and changes it: assignments, quizzes and reading benchmarks, Drafts too. It also
 // answers what the marks need to know of each piece.
 import { noteAllOwn, notesApart, notesCarried, notesFor } from './alone.ts';
-import { isSame, markKey, partKey } from './change.ts';
+import { isAlike, isSame, markKey, partKey } from './change.ts';
 import type { Edit, Json, MarkEdit, PartOf } from './change.ts';
 import type { Changes } from './changes.ts';
 import type { Fields } from './fields.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import { openKept } from './kept.ts';
 import type { Keep } from './kept.ts';
+import { openMarkups } from './markups.ts';
 import { questionEdits, questionsOf } from './quizzes.ts';
 import type { Questions } from './quizzes.ts';
 import type { Rubrics } from './rubrics.ts';
+import { holdsGrades } from './returns.ts';
 import type { Teams } from './teams.ts';
 import { editsOf } from './things.ts';
 import type { Thing, Things } from './things.ts';
-import { layEdit, madeAt } from './view.ts';
+import { copyOf, layEdit, madeAt } from './view.ts';
 import type { Work } from './work.ts';
 import { newestFirst } from './when.ts';
 
@@ -161,6 +163,7 @@ class OpenAssessments implements Assessments {
       ...(quiz ? questionEdits(this.#needs, classId, id, quiz, after.competencies) : []),
       ...carried,
       ...this.#kept(classId, before, after, carried),
+      ...this.#stillGiven(classId, id, carried),
     ]);
   }
 
@@ -316,6 +319,22 @@ class OpenAssessments implements Assessments {
         work: before.id,
       }));
     });
+  }
+
+  /** What a student was given goes by the row it was on. Where all of a mark was returned and is `carried` to a rubric's rows,
+      they are given it there too, or it would leave their page and be a Draft. Not with marks on their work still to be
+      returned: those would go with it. */
+  #stillGiven(classId: ClassId, work: AssessmentId, carried: readonly MarkEdit[]): readonly MarkEdit[] {
+    const { changes, things } = this.#needs;
+    if (!holdsGrades(things, classId)) return [];
+    const markups = openMarkups({ changes, things });
+    const isGiven = (student: StudentId): boolean => {
+      const mark = changes.read(classId, markKey({ student, work }));
+      const all = mark.returned.given;
+      return all !== undefined && isAlike(all, copyOf(mark)) && !markups.isWaiting(classId, work, student);
+    };
+    const students = new Set(carried.flatMap(({ student, criterion }) => (criterion ? student : [])));
+    return [...students].filter(isGiven).map(student => ({ student, work, part: 'return', put: true }));
   }
 
   /** One level for the whole of the work goes on each competency it is given. A competency's goes on each row of a rubric

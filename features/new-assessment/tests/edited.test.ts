@@ -93,9 +93,7 @@ it('a rubric on work scored by competency takes its marks to the criteria that c
   expect([marks('s1', 'essay'), marks('s2', 'essay')]).toEqual([{ c1: 4, c2: 2 }, { c1: 1 }]);
 });
 
-// The live app is wrong here, and was before this test ran on it (Dec 31 2026): each grade that had gone home is a draft
-// again, though its marks are the same. Take `.fails` off once that is mended.
-it.fails('…and makes no draft (U9)', () => {
+it('…and makes no draft (U9)', () => {
   const stands = ['s1', 's2'].map(id => readReturnState(classId, toStudentId(id), toAssessmentId('essay'))?.stands);
   expect(stands).toEqual(['returned', 'returned']);
 });
