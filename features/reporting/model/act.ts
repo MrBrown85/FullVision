@@ -1,5 +1,6 @@
 // What a press on Write Comments does to the comment. Each saves at once and answers with what to tell the teacher, and
 // how to take it back when it can be.
+import { sentencesOf } from '../../../data-api/commentEngine.ts';
 import type { Attendance, CommentPlace } from '../../../data-api/commentSaved.ts';
 import { readSavedComment, saveAttendance, saveCommentChange } from '../../../data-api/commentSaved.ts';
 import { toAssessmentId } from '../../../data-api/ids.ts';
@@ -15,7 +16,7 @@ import { choiceWith, habitSwitch, namingHabit, ratingsWith, REDRAWN } from './ha
 import type { BoxKey } from './parts.ts';
 import { BOX_STEPS, insertAt, isBestPiece, placeFor } from './parts.ts';
 import type { Row } from './rows.ts';
-import { asWritten, bankRow, classRow, compose, ended, sameWords, sentenceNamed, typedRow } from './rows.ts';
+import { asWritten, bankRow, classRow, compose, ended, isTheirs, sameWords, sentenceNamed, typedRow } from './rows.ts';
 import type { SayThis } from './say.ts';
 import { namingPiece, sentenceFor } from './say.ts';
 import { underNewName } from './who.ts';
@@ -43,13 +44,14 @@ export function generate(desk: Desk): Told | 'noMarks' | null {
   if (hasNoMarks(desk.facts)) return 'noMarks';
   const next = generated(desk);
   if (!next) return null;
-  const old = desk.rows.filter(({ isEarlier }) => isEarlier);
-  old.forEach(({ text }) => takenFrom(desk.place).add(text));
+  desk.rows.filter(({ isEarlier }) => isEarlier).forEach(({ text }) => takenFrom(desk.place).add(text));
   const undo = backTo(desk);
   commit(desk, next.rows, { seed: next.seed });
   if (!desk.words) return null;
-  const words = old.length
-    ? `Replaced, with ${plural(old.length, 'sentence')} from the earlier comment.`
+  const theirs = new Set(desk.rows.filter(isTheirs).map(({ text }) => text));
+  const kept = next.rows.filter(({ text }) => theirs.has(text)).flatMap(({ text }) => sentencesOf(text)).length;
+  const words = kept
+    ? `Replaced, with ${plural(kept, 'sentence')} from the earlier comment.`
     : 'Replaced with a new version.';
   return { words, undo };
 }

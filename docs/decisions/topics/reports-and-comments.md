@@ -122,7 +122,7 @@ Every print dialog is drawn in One Print Box.
 4. **Never block a teacher's own choice** (Colin: "don't block users from custom actions like that"). Generate keeps its rules, but anything the teacher picks or writes goes in, even a sentence classmates have. Use in the Comment Bank adds a sentence and replaces none.
 5. A comment has no length limit, and Generate never cuts a draft.
 6. No warnings about style (Colin: "this isn't a babysitting app"). Warn only of what is untrue or required. **The app differs:** it still gives style advice under a sentence being added to My Bank (`shared/comment-personal.ts`). It stops nothing.
-7. Generate Again keeps everything the teacher put in: typed, changed, quoted or picked.
+7. Generate Again keeps everything the teacher put in: typed, changed, quoted or picked. Afterwards it says how many sentences it kept, and "Replaced with a new version." only when it kept none, so the message is true. When a kept sentence plainly calls a piece of work the best ("was his strongest assessment yet"), Generate names no best piece of its own, so the comment can't contradict itself. Looser wording is not guessed at **(for Colin)**.
 8. Two comments are too alike at five matching sentences, in the list and in the comment.
 9. The note that work habits and missing work disagree has **Keep It**, which settles it everywhere: the comment, the student list and every computer. It asks again only if more work goes missing.
 
