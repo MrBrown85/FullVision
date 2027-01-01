@@ -138,26 +138,31 @@ function StackCard(props: { readonly classId: ClassId; readonly says: StackShown
   );
 }
 
-/** Graded, and face down: Return gives them to the students. */
+/** Graded, and face down: a press looks them over, and Return gives them to the students. */
 function PileCard(props: { readonly says: PileShown; readonly isSolid: boolean; readonly acts: InboxActs }) {
   const { says, isSolid, acts } = props;
   return (
     <div className={css['card']} data-moves={`p${says.assessmentId}`}>
-      <div className={css['pile']} role="img" aria-label={says.spoken}>
+      <button
+        type="button"
+        className={css['pile']}
+        aria-label={says.spoken}
+        onClick={event => acts.review(says.assessmentId, event.currentTarget)}
+      >
         {layers(2)}
         <span className={css['face']}>
           <Icon name="check" />
         </span>
         <span className={css['count']}>{says.toReturn}</span>
-      </div>
-      <a className={`${css['title']} ${css['foot']}`} href={acts.ways.workWall(says.assessmentId)}>
+      </button>
+      <a className={`${css['title']} ${css['foot']}`} href={acts.ways.returnWall(says.assessmentId)}>
         {says.title}
       </a>
       <button
         type="button"
         className={css['return']}
         data-solid={isSolid || undefined}
-        onClick={() => acts.giveBack(says.assessmentId)}
+        onClick={event => acts.giveBack(says.assessmentId, event.currentTarget)}
       >
         {says.returnWords}
       </button>

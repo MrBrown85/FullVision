@@ -173,6 +173,10 @@
   color: var(--score-3);
 }
 
+.pile:hover .face {
+  border-color: var(--score-3);
+}
+
 .face svg {
   width: 44px;
   height: 44px;

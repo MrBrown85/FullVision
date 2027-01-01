@@ -61,7 +61,7 @@ Colin: "i would like the stronger fix to be built now rather than deferred".
 6. A changed grade shows as Updated once it is returned. Under As Soon As I Save it does so only if the student had opened the earlier one.
 7. A grade cleared after it was returned shows no result once that is returned. The student isn't told a grade was removed.
 8. A Return that reaches past the student on screen asks first, naming who ("Return 3 Grades Now?"). Returning only the student on screen is one tap, unless a partner's draft goes with it. The Gradebook's title menu names who is waiting, so it stays one click.
-9. Counts are students, never groups, and always equal the grades that will be returned.
+9. Counts are students, never groups, and always equal the grades that will be returned. The Work Wall's To Return filter counts the same (Colin asked for the filter).
 10. On the phone, Return and Next goes to the next student in the strip, graded or not. The To Return list returns the rest in bulk.
 11. Take Back hides the whole piece from the student again: grade, feedback, Mark Up, comments, quiz marking, revision and reflection. Its rules are in `assignments-and-grader.md`.
 12. Printing progress reports with drafts waiting asks first: Return Them, Then Print; Print Without Them; Cancel. The rubric handout asks the same for one piece: Return It, Then Print; Print Without It; Cancel. **Drafts never print silently.**

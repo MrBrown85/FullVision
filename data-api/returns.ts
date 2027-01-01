@@ -15,7 +15,7 @@ import { isDraft, isReturnable, isUnassessed, returning, revisionState, standOf 
 import { everyone } from './students.ts';
 import { draftsAmong, holdsGrades, shortDay, takesRevisions, takesWork, thoseAt } from './waiting.ts';
 
-export { returnWords } from './returnWords.ts';
+export { returnWords, someNames } from './returnWords.ts';
 
 const STANDS = ['empty', 'draft', 'marks', 'returned', 'revising', 'revised'] as const;
 

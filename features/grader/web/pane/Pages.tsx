@@ -59,7 +59,7 @@ export function Pages(props: PagesProps) {
       style={at.fit === 'all' ? { minWidth: rowsWidth(widths) } : undefined}
     >
       <Writings {...props} sheet={sheet} />
-      {photos.map(({ page, size }) => {
+      {photos.map(({ page, size }, i) => {
         const tile = {
           onOpen: marking.tools.isDown ? null : () => at.open(page.id),
           onRotate: () => at.rotate(page.id),
@@ -71,6 +71,7 @@ export function Pages(props: PagesProps) {
             page={page}
             pictures={pictures}
             size={size}
+            over={photos.length - i}
             turn={look.turnOf(page.id)}
             tile={at.fit === 'all' ? tile : null}
             onShape={shaped(page)}

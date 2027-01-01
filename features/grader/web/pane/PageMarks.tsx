@@ -3,8 +3,8 @@ import type { PageId } from '../../../../data-api/ids.ts';
 import type { PageMark } from '../../../../data-api/pageMarks.ts';
 import { INKS } from '../../../../data-api/pageMarks.ts';
 import { LABELS } from '../../model/labels.ts';
-import type { NumberedNote } from '../../model/markUp.ts';
-import { isLeftward, notesIn, PIN, SIGN } from '../../model/markUp.ts';
+import type { NoteSides, NumberedNote } from '../../model/markUp.ts';
+import { notesIn, PIN, sidesOf, SIGN } from '../../model/markUp.ts';
 import css from './PageMarks.module.css';
 import { NewNoteBox } from './NewNoteBox.tsx';
 import type { Marking } from './useMarking.ts';
@@ -44,13 +44,11 @@ export function PageMarks({ page, marking, tall, turn }: Props) {
         <Note
           key={each.id}
           note={each}
-          isLeft={isLeftward(each.at, turn)}
+          sides={sidesOf(each, turn)}
           onRemove={tools.isDown ? () => marking.remove(page, each.id) : null}
         />
       ))}
-      {own && (
-        <NewNoteBox key={own.id} note={own} style={placeOf(own)} marking={marking} isLeft={isLeftward(own.at, turn)} />
-      )}
+      {own && <NewNoteBox key={own.id} note={own} style={placeOf(own)} marking={marking} sides={sidesOf(own, turn)} />}
     </div>
   );
 }
@@ -91,12 +89,12 @@ const placeOf = ({ at }: Pick<NumberedNote, 'at'>): CSSProperties => ({
 /** Its number on the pin, and its words toward the page's middle. */
 const Note = (props: {
   readonly note: NumberedNote;
-  readonly isLeft: boolean;
+  readonly sides: NoteSides;
   readonly onRemove: (() => void) | null;
 }) => {
-  const { note, isLeft, onRemove } = props;
+  const { note, sides, onRemove } = props;
   return (
-    <div className={css['note']} style={placeOf(note)} data-left={isLeft || undefined}>
+    <div className={css['note']} style={placeOf(note)} {...sides}>
       <span className={css['pin']}>{note.number}</span>
       <div className={css['words']} data-own-press>
         <p title={note.text}>{note.text}</p>

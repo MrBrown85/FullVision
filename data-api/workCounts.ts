@@ -25,6 +25,8 @@ interface WorkCounts {
   readonly groups: number;
   readonly revised: number;
   readonly toReturn: number;
+  /** Whose grades those are, in the class list's order. */
+  readonly drafts: readonly StudentId[];
   readonly returned: number;
   readonly notIn: readonly StudentId[];
   /** When the first of what waits came. '' for none. */
@@ -56,6 +58,7 @@ export const countsOn = kept((classId: ClassId, assessmentId: AssessmentId): Wor
   const at = (state: WorkState) => thoseAt(classId, assessmentId, idsIn(classId), state);
   const work = layer().work.read(classId, assessmentId);
   const toGrade = at('toGrade');
+  const drafts = at('toReturn');
   const units = toGrade.length ? (readGradeUnits(classId, assessmentId) ?? []) : [];
   return {
     id: assessmentId,
@@ -65,7 +68,8 @@ export const countsOn = kept((classId: ClassId, assessmentId: AssessmentId): Wor
     toGrade: unitsOf(classId, assessmentId, toGrade),
     groups: units.filter(({ group, members }) => group && members.some(id => toGrade.includes(id))).length,
     revised: toGrade.filter(studentId => revisionState({ classId, studentId, assessmentId }) === 'sent').length,
-    toReturn: at('toReturn').length,
+    toReturn: drafts.length,
+    drafts,
     returned: at('returned').length,
     notIn: at('notIn'),
   };

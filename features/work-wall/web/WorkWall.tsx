@@ -9,7 +9,9 @@ import button from '../../../ui/Button.module.css';
 import { Icon } from '../../../ui/Icon.tsx';
 import { Picker } from '../../../ui/Picker.tsx';
 import { Segments } from '../../../ui/Segments.tsx';
+import { useQuestion } from '../../../ui/useQuestion.tsx';
 import { LABELS } from '../model/labels.ts';
+import { wallReturn, wallReturned } from '../model/returning.ts';
 import type { Wall, WallShow, WallSort } from '../model/wall.ts';
 import { firstSort, readWall, WALL_SORTS } from '../model/wall.ts';
 import type { WallShows } from './WallCard.tsx';
@@ -19,6 +21,8 @@ import css from './WorkWall.module.css';
 export interface WallProps extends WallShows {
   readonly classId: ClassId;
   readonly assessmentId: AssessmentId;
+  /** What it opens on. */
+  readonly firstShow: WallShow;
   /** Add Work's own page. */
   readonly addWorkPage: string;
   /** Opens the Grader on those shown, in the order shown. */
@@ -26,9 +30,9 @@ export interface WallProps extends WallShows {
   readonly onClose: () => void;
 }
 
-function useWall({ classId, assessmentId }: Pick<WallProps, 'classId' | 'assessmentId'>) {
+function useWall({ classId, assessmentId, firstShow }: Pick<WallProps, 'classId' | 'assessmentId' | 'firstShow'>) {
   const [sort, setSort] = useState<WallSort>(() => firstSort(classId, assessmentId));
-  const [show, setShow] = useState<WallShow>('all');
+  const [show, setShow] = useState<WallShow>(firstShow);
   const [by, setBy] = useState('');
   const wall = useDoor(() => readWall(classId, assessmentId, sort, show, by));
   useEffect(() => {
@@ -64,7 +68,7 @@ export function WorkWall(props: WallProps) {
               </Heading>
               <p>{[title, name].filter(Boolean).join(' · ')}</p>
             </div>
-            <Bar {...props} view={view} />
+            <Bar {...props} view={view} title={title ?? ''} />
           </header>
           <Filters view={view} />
           <Groups wall={wall}>
@@ -89,7 +93,30 @@ interface Viewed {
   readonly view: ReturnType<typeof useWall>;
 }
 
-function Bar({ view, addWorkPage, onGrade }: WallProps & Viewed) {
+/** Gives every grade waiting on the work to its students, once the teacher has seen whose. */
+function ReturnButton({ classId, assessmentId, title }: Pick<WallProps, 'classId' | 'assessmentId'> & Titled) {
+  const waiting = useDoor(() => wallReturn(classId, assessmentId, title));
+  const { box, ask } = useQuestion();
+  const giveBack = async () => {
+    if (waiting && (await ask(waiting.question))) wallReturned(classId, assessmentId);
+  };
+  return (
+    <>
+      {waiting && (
+        <button type="button" className={button['outline']} onClick={() => void giveBack().catch(reportError)}>
+          {waiting.label}
+        </button>
+      )}
+      {box}
+    </>
+  );
+}
+
+interface Titled {
+  readonly title: string;
+}
+
+function Bar({ view, addWorkPage, onGrade, ...work }: WallProps & Viewed & Titled) {
   const { order } = view.wall;
   const [first] = order;
   return (
@@ -107,6 +134,7 @@ function Bar({ view, addWorkPage, onGrade }: WallProps & Viewed) {
       <a className={button['outline']} href={addWorkPage}>
         {LABELS.addWork}
       </a>
+      <ReturnButton {...work} />
       <button
         type="button"
         className={`${button['main']} ${css['grade']}`}
@@ -130,7 +158,7 @@ const Filters = ({ view }: Viewed) => (
           type="button"
           className={css['chip']}
           data-level={level || undefined}
-          data-work={id === 'toGrade' || id === 'notIn' || undefined}
+          data-work={level === 0 && id !== 'all' ? true : undefined}
           aria-pressed={id === view.show}
           onClick={() => view.setShow(id === view.show ? 'all' : id)}
         >
