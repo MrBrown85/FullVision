@@ -443,15 +443,17 @@ test('a score renders its own row, the next one, and no other row or cell (C15)'
   expect([...own, `average ${at}`, 'average overall']).toEqual(expect.arrayContaining(await rendered()));
 });
 
-// Timing, set aside 2026-12-30: on a slow machine the page measured one more thing, once, after the quiet wait below.
-test('a scroll that draws new rows and columns asks for no part’s size (C15) @flaky', async ({ page }) => {
+test('a scroll that draws new rows and columns asks for no part’s size (C15)', async ({ page }) => {
   await page.evaluate(() => {
     window.__sizes = [];
     const note = (of, name) => {
       const is = Object.getOwnPropertyDescriptor(of, name);
       const ask = is.get ?? is.value;
       const asked = function (...args) {
-        window.__sizes.push(name);
+        // Not the top bar's: its pill measures itself whenever the bar is drawn again (ui/useSlide.ts), which on a
+        // slow machine can come late, and no scroll of the grid draws it.
+        const on = this instanceof Element ? this : args[0];
+        if (!(on instanceof Element && on.closest('nav[aria-label="Main navigation"]'))) window.__sizes.push(name);
         return ask.apply(this, args);
       };
       Object.defineProperty(of, name, is.get ? { ...is, get: asked } : { ...is, value: asked });
@@ -514,7 +516,8 @@ test('the click that closes a menu does nothing else (K6)', async ({ page }) => 
 
 test('menus and tips stay inside the window, and Escape closes a tip (K7)', async ({ page }) => {
   await page.setViewportSize({ width: 900, height: 600 });
-  const isInside = part => expect(part).toBeInViewport({ ratio: 1 });
+  // Not 1: Safari's engine answers 0.9992 for a menu that is wholly inside, its edge being part way across a pixel.
+  const isInside = part => expect(part).toBeInViewport({ ratio: 0.999 });
   const closes = async part => {
     await page.keyboard.press('Escape');
     await expect(part).toHaveCount(0);

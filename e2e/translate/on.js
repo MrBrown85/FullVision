@@ -56,4 +56,10 @@ for (const engine of [chromium, webkit, firefox]) {
     };
     return browser;
   };
+  // A context with a profile on disk (new-app-files.js) has no browser of its own to have asked for one.
+  const onDisk = engine.launchPersistentContext.bind(engine);
+  engine.launchPersistentContext = async (folder, asks) => {
+    const context = await onDisk(folder, asks);
+    return isNewAppTest() ? between(context) : context;
+  };
 }

@@ -1,8 +1,9 @@
 // Writing on the rebuilt Bulletins page (features/bulletins/): the box, its files, a bulletin's menu, and who has seen it.
 // Each test names the lines of observations-bulletins-parity.md (git tag before-lean) it holds.
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 import { mockAuth, TEST_COURSE, TEST_STUDENTS } from './helpers.js';
+import { test } from './new-app-files.js';
 import { NEW_APP } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
 

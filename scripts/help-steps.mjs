@@ -76,15 +76,17 @@ export async function playStep(page, step) {
  * A new Demo Mode, at the page the steps start on.
  * @param {import('@playwright/test').Browser} browser
  * @param {string} base
- * @param {{ window?: string, open?: string, demo?: string }} start as an article's front matter gives them
+ * @param {{ window?: string, open?: string, demo?: string, today?: string }} start as an article's front matter gives them
  */
-export async function openDemo(browser, base, { window, open, demo }, scale = 1) {
+export async function openDemo(browser, base, { window, open, demo, today }, scale = 1) {
   const [width, height] = (window || '1440x900').split('x').map(Number);
   const context = await browser.newContext({
     viewport: { width, height },
     deviceScaleFactor: scale,
     timezoneId: 'America/Vancouver',
   });
+  // Noon there. Time still passes from it.
+  if (today) await context.clock.install({ time: new Date(`${today}T20:00:00Z`) });
   const page = await context.newPage();
   page.on('dialog', d => d.accept());
   if (open) await page.goto(base + open);

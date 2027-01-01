@@ -234,7 +234,10 @@ const drawnWidth = async cells => {
   return cells.first().evaluate(each => Math.round(each.getBoundingClientRect().width));
 };
 
-test('a benchmark’s column is as wide as the old app’s, whichever levels are in it (E5)', async ({ page }) => {
+test('a benchmark’s column is as wide as the old app’s, whichever levels are in it (E5)', async ({
+  page,
+  browserName,
+}) => {
   const widths = {};
   for (const [longest, readings] of Object.entries({
     Intensive: [30, 200],
@@ -245,9 +248,9 @@ test('a benchmark’s column is as wide as the old app’s, whichever levels are
     await withReadings(page, readings);
     widths[longest] = await drawnWidth(await column(page, 'Reading Check'));
   }
-  // The old app's, on Dec 29, 2026, where a Mac's letters are narrower than Linux's. One wide width: the column does not
-  // move by a pixel when its lowest level changes.
-  const wide = process.platform === 'darwin' ? 58 : 61;
+  // The old app's, on Dec 29, 2026, where a Mac's letters are narrower than Linux's in Chrome. Firefox's are as narrow
+  // on both. One wide width: the column does not move by a pixel when its lowest level changes.
+  const wide = process.platform === 'linux' && browserName === 'chromium' ? 61 : 58;
   expect(widths).toEqual({ Intensive: wide, Strategic: wide, Above: 48, None: 48 });
 });
 

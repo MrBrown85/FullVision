@@ -1,6 +1,7 @@
 // Work the teacher puts in for a student, or takes back out, in the new Grader. Demo Mode's made-up class.
 import { readFileSync } from 'node:fs';
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from './new-app-files.js';
 import { openDemo } from './new-app-demo.js';
 import { grader, NOOR, openGradebook, openGrader, saved, step } from './new-grader.js';
 
