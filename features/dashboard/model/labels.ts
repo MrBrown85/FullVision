@@ -39,6 +39,8 @@ export const LABELS = {
   unflag: 'Unflag student',
   notAssessedYet: 'Not assessed yet',
   competencies: 'Competencies',
+  hideCompetencies: 'Hide Competencies',
+  showCompetencies: 'Show Competencies',
   curricular: 'Curricular',
   core: 'Core',
   countedOver: 'Counted over',

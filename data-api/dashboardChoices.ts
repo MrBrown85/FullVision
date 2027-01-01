@@ -28,6 +28,13 @@ export const readStudentsAs = (): StudentsAs => (layer().own?.choice(STUDENTS_AS
 
 export const keepStudentsAs = (as: StudentsAs): void => void layer().own?.choose(STUDENTS_AS, as);
 
+const COMPETENCIES_OPEN = 'dashboardCompetencies';
+
+/** Whether Competencies stands beside the Inbox. The teacher's own choice, in every class, as the student list's is. */
+export const readCompetenciesOpen = (): boolean => layer().own?.choice(COMPETENCIES_OPEN) !== false;
+
+export const keepCompetenciesOpen = (isOpen: boolean): void => void layer().own?.choose(COMPETENCIES_OPEN, isOpen);
+
 /** Today's names, so a choice made there holds here. */
 const keyOf = (kind: ClassChoiceKind, classId: ClassId): string => `fv-dash-${kind}:${classId}`;
 

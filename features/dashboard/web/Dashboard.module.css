@@ -1,6 +1,8 @@
 .page {
   flex: 1;
   min-width: 0;
+  /* Competencies slides out past this edge. */
+  overflow-x: clip;
 }
 
 /* The white box everything here sits in. */
@@ -34,6 +36,19 @@
 
 .bar .settings:hover {
   background: color-mix(in srgb, var(--active) 18%, transparent);
+}
+
+/* Over where Competencies was. */
+.show {
+  composes: outline from '../../../ui/Button.module.css';
+  gap: 6px;
+  margin-left: auto;
+}
+
+/* The student list's picture, with its line on the other side. */
+.side {
+  display: inline-flex;
+  transform: scaleX(-1);
 }
 
 /* Every box is 12px from the next, and in line with the toolbar. */

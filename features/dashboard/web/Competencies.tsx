@@ -1,3 +1,4 @@
+import type { MouseEvent, RefObject } from 'react';
 import { useEffectEvent, useLayoutEffect, useMemo } from 'react';
 import type { Key } from 'react-aria-components';
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
@@ -5,6 +6,7 @@ import { keepClassChoice } from '../../../data-api/dashboardChoices.ts';
 import type { ClassId } from '../../../data-api/ids.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { readClassChoice } from '../../../data-api/dashboardChoices.ts';
+import { Icon } from '../../../ui/Icon.tsx';
 import { Segments } from '../../../ui/Segments.tsx';
 import { useSlide } from '../../../ui/useSlide.ts';
 import type { CompetenciesTile } from '../model/competencies.ts';
@@ -29,7 +31,13 @@ function useTile(classId: ClassId): CompetenciesTile {
 }
 
 /** What the class's work has covered: two pages in one tile. */
-export function Competencies({ classId, ways }: { readonly classId: ClassId; readonly ways: Ways }) {
+export function Competencies(props: {
+  readonly classId: ClassId;
+  readonly ways: Ways;
+  readonly hider: RefObject<HTMLButtonElement | null>;
+  readonly onHide: (press: MouseEvent) => void;
+}) {
+  const { classId, ways } = props;
   const tile = useTile(classId);
   const choose = (page: Key) => keepClassChoice('comp-page', classId, String(page));
   return (
@@ -40,6 +48,16 @@ export function Competencies({ classId, ways }: { readonly classId: ClassId; rea
             {LABELS.competencies}
           </h2>
           <Pages page={tile.page} />
+          <button
+            ref={props.hider}
+            type="button"
+            className={css['hide']}
+            title={LABELS.hideCompetencies}
+            aria-label={LABELS.hideCompetencies}
+            onClick={props.onHide}
+          >
+            <Icon name="sidebar" />
+          </button>
         </div>
         <div className={css['window']}>
           <div className={css['pages']} data-page={tile.page}>
