@@ -2,13 +2,13 @@
 // assignments-parity.md (git tag before-lean) it covers. The rules of a move are
 // features/assignments/tests/calendar*.test.ts.
 import { expect, test } from '@playwright/test';
-import { onAClearDay, openDemo } from './new-app-demo.js';
+import { midMonth, openDemo } from './new-app-demo.js';
 import { NEW_APP } from './new-app.js';
 
 test.use({ viewport: { width: 1440, height: 1000 } });
-test.beforeEach(onAClearDay);
 
 async function openView(page, view) {
+  await midMonth(page);
   await openDemo(page);
   await page.goto(NEW_APP + '/assignments');
   await page.getByRole('tab', { name: view }).click();

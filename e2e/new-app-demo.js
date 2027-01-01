@@ -7,6 +7,6 @@ export async function openDemo(page) {
   await page.getByRole('complementary', { name: 'Student roster' }).getByRole('listitem').first().waitFor();
 }
 
-/** Demo Mode's work is dated from today, and on some days, January 1 is one, a piece a test presses on the calendar is in a
-    full week, behind its "+ More". So a test that uses the calendar starts on a day when none is. */
-export const onAClearDay = ({ page }) => page.clock.setSystemTime(new Date('2026-12-22T12:00:00-08:00'));
+/** Sets the page's day to the middle of a month, before Demo Mode's class is made. For a spec that works on the calendar's
+    month: the class is dated from the day it is made, so early in a month its work is on the month before. */
+export const midMonth = page => page.clock.setSystemTime(new Date('2026-12-22T12:00:00-08:00'));

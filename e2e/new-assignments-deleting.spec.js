@@ -2,14 +2,14 @@
 // before-lean) it
 // covers.
 import { expect, test } from '@playwright/test';
-import { onAClearDay, openDemo } from './new-app-demo.js';
+import { midMonth, openDemo } from './new-app-demo.js';
 
 const LAB = 'Cell Microscope Lab';
 const card = page => page.getByRole('article', { name: LAB, exact: true });
 const ask = (page, name) => page.getByRole('alertdialog', { name });
 
-test.beforeEach(onAClearDay);
 test.beforeEach(async ({ page }) => {
+  await midMonth(page);
   await openDemo(page);
   await page.getByRole('navigation').getByRole('link', { name: 'Assignments', exact: true }).click();
 });
