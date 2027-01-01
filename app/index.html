@@ -10,13 +10,38 @@
     <link rel="stylesheet" href="/shared/fonts.css" />
     <link rel="stylesheet" href="/shared/tokens.css" />
     <link rel="stylesheet" href="/shared/writing-marks.css" />
+    <link rel="stylesheet" href="/shared/loading-screen.css" />
     <script src="/shared/sentry-init.js"></script>
     <script src="/shared/motion-safety.js"></script>
     <script src="/env.js"></script>
     <script src="/vendor/supabase.min.js"></script>
+    <!-- Says so, with Try Again, if the app's code never comes or can't run. Before the entry, wherever the build puts it. -->
+    <script src="/shared/entry-guard.js"></script>
   </head>
   <body>
-    <div id="root"></div>
-    <script type="module" src="/app/main.tsx"></script>
+    <!-- The opening screen's first frame (app/Opening.tsx), so the logo shows before any code has come. -->
+    <div id="root">
+      <div
+        class="app-loading"
+        role="status"
+        aria-label="Opening your gradebook"
+        data-fv-loading="teacher"
+        data-fv-drawn
+      >
+        <div class="app-loading-mark" aria-hidden="true">
+          <svg class="app-loading-logo" viewBox="0 0 64 64">
+            <rect width="64" height="64" rx="15" fill="#0071e3" />
+            <rect class="app-loading-bar" x="13" y="38" width="8" height="10" rx="2" fill="#fff" opacity="0.55" />
+            <rect class="app-loading-bar" x="23" y="31" width="8" height="17" rx="2" fill="#fff" opacity="0.7" />
+            <rect class="app-loading-bar" x="33" y="24" width="8" height="24" rx="2" fill="#fff" opacity="0.85" />
+            <rect class="app-loading-bar" x="43" y="17" width="8" height="31" rx="2" fill="#fff" />
+          </svg>
+          <div class="app-loading-shadow"></div>
+        </div>
+        <div class="app-loading-title" aria-hidden="true">FullVision</div>
+        <div class="app-loading-text" aria-hidden="true"></div>
+      </div>
+    </div>
+    <script data-fv-entry type="module" src="/app/main.tsx"></script>
   </body>
 </html>

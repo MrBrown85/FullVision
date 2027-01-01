@@ -39,7 +39,7 @@ export function NewAssessmentPage() {
   });
   const answer = useClassFor(course);
   useTitle(edit ? 'FullVision — Edit Assessment' : 'FullVision — New Assessment');
-  if (answer === 'opening') return <Opening />;
+  if (answer === 'opening') return <Opening isInPage />;
   if (typeof answer === 'string')
     return (
       <Failed title={NOT_OPEN[answer].title} isLasting={answer === 'not theirs' || answer === 'archived'}>
@@ -64,7 +64,7 @@ function ToEdit(props: { readonly classId: ClassId; readonly id: AssessmentId; r
   const isThere = useDoor(() => readOpened(classId, id) !== null);
   const isHere = useDoor(() => isWhole(classId));
   if (isThere) return <ForClass classId={classId} link={NO_LINK} edit={id} isToCopy={isToCopy} />;
-  return isHere ? <Navigate to="/assignments" replace /> : <Opening />;
+  return isHere ? <Navigate to="/assignments" replace /> : <Opening isInPage />;
 }
 
 const classOf = (search: unknown): unknown => fieldsOf(search)['course'];
@@ -121,7 +121,7 @@ function ForClass(props: FormFor) {
   const quiz = useQuizOn(form, props.link.quizScoring !== undefined, left?.quiz ?? null);
   const { leave, leaveSaved, leaveKept } = useLeave(form, quiz.mayLeave);
   const { classId } = props;
-  if (form.readiness === 'coming') return <Opening />;
+  if (form.readiness === 'coming') return <Opening isInPage />;
   if (form.readiness === 'not allowed')
     return (
       <Failed title={LABELS.newAssessment} isLasting>

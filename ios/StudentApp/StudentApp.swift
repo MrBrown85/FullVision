@@ -40,7 +40,7 @@ struct RootView: View {
       switch session.place {
       case .start: CardView()
       case .opening:
-        ProgressView("Loading Page…").frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.page)
+        LoadingScreen("Loading Page", lines: .student, opensApp: true)
       case .page(let page):
         if session.everyClass, page.reply.classes.count > 1 { AllClassesView(page: page) } else { MainView(page: page) }
       case .unreached: Unreached()

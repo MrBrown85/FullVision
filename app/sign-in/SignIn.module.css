@@ -274,12 +274,6 @@
   text-decoration: underline;
 }
 
-.opening {
-  margin: var(--space-2) 0;
-  color: var(--text-2);
-  text-align: center;
-}
-
 .inbox {
   display: flex;
   flex-direction: column;

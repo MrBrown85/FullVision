@@ -21,22 +21,27 @@ export function AccountMenu(props: { readonly onSignOut: () => void; readonly on
   const { show } = useHelp();
   const report = useReport();
   const hasHelp = useMedia('(max-width: 600px)');
-  const reset: Action = { name: 'Reset Demo Data', isDanger: true, onChoose: props.onResetDemo };
+  const reset: Action = { name: 'Reset Demo Data', icon: 'again', isDanger: true, onChoose: props.onResetDemo };
   const isCounting = useDoor(readIconCount);
   const iconCount: Action = {
     name: 'App Icon Count',
+    icon: 'bell',
     isOn: isCounting === true,
     note: useDoor(readIconCountLimit),
     onChoose: () => void turnIconCount(!isCounting).catch(reportError),
   };
   const actions: readonly Action[] = [
-    { name: 'Settings', onChoose: () => void navigate({ to: SETTINGS_PAGE }).catch(reportError) },
-    ...(hasHelp ? [{ name: 'Help', onChoose: () => show('') }] : []),
-    { name: 'Report a Problem', onChoose: report.open },
-    { name: 'Download All My Data', onChoose: () => void downloadAllMyData(setWorking).catch(reportError) },
+    { name: 'Settings', icon: 'settings', onChoose: () => void navigate({ to: SETTINGS_PAGE }).catch(reportError) },
+    ...(hasHelp ? [{ name: 'Help', icon: 'help' as const, onChoose: () => show('') }] : []),
+    { name: 'Report a Problem', icon: 'flag', onChoose: report.open },
+    {
+      name: 'Download All My Data',
+      icon: 'download',
+      onChoose: () => void downloadAllMyData(setWorking).catch(reportError),
+    },
     ...(isCounting === null ? [] : [iconCount]),
     ...(isDemo() ? [reset] : []),
-    { name: 'Sign Out', isDanger: true, onChoose: props.onSignOut },
+    { name: 'Sign Out', icon: 'signOut', isDanger: true, onChoose: props.onSignOut },
   ];
   return (
     <div className={css['account']}>

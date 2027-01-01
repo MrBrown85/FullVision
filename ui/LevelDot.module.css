@@ -1,0 +1,24 @@
+.dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin: 0 2px;
+  border-radius: 50%;
+  background: var(--text-3);
+}
+
+.dot[data-level='1'] {
+  background: var(--score-1);
+}
+
+.dot[data-level='2'] {
+  background: var(--score-2);
+}
+
+.dot[data-level='3'] {
+  background: var(--score-3);
+}
+
+.dot[data-level='4'] {
+  background: var(--score-4);
+}

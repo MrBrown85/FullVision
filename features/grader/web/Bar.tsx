@@ -115,7 +115,14 @@ function Show({ grading, show }: { readonly grading: Grading; readonly show: Non
           onChoose: id => grading.goTo(waiting.names.find(({ studentId }) => studentId === id)?.studentId ?? null),
         }
       }
-      action={returnAll && { name: returnAll.label, tip: returnAll.tip, onChoose: () => grading.onReturn('returnAll') }}
+      action={
+        returnAll && {
+          name: returnAll.label,
+          tip: returnAll.tip,
+          icon: <Icon name="send" />,
+          onChoose: () => grading.onReturn('returnAll'),
+        }
+      }
       onChoose={id => {
         const choice = choices.find(each => each.show === id);
         if (choice) grading.goTo(choice.opens, id);

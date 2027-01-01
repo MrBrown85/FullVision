@@ -33,6 +33,8 @@ const AS_WRITTEN = [
   'shared/sentry-init.js',
   // Ends an entrance the browser has stopped drawing, so no box stays unseen.
   'shared/motion-safety.js',
+  // What the page says when the app's code can't all run.
+  'shared/entry-guard.js',
   'vendor/sentry/bundle.min.js',
   'vendor/supabase.min.js',
   'vendor/exceljs.min.js',

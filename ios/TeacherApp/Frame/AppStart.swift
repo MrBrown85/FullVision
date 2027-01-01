@@ -77,7 +77,7 @@ struct AppWindow: View {
         switch app.shut {
         case .store: StoreShut(tryAgain: app.open)
         case .signIn: SignInShut(app: app)
-        case nil: ProgressView("Loading your classes")
+        case nil: LoadingScreen("Loading your classes", lines: .teacher, opensApp: true)
         }
       }
     }

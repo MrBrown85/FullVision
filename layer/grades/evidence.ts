@@ -56,12 +56,17 @@ function mostCommon(levels: readonly Counted[]): number {
   return [...levels].reverse().find(({ level }) => times(level) === most)?.value ?? 0;
 }
 
+/** Each newer score moves the level. `times` goes along, so an older score still counts its Factor beside a newer one. */
 function decaying([first, ...later]: readonly Counted[], decay: number): number {
+  if (!first) return 0;
   const newer = clamp(decay, 0.01, 1);
-  return later.reduce((level, { value, times }) => {
-    const share = newer * times;
-    return (level * (1 - newer) + value * share) / (1 - newer + share);
-  }, first?.value ?? 0);
+  return later.reduce(
+    (before, { value, times }) => {
+      const [kept, share] = [(1 - newer) * before.times, newer * times];
+      return { value: (before.value * kept + value * share) / (kept + share), times: kept + share };
+    },
+    { value: first.value, times: first.times },
+  ).value;
 }
 
 type Ways = Pick<GradedClass, 'method' | 'decay' | 'recentLimit' | 'typeWeights'>;
@@ -90,9 +95,13 @@ function worked(levels: readonly Counted[], { method, decay }: Pick<Ways, 'metho
 const latest = <T>(all: readonly T[], { method, recentLimit }: Pick<Ways, 'method' | 'recentLimit'>): readonly T[] =>
   recentLimit && method !== 'mostRecent' ? all.slice(-recentLimit) : all;
 
-/** Work in no category counts only for a competency with none in one, unless the class weighs the two. */
+/** Work in no category counts only for a competency with none in one, unless the class weighs the two. Left out, it takes
+    none of the most recent's places. */
 export function levelFrom(evidence: readonly Evidence[], ways: Ways): number {
-  const levels = latest(evidence, ways).map(({ level, value, piece: { factor, category } }) => ({
+  const { summative, formative } = ways.typeWeights;
+  const inCategory = evidence.filter(({ piece }) => piece.category !== null);
+  const counted = formative > 0 || !inCategory.length ? evidence : inCategory;
+  const levels = latest(counted, ways).map(({ level, value, piece: { factor, category } }) => ({
     level,
     value,
     times: factor,
@@ -104,7 +113,6 @@ export function levelFrom(evidence: readonly Evidence[], ways: Ways): number {
       ways,
     ),
   );
-  const { summative, formative } = ways.typeWeights;
   if (!(formative > 0) || !inOne || !inNone) return inOne || inNone || 0;
   return Math.min(4, (inOne * summative + inNone * formative) / (summative + formative));
 }

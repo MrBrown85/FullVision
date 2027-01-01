@@ -13,7 +13,7 @@
 // tests/bank-steps.test.js fails when it is not current.
 import fs from 'node:fs';
 import vm from 'node:vm';
-import { appSource } from '../tests/helpers/app-source.js';
+import { appSource } from '../tests/helpers/app-text.js';
 
 function load(file, name) {
   const ctx = { window: {} };

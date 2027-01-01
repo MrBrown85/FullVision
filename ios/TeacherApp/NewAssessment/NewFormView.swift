@@ -26,7 +26,7 @@ struct NewFormView: View {
             notReady(form.shown)
           }
         } else {
-          ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+          LoadingScreen("Loading Assignment", lines: .teacher)
         }
       }
       .background(Color.page)
@@ -138,7 +138,7 @@ struct NewFormView: View {
         Button("Try Again") { Task { await teacher.refresh() } }.buttonStyle(.bordered)
       }
     } else {
-      ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+      LoadingScreen("Loading Assignment", lines: .teacher)
     }
   }
 

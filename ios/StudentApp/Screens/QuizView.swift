@@ -12,7 +12,7 @@ struct QuizView: View {
     NavigationStack {
       Group {
         switch quiz.mode {
-        case .loading: ProgressView("Loading Quiz…").frame(maxWidth: .infinity, maxHeight: .infinity)
+        case .loading: LoadingScreen("Loading Quiz", lines: .student)
         case .failed(let again):
           ContentUnavailableView {
             Label("Quiz Not Loaded", systemImage: "exclamationmark.bubble")

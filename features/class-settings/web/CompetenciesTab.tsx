@@ -136,6 +136,7 @@ function ImportExport({ of, ask, editor: { map }, onDo }: BarProps) {
   };
   const exports = {
     name: LABELS.exportCompetencies,
+    icon: 'download' as const,
     note: LABELS.exportNote,
     onChoose: () => saveFile(competencyFile(of.name, map), 'text/csv'),
   };
@@ -145,7 +146,12 @@ function ImportExport({ of, ask, editor: { map }, onDo }: BarProps) {
         label={LABELS.importExport}
         actions={[
           ...(hasAny ? [exports] : []),
-          { name: LABELS.importCompetencies, note: LABELS.importNote, onChoose: () => file.current?.click() },
+          {
+            name: LABELS.importCompetencies,
+            icon: 'upload',
+            note: LABELS.importNote,
+            onChoose: () => file.current?.click(),
+          },
         ]}
       >
         {LABELS.importExport} <Icon name="chevron" />

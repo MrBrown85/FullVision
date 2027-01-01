@@ -26,7 +26,7 @@ struct ClassWorkView: View {
           StudentList(work: work, page: sheet.shown.page) { waysIn(sheet.shown.page) }
         }
       } else {
-        ProgressView()
+        LoadingScreen("Loading Students", lines: .teacher)
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)

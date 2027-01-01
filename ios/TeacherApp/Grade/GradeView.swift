@@ -16,7 +16,7 @@ struct GradeView: View {
 
   var body: some View {
     Group {
-      if let list { content(list) } else { ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity) }
+      if let list { content(list) } else { LoadingScreen("Loading Assignments", lines: .teacher) }
     }
     .background(Color.page)
     .toolbar { filter }

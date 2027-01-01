@@ -10,7 +10,7 @@
 // warnings for a reviewer. Run it until it says "clean".
 import fs from 'fs';
 import vm from 'vm';
-import { appSource } from '../tests/helpers/app-source.js';
+import { appSource } from '../tests/helpers/app-text.js';
 
 const REPO = new URL('..', import.meta.url).pathname.replace(/\/$/, '');
 const file = process.argv[2];

@@ -118,7 +118,16 @@ function Tools({ card, at, editing }: Pick<Props, 'card' | 'at' | 'editing'>) {
 function steps(at: number, { draft: { cards }, move }: Editing, key: string, names: readonly [string, string]) {
   return ([-1, 1] as const).flatMap((by, each): readonly Action[] => {
     const to = stepCard(cards, at, by);
-    return to === cards ? [] : [{ name: names[each] ?? '', startsGroup: each === 0, onChoose: () => move(to, key) }];
+    return to === cards
+      ? []
+      : [
+          {
+            name: names[each] ?? '',
+            icon: each ? 'arrowDown' : 'arrowUp',
+            startsGroup: each === 0,
+            onChoose: () => move(to, key),
+          },
+        ];
   });
 }
 
@@ -126,44 +135,63 @@ function headingActions(at: number, editing: Editing, { key }: DraftCard): reado
   const name = hasQuestions(editing.draft.cards, at) ? REFLECT_LABELS.keepQuestions : REFLECT_LABELS.removeHeading;
   return [
     ...steps(at, editing, key, [REFLECT_LABELS.headingUp, REFLECT_LABELS.headingDown]),
-    { name, isDanger: true, startsGroup: true, onChoose: () => editing.remove(at) },
+    { name, icon: 'trash', isDanger: true, startsGroup: true, onChoose: () => editing.remove(at) },
   ];
 }
+
+/** What a question with choices can be, besides. */
+const choiceSwitches = (card: DraftCard, setCard: Editing['setCard']): readonly Action[] => [
+  {
+    name: REFLECT_LABELS.shuffle,
+    icon: 'shuffle',
+    isOn: card.isShuffled,
+    onChoose: () => setCard({ ...card, isShuffled: !card.isShuffled }),
+  },
+  {
+    name: REFLECT_LABELS.dropDown,
+    icon: 'dropDown',
+    isOn: card.isDropDown && !card.isMultiple,
+    onChoose: () => setCard({ ...card, isDropDown: !card.isDropDown, isMultiple: card.isDropDown && card.isMultiple }),
+  },
+];
 
 function questionActions(at: number, editing: Editing, card: DraftCard): readonly Action[] {
   const { draft, setCard, addAt, move, remove, goTo } = editing;
   const { cards } = draft;
-  const { kind, hasSubtitle, isShuffled, isDropDown, isMultiple } = card;
+  const { kind, hasSubtitle } = card;
   const subtitle = () => {
     setCard({ ...card, hasSubtitle: !hasSubtitle });
     if (!hasSubtitle) goTo(card.key, 'subtitle');
   };
   return [
-    { name: hasSubtitle ? REFLECT_LABELS.removeSubtitle : REFLECT_LABELS.addSubtitle, onChoose: subtitle },
-    ...(kind === 'choice'
-      ? [
-          {
-            name: REFLECT_LABELS.shuffle,
-            isOn: isShuffled,
-            onChoose: () => setCard({ ...card, isShuffled: !isShuffled }),
-          },
-          {
-            name: REFLECT_LABELS.dropDown,
-            isOn: isDropDown && !isMultiple,
-            onChoose: () => setCard({ ...card, isDropDown: !isDropDown, isMultiple: isDropDown && isMultiple }),
-          },
-        ]
-      : []),
-    { name: REFLECT_LABELS.addBelow, startsGroup: true, onChoose: () => addAt(at + 1, kindAbove(cards, at + 1)) },
+    {
+      name: hasSubtitle ? REFLECT_LABELS.removeSubtitle : REFLECT_LABELS.addSubtitle,
+      icon: 'subtitle',
+      onChoose: subtitle,
+    },
+    ...(kind === 'choice' ? choiceSwitches(card, setCard) : []),
+    {
+      name: REFLECT_LABELS.addBelow,
+      icon: 'plus',
+      startsGroup: true,
+      onChoose: () => addAt(at + 1, kindAbove(cards, at + 1)),
+    },
     ...(canStartHeading(cards, at)
-      ? [{ name: REFLECT_LABELS.startHeading, onChoose: () => addAt(at, 'section') }]
+      ? [{ name: REFLECT_LABELS.startHeading, icon: 'heading' as const, onChoose: () => addAt(at, 'section') }]
       : []),
     ...steps(at, editing, card.key, [REFLECT_LABELS.moveUp, REFLECT_LABELS.moveDown]),
     ...otherBlocks(cards, at).map(({ start, name }, each) => ({
       name: `Move To: ${name}`,
+      icon: 'folder' as const,
       startsGroup: each === 0,
       onChoose: () => move(moveUnder(cards, at, start), card.key),
     })),
-    { name: REFLECT_LABELS.removeQuestion, isDanger: true, startsGroup: true, onChoose: () => remove(at) },
+    {
+      name: REFLECT_LABELS.removeQuestion,
+      icon: 'trash',
+      isDanger: true,
+      startsGroup: true,
+      onChoose: () => remove(at),
+    },
   ];
 }

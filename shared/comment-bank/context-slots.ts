@@ -31,6 +31,9 @@ export function gradeSlotsOf(r: Readings) {
     missingWork: _missingCount(f) > 0 ? notHandedInSentence(f.notHandedIn) : '',
     markedMine: ieProblemOf(f) === 'marks' ? numberIn(f.grade.marked.mine) : '',
     markedClass: /^(marks|noMarks)$/.test(ieProblemOf(f)) ? numberIn(f.grade.marked.all) : '',
+    // Whether the class has marked several assignments or one: "the one assignments" is never said.
+    markedMany: /^(marks|noMarks)$/.test(ieProblemOf(f)) && f.grade.marked.all > 1 ? 'yes' : '',
+    markedOne: ieProblemOf(f) === 'noMarks' && f.grade.marked.all === 1 ? 'yes' : '',
     ieDeadline: reportPath(f) === 'ie' ? _deadlineOf(f) : '',
   };
 }

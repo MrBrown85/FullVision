@@ -3,7 +3,9 @@
 }
 
 .video,
-.keys {
+.picture,
+.keys,
+.all {
   --head: 60px;
 
   overflow: hidden;
@@ -19,6 +21,20 @@
 
 .keys {
   width: min(520px, 100vw - var(--space-8));
+}
+
+/* As large as the picture is, or as the window allows. */
+.picture {
+  max-width: calc(100vw - var(--space-8));
+}
+
+.all {
+  width: min(1080px, 100vw - var(--space-8));
+  height: calc(100vh - var(--space-8));
+}
+
+.all > .inside {
+  height: 100%;
 }
 
 .inside {

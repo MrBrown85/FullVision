@@ -248,7 +248,7 @@ What Undo does when something else has happened since is in `assignments-and-gra
 1. **Settings,** in the account menu, is where a signed-in teacher changes their name, email and password.
 2. There is no Delete Account button. The teacher writes to Colin.
 3. **Download All My Data includes archived classes,** marked Archived. The rest about it is in `data-and-saving.md`.
-4. Help is a panel beside the page.
+4. Help is a panel beside the page. **Pop Out** opens it large over the page, since its pictures are too small to read in the panel, and pressing any picture opens that picture larger still (Colin, Dec 31 2026). Closing it goes back to the panel at the same article.
 
 ## The Mac App
 

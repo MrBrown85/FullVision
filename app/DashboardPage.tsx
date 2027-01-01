@@ -29,7 +29,7 @@ export function DashboardPage() {
   useLayoutEffect(() => {
     if (!isOpening) leaveArchived();
   }, [isOpening, classId]);
-  if (isOpening) return <Opening />;
+  if (isOpening) return <Opening isInPage />;
   return classId && <ClassDashboard key={classId} classId={classId} {...kept} />;
 }
 

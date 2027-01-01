@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import type { Action } from '../../../ui/ActionMenu.tsx';
 import { ActionMenu } from '../../../ui/ActionMenu.tsx';
 import { Icon } from '../../../ui/Icon.tsx';
 import { commentLeft } from '../model/act.ts';
@@ -73,16 +74,29 @@ function Comment({ grading, shown }: Props) {
   );
 }
 
+const ICONS: Readonly<Record<string, Action['icon']>> = {
+  return: 'send',
+  returnNext: 'send',
+  revise: 'revise',
+  takeBack: 'undo',
+  takeBackRevision: 'undo',
+};
+
 interface ReturningProps {
   readonly returning: NonNullable<GraderShown['returning']>;
   readonly onReturn: Grading['onReturn'];
 }
 
+const lineOf = (
+  { action, label }: ReturningProps['returning']['menu'][number],
+  onReturn: Grading['onReturn'],
+): Action => ({ name: label, icon: ICONS[action], onChoose: () => onReturn(action) });
+
 /** Where the grade stands with the student, and Return or Take Back. */
 function Returning({ returning, onReturn }: ReturningProps) {
   const { mark, words, stillSees, isReturned, button, menu } = returning;
   const isOnWords = menu.length > 0 && (isReturned || !button);
-  const actions = menu.map(({ action, label }) => ({ name: label, onChoose: () => onReturn(action) }));
+  const actions = menu.map(line => lineOf(line, onReturn));
   const isJoined = menu.length > 0 && !isOnWords;
   const stands = useRef<HTMLDivElement>(null);
   useEffect(() => {

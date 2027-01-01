@@ -44,7 +44,8 @@ struct RootView: View {
     Group {
       switch teacher.phase {
       case .signIn: SignInView()
-      case .opening: ProgressView("Loading your classes").task { await teacher.openOnce() }
+      case .opening:
+        LoadingScreen("Loading your classes", lines: .teacher, opensApp: true).task { await teacher.openOnce() }
       case .open: FrameView()
       case .restore(let day): RestoreView(day: day)
       case .full: StoreShut { Task { await teacher.open() } }

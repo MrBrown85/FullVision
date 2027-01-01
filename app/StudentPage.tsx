@@ -63,7 +63,7 @@ function OfClass(props: {
       </Failed>
     );
   }
-  if (!shown) return <Opening />;
+  if (!shown) return <Opening isInPage />;
   return <Found page={page} shown={shown} observation={observation} />;
 }
 

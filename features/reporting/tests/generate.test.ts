@@ -26,6 +26,14 @@ it('drafts for an IE student with no marks, and for nobody else (K18)', () => {
   expect(hasNoMarks(madeFacts({ grade: { ...grade, marked, basis: 'ie' } }))).toBe(false);
 });
 
+it('drafts nothing for an IE student when nothing is marked or missing: there is no problem or plan to name', () => {
+  const { grade } = madeFacts();
+  const none = { ...grade, basis: 'ie', letter: null, pct: null, marked: { mine: 0, all: 0 } };
+  expect(hasNoMarks(madeFacts({ grade: none, work: [] }))).toBe(true);
+  const missing = { count: 1, titles: ['Lab'], groups: [] };
+  expect(hasNoMarks(madeFacts({ grade: none, work: [], notHandedIn: missing }))).toBe(false);
+});
+
 it('takes the teacher’s own invitation for an IE comment’s Meeting (N12)', () => {
   const mine = typedRow('Please contact me this week.');
   expect(meetingRow([mine], 'ie')).toBe(mine);

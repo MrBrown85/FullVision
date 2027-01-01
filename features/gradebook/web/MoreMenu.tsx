@@ -18,8 +18,8 @@ export function MoreMenu({ classId, onPrint }: { readonly classId: ClassId; read
     <ActionMenu
       label={LABELS.more}
       actions={[
-        { name: 'Print Grades', onChoose: onPrint },
-        { name: LABELS.export, onChoose: () => saveExport(classId) },
+        { name: 'Print Grades', icon: 'print', onChoose: onPrint },
+        { name: LABELS.export, icon: 'download', onChoose: () => saveExport(classId) },
       ]}
     />
   );

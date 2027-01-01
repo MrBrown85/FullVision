@@ -1,7 +1,6 @@
 /* What has to be true of a student's work, habits and record for a sentence to say so. */
 import { isUnderPass } from '../../layer/grades/scale.ts';
 import { bestPieceSentence, noteSlot } from './best-piece-sentence.ts';
-import { _maxTenths } from './claims-of-skills.ts';
 import { deadlineText } from './deadline.ts';
 import { HABIT_SLOTS, HC, _planPart, habitPlan } from './habits-part.ts';
 import { CONSISTENTLY, HABITS, habitSummary } from './habits.ts';
@@ -13,19 +12,12 @@ import { _unmarkedIe, ieProblemOf, reportPath } from './report-path.ts';
 import { levelStepOf, nextSkillOf } from './strengths.ts';
 import { _ended, _quote, numberIn, tenths } from './words.ts';
 
-/* The named items are at the top: none left out is higher than the
+/* The named pieces are at the top: none left out is marked higher than the
    lowest named. */
-function _atTop<T>(named: (T | undefined)[], all: T[], key: keyof T) {
+function _atTop(f: CbFacts, named: (CbWork | undefined)[]) {
   if (!named.length || !named.every(Boolean)) return false;
-  const floor = Math.min.apply(
-    null,
-    (named as T[]).map(function (x) {
-      return tenths(x[key]);
-    }),
-  );
-  return all.every(function (x) {
-    return named.indexOf(x) >= 0 || tenths(x[key]) <= floor;
-  });
+  const floor = Math.min(...(named as CbWork[]).map(w => markRank(f, w)));
+  return f.work.every(w => named.indexOf(w) >= 0 || markRank(f, w) <= floor);
 }
 
 /* Whether a sentence says the student completes work on time: matched
@@ -100,22 +92,21 @@ export const WORK_CLAIMS: Record<string, (pv: CbProv, f: CbFacts, ctx: CbCtx) =>
     if (_has(pv, 'strongWorks'))
       checks.push(
         _atTop(
+          f,
           _ids(pv, 'strongWorks', 'work').map(function (id) {
             return _byId(f.work, id);
           }),
-          f.work,
-          'v',
         ),
       );
     return checks.length > 0 && checks.every(Boolean);
   },
   // Work marked below the best this term.
   weakPiece: function (pv, f) {
-    const top = _maxTenths(f.work, 'v');
+    const top = _maxMark(f);
     const checks = [];
     if (_has(pv, 'assignment2')) {
       const w = _byId(f.work, _ids(pv, 'assignment2', 'work')[0]);
-      checks.push(!!w && w.title === pv.values.assignment2 && tenths(w.v) < top);
+      checks.push(!!w && w.title === pv.values.assignment2 && markRank(f, w) < top);
       if (w && _has(pv, 'level2')) checks.push(pv.values.level2 === workMark(f, w));
     }
     if (_has(pv, 'weakWorks'))
@@ -123,7 +114,7 @@ export const WORK_CLAIMS: Record<string, (pv: CbProv, f: CbFacts, ctx: CbCtx) =>
         _ids(pv, 'weakWorks', 'work').length > 0 &&
           _ids(pv, 'weakWorks', 'work').every(function (id) {
             const x = _byId(f.work, id);
-            return !!x && tenths(x.v) < top;
+            return !!x && markRank(f, x) < top;
           }),
       );
     return checks.length > 0 && checks.every(Boolean);
@@ -286,6 +277,8 @@ export const WORK_CLAIMS: Record<string, (pv: CbProv, f: CbFacts, ctx: CbCtx) =>
     if (!(m.all > 0 && m.mine < m.all)) return false;
     if (_has(pv, 'markedMine') && pv.values.markedMine !== numberIn(m.mine)) return false;
     if (_has(pv, 'markedClass') && pv.values.markedClass !== numberIn(m.all)) return false;
+    if (_has(pv, 'markedMany') && !(m.all > 1)) return false;
+    if (_has(pv, 'markedOne') && m.all !== 1) return false;
     return true;
   },
   // A Required part of an IE comment: the comment is on the IE path, and

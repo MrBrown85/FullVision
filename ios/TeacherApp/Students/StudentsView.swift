@@ -8,11 +8,9 @@ struct StudentsView: View {
   @Environment(Teacher.self) private var teacher
   @Environment(\.scenePhase) private var scene
   @State private var model = StudentsModel()
-  @State private var current: Door.StudentId?
+  @State private var deck = Deck()
   @State private var pushed: Stop?
   @State private var everyone = false
-  /// The top bar's height, measured: the cards run up under the bar, so they start this far down.
-  @State private var barTop: CGFloat = 0
 
   var body: some View {
     content
@@ -25,7 +23,7 @@ struct StudentsView: View {
       .onChange(of: model.sort) {
         Task {
           await read()
-          current = model.list?.cards.first?.id
+          if let first = model.list?.cards.first { deck.deal(first.id) }
         }
       }
       // A delete waiting out its Undo is sent when the app leaves the screen.
@@ -34,7 +32,7 @@ struct StudentsView: View {
         if let list = model.list {
           AllStudentsView(students: list.cards) { id in
             everyone = false
-            withAnimation { current = id }
+            deck.turn(to: id, x: -DeckLook.off(400), seconds: 0.34)
           }
         }
       }
@@ -55,37 +53,24 @@ struct StudentsView: View {
       } else {
         VStack(spacing: 0) {
           PhotoLines(list: list)
-          cards(list.cards, under: list.photosGoing.isEmpty)
+          cards(list.cards)
         }
-        .onGeometryChange(for: CGFloat.self, of: { $0.safeAreaInsets.top }, action: { if $0 > 0 { barTop = $0 } })
       }
     } else {
-      ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+      LoadingScreen("Loading Students", lines: .teacher)
     }
   }
 
-  /// The cards side by side, a swipe apart. SwiftUI's own paging scroll, not a page-style TabView: that one is UIKit's
-  /// pager, which cut each card off flat at the top bar and handed it no safe area (Colin, Dec 19: names hidden under
-  /// the pills). Here each card scrolls behind the bars' glass; neither pager hands a card the bar's height, so it is
-  /// measured (barTop) and given to each card. under: not with the photo lines over the cards.
-  private func cards(_ students: [Rules.PhoneCard], under: Bool) -> some View {
-    ScrollView(.horizontal) {
-      LazyHStack(spacing: 0) {
-        ForEach(students) { student in
-          StudentCardView(student: student, model: model, open: open, top: under ? barTop : 0)
-            .containerRelativeFrame(.horizontal)
-            .id(Optional(student.id))
-        }
-      }
-      .scrollTargetLayout()
+  private func cards(_ students: [Rules.PhoneCard]) -> some View {
+    let byId = Dictionary(students.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+    return DeckView(deck: deck) { id in
+      if let student = byId[id] { StudentCardView(student: student, model: model, open: open) }
     }
-    .scrollTargetBehavior(.paging)
-    .scrollPosition(id: $current)
-    .scrollIndicators(.hidden)
-    .onAppear { if current == nil { current = students.first?.id } }
-    // Under the floating tab bar, so a card's rows scroll behind the glass; each card leaves room to scroll clear.
-    // Only the container: the keyboard (All Students' search) must not move the pages.
-    .ignoresSafeArea(.container, edges: under ? [.top, .bottom] : .bottom)
+    .padding(.horizontal, 16)
+    .padding(.top, 8)
+    // Room for the edges of the cards behind.
+    .padding(.bottom, 30)
+    .onChange(of: students.map(\.id), initial: true) { _, ids in deck.hold(ids) }
   }
 
   @ToolbarContentBuilder private var sortMenu: some ToolbarContent {

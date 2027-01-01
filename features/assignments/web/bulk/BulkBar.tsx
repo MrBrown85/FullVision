@@ -98,8 +98,12 @@ function LateAndDates({ page }: { readonly page: Bulk }) {
       <Set
         name={LABELS.datesMenu}
         actions={[
-          { name: LABELS.setDue, onChoose: () => setGiving('due') },
-          ...MOVES.map(({ days, name }) => ({ name, onChoose: () => changeTicked('move', String(days)) })),
+          { name: LABELS.setDue, icon: 'calendar', onChoose: () => setGiving('due') },
+          ...MOVES.map(({ days, name }) => ({
+            name,
+            icon: days > 0 ? ('dateLater' as const) : ('dateEarlier' as const),
+            onChoose: () => changeTicked('move', String(days)),
+          })),
         ]}
       />
       {giving && (

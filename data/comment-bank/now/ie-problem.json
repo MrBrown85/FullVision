@@ -22,7 +22,7 @@
         {
           "id": "ie40",
           "text": "{He} [has|have] no marks yet on the {markedClass} assignments marked so far this year.",
-          "needs": ["markedClass"],
+          "needs": ["markedClass", "markedMany"],
           "when": { "path": "ie", "ieProblem": "noMarks" },
           "claims": ["ie", "marks"]
         },
@@ -61,21 +61,28 @@
         {
           "id": "ie44",
           "text": "So far this year, {markedClass} assignments have been marked, and {he} [has|have] no mark on any of them.",
-          "needs": ["markedClass"],
+          "needs": ["markedClass", "markedMany"],
           "when": { "path": "ie", "ieProblem": "noMarks" },
           "claims": ["ie", "marks"]
         },
         {
           "id": "ie45",
           "text": "Of the {markedClass} assignments marked so far this year, none has a mark for {him}.",
-          "needs": ["markedClass"],
+          "needs": ["markedClass", "markedMany"],
           "when": { "path": "ie", "ieProblem": "noMarks" },
           "claims": ["ie", "marks"]
         },
         {
           "id": "ie46",
           "text": "{He} [does|do] not yet have a mark on any of the {markedClass} assignments marked so far this year.",
-          "needs": ["markedClass"],
+          "needs": ["markedClass", "markedMany"],
+          "when": { "path": "ie", "ieProblem": "noMarks" },
+          "claims": ["ie", "marks"]
+        },
+        {
+          "id": "ie47",
+          "text": "One assignment has been marked so far this year, and {he} [has|have] no mark on it.",
+          "needs": ["markedOne"],
           "when": { "path": "ie", "ieProblem": "noMarks" },
           "claims": ["ie", "marks"]
         },
