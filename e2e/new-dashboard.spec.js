@@ -170,6 +170,32 @@ test('every figure is the year so far, and changes when a mark does (A6 A14 C2)'
   await expect(card(page, 'Missing and Late')).toHaveText('Missing and Late21 Missing · 1 Late');
 });
 
+test('Competencies slides away, the Inbox and Bulletins take its room, and it stays away until asked for', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1500, height: 860 });
+  await openDemo(page);
+  const tile = page.getByRole('region', { name: 'Competencies' });
+  const across = name => page.getByRole('region', { name }).evaluate(el => el.getBoundingClientRect().right);
+  const edge = await cards(page).evaluate(el => el.getBoundingClientRect().right);
+  const [inbox, hide] = [await across('Inbox'), page.getByRole('button', { name: 'Hide Competencies' })];
+  await hide.focus();
+  await page.keyboard.press('Enter');
+  const show = page.getByRole('button', { name: 'Competencies', exact: true });
+  await expect(show).toBeFocused();
+  await expect(tile).toBeHidden();
+  for (const name of ['Inbox', 'Bulletins']) await expect.poll(() => across(name)).toBeCloseTo(edge, 0);
+  // Nothing of it is left to scroll to.
+  expect(await page.locator('main').evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0);
+  await page.reload();
+  await expect(show).toBeVisible();
+  await expect(tile).toBeHidden();
+  await show.press('Enter');
+  await expect(hide).toBeFocused();
+  await expect(show).toHaveCount(0);
+  await expect.poll(() => across('Inbox')).toBeCloseTo(inbox, 0);
+});
+
 test('a class with no students says so in every part, and how to add some (A17)', async ({ page }) => {
   await openWith(page, [NEW]);
   await expect(page.getByRole('heading', { name: 'No Students Yet' })).toBeVisible();

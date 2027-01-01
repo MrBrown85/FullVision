@@ -8,6 +8,7 @@ import { trySavingAgain } from '../../../data-api/saving.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { lookForWork } from '../../../data-api/work.ts';
 import { ClassPicker } from '../../../ui/ClassPicker.tsx';
+import { Icon } from '../../../ui/Icon.tsx';
 import hidden from '../../../ui/Hidden.module.css';
 import { LABELS as SHARED } from '../../../ui/labels.ts';
 import { firstWaiting } from '../model/inbox.ts';
@@ -19,6 +20,8 @@ import css from './Dashboard.module.css';
 import type { RowActs } from './MiddleRow.tsx';
 import { MiddleRow } from './MiddleRow.tsx';
 import { Students } from './Students.tsx';
+import type { CompetenciesOpen } from './useCompetenciesOpen.ts';
+import { useCompetenciesOpen } from './useCompetenciesOpen.ts';
 import { useDashboard } from './useDashboard.ts';
 import type { PicksKept } from './usePicks.ts';
 
@@ -61,10 +64,11 @@ type Page = ReturnType<typeof useDashboard>;
 export function Dashboard(props: Props) {
   const { classId, ways } = props;
   const page = useDashboard(classId);
+  const competencies = useCompetenciesOpen();
   return (
     <div className={css['page']}>
       <h1 className={hidden['heard']}>{LABELS.dashboard}</h1>
-      <Toolbar {...props} />
+      <Toolbar {...props} competencies={page.problem ? null : competencies} />
       <div className={css['parts']}>
         <OldPhotos classId={classId} settingsOf={ways.settingsOf} />
         {page.problem ? (
@@ -85,7 +89,7 @@ export function Dashboard(props: Props) {
             </a>
           </Box>
         )}
-        {!page.problem && <MiddleRow {...props} />}
+        {!page.problem && <MiddleRow {...props} competencies={competencies} />}
         {!page.problem && !page.toGrade?.hasInbox && <Asked {...props} />}
         {page.hasStudents && (
           <Students classId={classId} picks={props.picks} pick={props.pick} studentPage={ways.student} />
@@ -95,7 +99,8 @@ export function Dashboard(props: Props) {
   );
 }
 
-function Toolbar({ classId, hasPicker, ways }: Props) {
+function Toolbar(props: Props & { readonly competencies: CompetenciesOpen | null }) {
+  const { classId, hasPicker, ways, competencies } = props;
   const classes = useDoor(() => readPicker(classId));
   return (
     <div className={css['bar']}>
@@ -103,6 +108,20 @@ function Toolbar({ classId, hasPicker, ways }: Props) {
       <a className={css['settings']} href={ways.settings}>
         {LABELS.classSettings}
       </a>
+      {competencies && !competencies.isOpen && (
+        <button
+          ref={competencies.shower}
+          type="button"
+          className={css['show']}
+          title={LABELS.showCompetencies}
+          onClick={competencies.show}
+        >
+          {LABELS.competencies}
+          <span className={css['side']}>
+            <Icon name="sidebar" />
+          </span>
+        </button>
+      )}
     </div>
   );
 }

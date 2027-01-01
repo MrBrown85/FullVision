@@ -51,7 +51,7 @@ Teachers found it "overwhelming". The calm comes from the row between the top ba
 
 1. From the top: the toolbar, the top bar, the middle row, then Students.
 2. **The middle row always fills the window** and is never under 420 px, so the Students bar and the cards sit below the first view. On a short screen the page scrolls.
-3. The row is the Inbox at two thirds and one Competencies tile at one third, with Bulletins under the Inbox. Competencies is narrow until something is assessed this term.
+3. The row is the Inbox at two thirds and one Competencies tile at one third, with Bulletins under the Inbox. Competencies is narrow until something is assessed this term. **A button on it slides it off the page's edge, and the Inbox and Bulletins take its room** (Colin), in the same motion and times as the student list and Help. Competencies in the toolbar brings it back. Like the student list, it stays as the teacher left it, in every class.
 4. In a window under 760 px tall the top bar's cards are two short lines.
 5. Class Settings is the tinted secondary button in the toolbar. The toolbar has no "N Students" label.
 6. Not built: a Today strip. Taken off: Needs Attention ("it wasn't useful for users"), Who Needs Help, and a separate Missing and Late list.
