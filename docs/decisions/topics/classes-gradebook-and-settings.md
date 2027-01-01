@@ -36,7 +36,7 @@ How a grade is worked out is in `grades.md`. The Student Page tab, student cards
 
 ### The Student List and Help Beside a Page
 
-1. The page's edge follows the student list or Help as it slides, both ways ("Yes, follow"). Nothing shifts sideways. It opens in 240 ms and closes in 200 ms, with no bounce. Nor does a page bounce when it is scrolled past its end, or the Gradebook in any direction (Colin). He accepted about 20 frames a second on a slowed Dashboard.
+1. The page's edge follows the student list or Help as it slides, both ways ("Yes, follow"). Nothing shifts sideways. It opens in 240 ms and closes in 200 ms, with no bounce. Nor does a page or the student list bounce when it is scrolled past its end, or the Gradebook in any direction (Colin). He accepted about 20 frames a second on a slowed Dashboard.
 2. On Print Reports, Write Comments, Assignments and Observations, a name in the list shows that student there. The page stays.
 3. Pressed again, the name on Assignments goes back to the whole class. On the others the student stays.
 4. Shift adds a student or takes one off on Observations alone. Nowhere else does it pick a second student.
