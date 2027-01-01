@@ -17,6 +17,9 @@ for _ in $(seq 30); do
   echo "Waiting for the $NAME simulator"
   sleep 10
 done
+# Boots it and waits until it has finished starting. A first launch on one still starting has failed with
+# "No such process", and the retry in the same run with it (issue 3316).
+xcrun simctl bootstatus "$NAME" -b
 # -skipPackagePluginValidation: the contract's Swift is made by Apple's generator, a build plugin Xcode asks about once.
 if [ "$APP" != teachers ]; then
   xcodebuild test -project StudentApp.xcodeproj -scheme StudentApp -destination "platform=iOS Simulator,name=$NAME" \

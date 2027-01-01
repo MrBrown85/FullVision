@@ -4,7 +4,9 @@ kind: job
 section: Assignments
 order: 9
 summary: The Assignments calendar shows a class's assessments as bars on a month, from the date assigned to the due date. Dates and Late Work can be changed there.
-checked: 2026-12-29
+checked: 2027-01-01
+# The Demo class is dated from the day it opens, and these steps name its dates: they are played as on this day.
+today: 2026-12-30
 pages:
   - /assignments
 demo: /assignments

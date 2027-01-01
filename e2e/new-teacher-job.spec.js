@@ -2,7 +2,8 @@
 // assessment with a rubric, collects the work, grades it and prints the rubrics. A picture of each step is kept with the
 // run (test-results/), to look at. Demo Mode, so nothing leaves the browser.
 import { readFileSync } from 'node:fs';
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from './new-app-files.js';
 import { NEW_APP } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
 import { comment, grader, level, nameShown, status, step } from './new-grader.js';

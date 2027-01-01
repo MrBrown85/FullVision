@@ -105,6 +105,7 @@
 }
 
 .foot {
+  container-type: inline-size;
   position: relative;
   display: flex;
   align-items: flex-start;
@@ -266,6 +267,17 @@
 
 .foot .see {
   padding: 0 var(--space-3);
+}
+
+/* On a narrow card the words alone fit: with its picture it stood on the next card's title. */
+@container (max-width: 120px) {
+  .foot .see {
+    padding: 0 var(--space-2);
+  }
+
+  .foot .see svg {
+    display: none;
+  }
 }
 
 /* Pale and solid, behind a thin line: dashed means a place to drop files. */

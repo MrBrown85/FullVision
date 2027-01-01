@@ -40,6 +40,26 @@
   background: var(--seg-track);
 }
 
+/* The student list's button, with the line in its picture on the other side. */
+.hide {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  color: var(--text-2);
+}
+
+.hide:hover {
+  background: var(--overlay-hover);
+  color: var(--text);
+}
+
+.hide svg {
+  transform: scaleX(-1);
+}
+
 .tab {
   position: relative;
   padding: var(--space-1) var(--space-3);
@@ -179,12 +199,6 @@
 
 .list:focus-visible {
   outline-offset: -2px;
-}
-
-.soFar {
-  margin-bottom: var(--space-2);
-  color: var(--text-2);
-  font-size: var(--text-sm);
 }
 
 .folder h3 {

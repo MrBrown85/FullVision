@@ -7,8 +7,6 @@ final class ObserveUITests: XCTestCase {
 
   @MainActor
   func testOneLessonOfObservations() throws {
-    // Set aside: the simulator sometimes does not start the app (issue 3316). TEST_RUNNER_FV_FLAKY=1 runs it.
-    try XCTSkipIf(ProcessInfo.processInfo.environment["FV_FLAKY"] == nil, "Set aside, issue 3316")
     app.launchArguments = ["-signedOut"]
     app.launchEnvironment["FV_STORE"] = UUID().uuidString
     app.launch()

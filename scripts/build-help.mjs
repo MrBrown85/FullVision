@@ -275,6 +275,7 @@ export function readArticle(file) {
     aliases: meta.aliases || [],
     window: meta.window || '',
     open: meta.open || '',
+    today: meta.today || '',
     setup: meta.setup || [],
     walk: meta.walk || [],
     done: meta.done || null,

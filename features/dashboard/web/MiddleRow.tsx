@@ -9,7 +9,7 @@ import { useDoor } from '../../../data-api/useDoor.ts';
 import { useQuestion } from '../../../ui/useQuestion.tsx';
 import type { BulletinsTile as Tile } from '../model/bulletins.ts';
 import { readBulletinsTile } from '../model/bulletins.ts';
-import { isSpanCovered } from '../model/competencies.ts';
+import { isAnyCovered } from '../model/competencies.ts';
 import type { GradeAsk } from '../model/inbox.ts';
 import { reviewAt } from '../model/inbox.ts';
 import type { Room } from '../model/middleRow.ts';
@@ -24,6 +24,7 @@ import type { InboxActs } from './inboxActs.ts';
 import css from './MiddleRow.module.css';
 import type { OnAnswer } from './Questions.tsx';
 import { Recent } from './Recent.tsx';
+import type { CompetenciesOpen } from './useCompetenciesOpen.ts';
 import { useCounted } from './useCounted.ts';
 import type { InboxState, OnAddWork } from './useInbox.ts';
 import { useInbox } from './useInbox.ts';
@@ -41,6 +42,7 @@ export interface RowActs {
 interface Props extends RowActs {
   readonly classId: ClassId;
   readonly ways: Ways;
+  readonly competencies: CompetenciesOpen;
 }
 
 /** As often as today's asks. */
@@ -104,11 +106,11 @@ function useBulletins(classId: ClassId, slot: RefObject<HTMLElement | null>, isR
 /** The row under the cards: the Inbox or Recent Assessments, Bulletins under it, and Competencies beside them. It fills
  * the window. */
 export function MiddleRow(props: Props) {
-  const { classId, ways } = props;
+  const { classId, ways, competencies } = props;
   const row = useRef<HTMLDivElement>(null);
   const room = useRoom(row) ?? NO_ROOM;
   const hasInbox = useDoor(() => takesSentWork(classId));
-  const isWide = useCounted(() => isSpanCovered(classId), classId);
+  const isWide = useCounted(() => isAnyCovered(classId), classId);
   const { view, state } = useInbox({ ...props, hasInbox });
   const slot = useRef<HTMLDivElement>(null);
   const bulletins = useBulletins(classId, slot, () => isInUse(row.current, state));
@@ -144,8 +146,8 @@ export function MiddleRow(props: Props) {
           </div>
         )}
       </div>
-      <div className={css['side']}>
-        <Competencies classId={classId} ways={ways} />
+      <div className={css['side']} data-open={competencies.isOpen}>
+        <Competencies classId={classId} ways={ways} hider={competencies.hider} onHide={competencies.hide} />
       </div>
       {box}
     </div>
