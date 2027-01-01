@@ -4,6 +4,8 @@ import XCTest
 /// a student flagged, and the lot still there after the app is closed.
 final class ObserveUITests: XCTestCase {
   @MainActor private lazy var app = XCUIApplication()
+  /// How the list names the one this lesson adds.
+  private let concern = "Concern, Hannah Berg"
 
   @MainActor
   func testOneLessonOfObservations() throws {
@@ -27,7 +29,8 @@ final class ObserveUITests: XCTestCase {
     app.launch()
     tap(app.tabBars.buttons["Observe"].firstMatch, wait: 30)
     XCTAssertTrue(card("Led the whole group").waitForExistence(timeout: 30))
-    XCTAssertFalse(card("Upset at the start").exists)
+    // By whose it is: its words would be hidden now, there or not.
+    XCTAssertFalse(card(concern).exists)
   }
 
   /// The same screens at the largest text size, where a name or a word that has no room is cut off.
@@ -111,8 +114,12 @@ final class ObserveUITests: XCTestCase {
 
   @MainActor
   private func deleteOne() {
+    // A Concern's words wait for Show, as others may see the screen.
+    XCTAssertTrue(card(concern).waitForExistence(timeout: 30))
     let upset = card("Upset at the start")
-    XCTAssertTrue(upset.waitForExistence(timeout: 30))
+    XCTAssertFalse(upset.exists)
+    tap(app.buttons["Show Note About Hannah Berg"].firstMatch)
+    XCTAssertTrue(upset.waitForExistence(timeout: 10))
     upset.swipeLeft()
     tap(app.buttons["Delete"].firstMatch)
     // Every delete asks first, naming the student.

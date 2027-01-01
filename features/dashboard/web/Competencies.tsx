@@ -43,17 +43,19 @@ export function Competencies(props: {
           <h2 className={css['title']} id="dashboard-competencies">
             {LABELS.competencies}
           </h2>
-          <Pages page={tile.page} />
-          <button
-            ref={props.hider}
-            type="button"
-            className={css['hide']}
-            title={LABELS.hideCompetencies}
-            aria-label={LABELS.hideCompetencies}
-            onClick={props.onHide}
-          >
-            <Icon name="sidebar" />
-          </button>
+          <div className={css['side']}>
+            <Pages page={tile.page} />
+            <button
+              ref={props.hider}
+              type="button"
+              className={css['hide']}
+              title={LABELS.hideCompetencies}
+              aria-label={LABELS.hideCompetencies}
+              onClick={props.onHide}
+            >
+              <Icon name="sidebar" />
+            </button>
+          </div>
         </div>
         <div className={css['window']}>
           <div className={css['pages']} data-page={tile.page}>
