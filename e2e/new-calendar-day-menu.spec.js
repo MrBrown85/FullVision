@@ -3,7 +3,7 @@
 import { expect, test } from '@playwright/test';
 import { NEW_APP } from './new-app.js';
 import { button, create, openWizard, toNameYourClass } from './new-class-steps.js';
-import { openDemo } from './new-app-demo.js';
+import { midMonth, openDemo } from './new-app-demo.js';
 
 test.use({ viewport: { width: 1440, height: 1000 } });
 
@@ -31,6 +31,7 @@ test('Escape closes a day’s menu, and so does a press elsewhere; the page work
 });
 
 test('No School This Day asks about the teacher’s other class, and marks it there too', async ({ page }) => {
+  await midMonth(page);
   await openWizard(page);
   await toNameYourClass(page, 9, 'Science 9');
   await create(page).click();
