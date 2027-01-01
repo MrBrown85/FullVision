@@ -53,12 +53,16 @@ self.onmessage = async e => {
   }
 };`;
 
-const release = (page, name) =>
-  page.evaluate(n => {
+async function release(page, name) {
+  // Nothing hears a release sent before the stand-in is running, and it is asked for only at Create Transcript: half
+  // the bytes on screen is the first thing it says.
+  if (name === 'model') await expect(page.locator('[data-trm-note]')).toContainText(HALF_MB + ' of ' + TOTAL_MB);
+  await page.evaluate(n => {
     const bc = new BroadcastChannel('fv-transcript-test');
     bc.postMessage(n);
     bc.close();
   }, name);
+}
 
 /** Opens Your Recording at a demo preset, the engine answered by the stand-in. */
 async function open(page, preset, { hold = [], model = true, supported = true } = {}) {
@@ -72,7 +76,9 @@ async function open(page, preset, { hold = [], model = true, supported = true } 
   await page.addInitScript(() => localStorage.setItem('fv-build-recordings', '1'));
   if (!supported) await page.addInitScript(() => Object.defineProperty(window, 'caches', { value: undefined }));
   await page.route('**/shared/transcribe-worker.js', r =>
-    r.fulfill({ status: 200, contentType: 'text/javascript', body: standIn(hold) }),
+    new Promise(done => setTimeout(done, Number(process.env.DEBUG_SLOW || 0))).then(() =>
+      r.fulfill({ status: 200, contentType: 'text/javascript', body: standIn(hold) }),
+    ),
   );
   await page.route('**/models/transcribe/**/manifest.json', r =>
     model
@@ -365,8 +371,7 @@ test.describe('Include With Recording', () => {
 test.describe('the words for the device', () => {
   test.describe('on a phone', () => {
     test.use({ userAgent: IPHONE });
-    // Timing, set aside 2026-12-30: once on GitHub the transcript was not up 15 s after the model's release (retry passed).
-    test('say This Phone @flaky', async ({ page }) => {
+    test('say This Phone', async ({ page }) => {
       test.skip(
         test.info().project.name.startsWith('webkit'),
         'WebKit shows its own Add to Home Screen card to an iPhone',
@@ -380,8 +385,7 @@ test.describe('the words for the device', () => {
   });
   test.describe('on a computer', () => {
     test.use({ userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36' });
-    // Timing, as on a phone above: once on GitHub, 2026-12-31 (PR 3323).
-    test('say This Computer @flaky', async ({ page }) => {
+    test('say This Computer', async ({ page }) => {
       await open(page, 'draft', { hold: ['model'] });
       await check(page).click();
       await expect(page.getByText('Stays on This Computer')).toBeVisible();

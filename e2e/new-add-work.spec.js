@@ -1,9 +1,10 @@
 // The rebuilt Add Work for the Class (features/add-work/): a pile dropped on the page finds its students, a scan of it
 // is split, and it is all added. Each test names the lines of the Add Work list it holds.
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { madePdf } from './made-pdf.js';
+import { test } from './new-app-files.js';
 import { NEW_APP } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
 

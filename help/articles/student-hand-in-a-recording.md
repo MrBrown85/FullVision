@@ -4,7 +4,7 @@ kind: job
 section: For Students
 order: 5
 summary: A recording is handed in from the assignment that asks for it, as an audio file or a link.
-checked: 2026-12-30
+checked: 2027-01-01
 pages:
   - /s
 window: 390x844
@@ -81,7 +81,9 @@ walk:
   - do:
       - scroll role=button[name="Withdraw"]
       - click role=button[name="Withdraw"]
+      - click role=alertdialog >> role=button[name="Withdraw"]
       - wait 2000
+    ring: role=button[name="Withdraw"] >> nth=0
     alt: The Conscription Crisis card handed in, with Withdraw ringed.
     crop: body
   - do:
@@ -147,9 +149,9 @@ The screen also has **Record Here**. If it shows **Microphone In Use**, close ot
 ## Withdraw a Recording
 
 1. After handing in, choose **Back to Work**.
-2. On the card, choose **Withdraw**.
+2. On the card, choose **Withdraw**, then **Withdraw** again.
 
-The work is withdrawn at once, with no question. The recording is kept, and can be handed in again.
+The recording is kept, and can be handed in again.
 
 ## Delete a Part
 

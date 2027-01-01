@@ -26,7 +26,7 @@ export async function keptHere(page) {
     request that saves or reads anything is not. */
 export const isBrowsersOwn = ({ message }) =>
   /^Acquiring an exclusive Navigator LockManager lock "lock:[^"]+" immediately failed$/.test(message) ||
-  /^\/localhost:\d+\/[a-z-]+ due to access control checks\.$/.test(message);
+  /^\/localhost:\d+\/[a-z0-9./-]+ due to access control checks\.$/.test(message);
 
 /** Why High Contrast is not checked there. */
 export const NO_HIGH_CONTRAST =

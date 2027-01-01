@@ -125,6 +125,8 @@ A reference page may keep one picture under `shots:` (`file`, `route`, `steps`, 
 
 The pages under **For Students** are written for students, not about them. Their slug starts `student-`, their `section` is `For Students`, their `window` is `390x844` and they `open:` the student demo (`/s/#demo-card`, or the variant with the job's sample: `-reflect`, `-revise`, `-team`, `-rec`). The demo opens on the card screen, so a page that is not about signing in passes it in `setup:`. `crop: body` on each step keeps the whole phone in the picture. The steps are shorter than a teacher's, twelve words or fewer, in the student page's own register (`docs/design.md`): **View**, **Hand In**, **Submit**, no "you". A student page links only to other student pages.
 
+Demo Mode's class is dated from the day it opens. A page whose steps name its dates says `today: YYYY-MM-DD`, and is played as on that day.
+
 ## Make a Video
 
 An article with `scenes:` gets a narrated video, built from Demo Mode like the pictures and rebuilt the same way after a UI change. It may leave a step of the walk out, never add or reorder one (`point`, `scroll`, `hover` and `wait` are free). Each scene is one line the narrator says and the steps shown while it is said:

@@ -43,12 +43,16 @@ for (const [old, title, student] of [
   ['/reports?course=two', 'Reporting'],
   ['/reports?course=two&tab=questionnaire&student=ben', 'Reporting', 'Ben Brown'],
 ])
-  test(`#${old} opens that page, on that class`, async ({ page }) => {
+  test(`#${old} opens that page, on that class`, async ({ page, browserName }) => {
     await openTwoClasses(page);
     const [, to, status] = /^\/teacher\/app\.html {2}(\S+) {2}(\d+)$/m.exec(ONE_SITE_REDIRECTS);
-    await page.route('**/teacher/app.html', route =>
-      route.fulfill({ status: Number(status), headers: { location: to } }),
-    );
+    // Playwright can't answer with a redirect in Safari's engine, so there the page itself does what one does, which
+    // is to take the "#" part along.
+    const answer =
+      browserName === 'webkit'
+        ? { contentType: 'text/html', body: `<script>location.replace('${to}' + location.hash)</script>` }
+        : { status: Number(status), headers: { location: to } };
+    await page.route('**/teacher/app.html', route => route.fulfill(answer));
     await page.goto(`${NEW_APP}/teacher/app.html#${old}`);
     await expect(page).toHaveTitle(`FullVision — ${title}`);
     await expect(page).toHaveURL(url => url.pathname === old.split('?')[0] && !url.hash);
