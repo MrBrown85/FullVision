@@ -3,9 +3,10 @@
 import { expect, test } from '@playwright/test';
 import { NEW_APP } from './new-app.js';
 import { button, create, openWizard, toNameYourClass } from './new-class-steps.js';
-import { openDemo } from './new-app-demo.js';
+import { onAClearDay, openDemo } from './new-app-demo.js';
 
 test.use({ viewport: { width: 1440, height: 1000 } });
+test.beforeEach(onAClearDay);
 
 const openCalendar = async page => {
   await page.goto(NEW_APP + '/assignments');

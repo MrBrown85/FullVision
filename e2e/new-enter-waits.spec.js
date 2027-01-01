@@ -1,9 +1,10 @@
 // A question about grades waits for a press of its own: the Enter that raised it, still down or held, doesn't answer it.
 import { expect, test } from '@playwright/test';
 import { NEW_APP } from './new-app.js';
-import { openDemo } from './new-app-demo.js';
+import { onAClearDay, openDemo } from './new-app-demo.js';
 
 test.use({ viewport: { width: 1440, height: 900 } });
+test.beforeEach(onAClearDay);
 
 const WORK = 'Ecosystem Connections Essay';
 const question = page => page.getByRole('alertdialog');

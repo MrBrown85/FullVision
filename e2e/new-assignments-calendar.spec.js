@@ -2,10 +2,11 @@
 // assignments-parity.md (git tag before-lean) it covers. The rules of a move are
 // features/assignments/tests/calendar*.test.ts.
 import { expect, test } from '@playwright/test';
-import { openDemo } from './new-app-demo.js';
+import { onAClearDay, openDemo } from './new-app-demo.js';
 import { NEW_APP } from './new-app.js';
 
 test.use({ viewport: { width: 1440, height: 1000 } });
+test.beforeEach(onAClearDay);
 
 async function openView(page, view) {
   await openDemo(page);
@@ -21,8 +22,6 @@ const box = async (page, element) => {
 test('a bar moves by a drag, by a handle’s arrows and by its fields, and Undo steps back through them (Y9 Y11 Y12 Y21)', async ({
   page,
 }) => {
-  // Demo Mode's work is dated from today. On some days this bar's end goes into a full week, behind its "+ More".
-  await page.clock.setSystemTime(new Date('2026-12-22T12:00:00-08:00'));
   await openView(page, 'Calendar');
   await bar(page).click();
   const assigned = page.locator('input[aria-label="Assigned"]');
