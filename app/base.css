@@ -25,6 +25,12 @@
   padding: 0;
 }
 
+/* Scrolled past its end, a page stops: it does not stretch and spring back, taking its bars with it. Up and down only, so
+   two fingers sideways still go Back. */
+html {
+  overscroll-behavior-y: none;
+}
+
 body {
   font: var(--text-md) / 1.5 var(--font-base);
   color: var(--text);
