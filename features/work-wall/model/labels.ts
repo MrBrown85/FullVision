@@ -6,6 +6,7 @@ export const LABELS = {
   show: 'Show',
   all: 'All',
   toGrade: 'To Grade',
+  toReturn: 'To Return',
   notIn: 'Not In',
   criterion: 'Criterion',
   competency: 'Competency',

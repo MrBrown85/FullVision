@@ -8,7 +8,7 @@ import { Segments } from '../../../ui/Segments.tsx';
 import type { ToGradeView } from '../model/inbox.ts';
 import { readChips } from '../model/inbox.ts';
 import { LABELS } from '../model/labels.ts';
-import { linesIn, stacksLeftOut } from '../model/middleRow.ts';
+import { linesIn, pilesLeftOut, stacksLeftOut } from '../model/middleRow.ts';
 import type { StacksFit } from '../model/rowFit.ts';
 import css from './Inbox.module.css';
 import type { Choosers } from './CaughtUp.tsx';
@@ -78,6 +78,7 @@ function Head(props: HeadProps) {
   const { classId, view, state, fit, isLine, acts } = props;
   const isToGrade = state.mode === 'stacks';
   const hidden = stacksLeftOut(view, fit, state.open !== null);
+  const unseen = pilesLeftOut(view, fit, state.open !== null);
   return (
     <div className={css['head']}>
       <h2 id="dashboard-inbox">{LABELS.inbox}</h2>
@@ -98,6 +99,15 @@ function Head(props: HeadProps) {
           aria-label={`${hidden} more to grade: open To Grade on Assignments`}
         >
           + {hidden} More
+        </a>
+      )}
+      {isToGrade && unseen > 0 && (
+        <a
+          className={css['more']}
+          href={acts.ways.toReturn}
+          aria-label={`${unseen} more to return: open To Return on Assignments`}
+        >
+          + {unseen} More
         </a>
       )}
       {isToGrade && view.isQuiet && (
@@ -127,7 +137,7 @@ function Buttons(props: HeadProps) {
         </button>
       )}
       {isToGrade && view.button === 'returnAll' && (
-        <button type="button" className={css['returnAll']} onClick={() => acts.giveBack(null)}>
+        <button type="button" className={css['returnAll']} onClick={event => acts.giveBack(null, event.currentTarget)}>
           {view.returnAll}
         </button>
       )}

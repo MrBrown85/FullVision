@@ -3,7 +3,7 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { LONGEST_NOTE } from '../../../../data-api/pageMarks.ts';
 import { useAsItGoes } from '../../../../ui/useAsItGoes.ts';
 import { LABELS } from '../../model/labels.ts';
-import type { NewNote } from '../../model/markUp.ts';
+import type { NewNote, NoteSides } from '../../model/markUp.ts';
 import css from './PageMarks.module.css';
 import type { Marking } from './useMarking.ts';
 
@@ -40,10 +40,9 @@ export function NewNoteBox(props: {
   readonly note: NewNote;
   readonly style: CSSProperties;
   readonly marking: Marking;
-  /** To the left of its pin. */
-  readonly isLeft: boolean;
+  readonly sides: NoteSides;
 }) {
-  const { note, style, marking, isLeft } = props;
+  const { note, style, marking, sides } = props;
   const [typed, setTyped] = useState('');
   /** What leaving the box keeps. '' keeps nothing. */
   const hold = useKept(note, marking);
@@ -59,7 +58,7 @@ export function NewNoteBox(props: {
   };
   const save = () => (marking.keepNote(note, typed) ? drop() : box.current?.focus());
   return (
-    <div className={css['note']} style={style} data-left={isLeft || undefined} data-own-press data-keys="question">
+    <div className={css['note']} style={style} {...sides} data-own-press data-keys="question">
       <div className={css['edit']}>
         <textarea
           ref={box}

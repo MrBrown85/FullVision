@@ -1,12 +1,26 @@
 import type { ReactNode } from 'react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Answers, Box } from './Box.tsx';
+import { Icon } from './Icon.tsx';
 import css from './useQuestion.module.css';
 import { LABELS } from './labels.ts';
 
+/** One of the things Yes does, where it does several. */
+interface QuestionLine {
+  readonly title: string;
+  readonly count: number;
+  readonly words: string;
+  /** What Yes leaves out, and why. '' for nothing. */
+  readonly warning: string;
+  /** A press on the row answers No, and opens it to look over. */
+  readonly onOpen?: () => void;
+}
+
 export interface Question {
   readonly title: string;
-  readonly message: string;
+  readonly message?: string;
+  /** In a wider box, a row each. Many scroll, with the title and the buttons still in view. */
+  readonly lines?: readonly QuestionLine[];
   readonly yes: string;
   readonly no?: string;
   /** Yes loses something: it is red, and No has the focus. */
@@ -66,15 +80,55 @@ function keepClear(box: HTMLElement, at: Point | null): void {
   else if (now.right + right <= innerWidth - ROOM) box.style.translate = `${right}px 0`;
 }
 
+const Line = ({ title, count, words, warning, onOpen }: QuestionLine) => (
+  <>
+    <b>{title}</b>
+    <span className={css['count']}>{count}</span>
+    {onOpen && <Icon name="next" />}
+    <span className={css['words']}>{words}</span>
+    {warning && (
+      <span className={css['warning']}>
+        <Icon name="warning" />
+        {warning}
+      </span>
+    )}
+  </>
+);
+
+const Lines = (props: { readonly lines: readonly QuestionLine[]; readonly onLeave: () => void }) => (
+  <ul className={css['lines']}>
+    {props.lines.map((line, i) => {
+      const { onOpen } = line;
+      const open = () => {
+        props.onLeave();
+        onOpen?.();
+      };
+      return (
+        <li key={i}>
+          {onOpen ? (
+            <button type="button" className={css['line']} onClick={open}>
+              <Line {...line} />
+            </button>
+          ) : (
+            <div className={css['line']}>
+              <Line {...line} />
+            </div>
+          )}
+        </li>
+      );
+    })}
+  </ul>
+);
+
 function ConfirmBox(props: {
   readonly question: Question;
   readonly pressed: { readonly current: Point | null };
   readonly onAnswer: (isYes: boolean) => void;
 }) {
-  const words = useRef<HTMLParagraphElement>(null);
+  const said = useRef<HTMLDivElement>(null);
   const { pressed } = props;
   useLayoutEffect(() => {
-    const box = words.current?.closest<HTMLElement>('[role=alertdialog]')?.parentElement;
+    const box = said.current?.closest<HTMLElement>('[role=alertdialog]')?.parentElement;
     if (!box) return undefined;
     keepClear(box, pressed.current);
     // It was moved for the window as it was.
@@ -82,12 +136,20 @@ function ConfirmBox(props: {
     addEventListener('resize', back);
     return () => removeEventListener('resize', back);
   }, [pressed]);
-  const { title, message, yes, no = LABELS.cancel, isDanger = false, mustAnswer = false } = props.question;
+  const { title, message, lines, yes, no = LABELS.cancel, isDanger = false, mustAnswer = false } = props.question;
   return (
-    <Box title={title} role="alertdialog" mustAnswer={mustAnswer} onClose={() => props.onAnswer(false)}>
-      <p ref={words} className={css['message']}>
+    <Box
+      title={title}
+      role="alertdialog"
+      mustAnswer={mustAnswer}
+      {...(lines && { wide: 520 })}
+      onClose={() => props.onAnswer(false)}
+    >
+      {/* The keyboard reaches a list, to scroll it. */}
+      <div ref={said} className={css[lines ? 'list' : 'message']} {...(lines && { tabIndex: 0 })}>
         {message}
-      </p>
+        {lines && <Lines lines={lines} onLeave={() => props.onAnswer(false)} />}
+      </div>
       <Answers yes={yes} no={no} isDanger={isDanger} first={isDanger ? 'no' : 'yes'} onAnswer={props.onAnswer} />
     </Box>
   );

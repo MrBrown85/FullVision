@@ -3,7 +3,6 @@ import { toMarkId, toPageId } from '../../../data-api/ids.ts';
 import type { PageMark } from '../../../data-api/pageMarks.ts';
 import {
   afterSave,
-  isLeftward,
   lineFrom,
   lineTo,
   marked,
@@ -14,6 +13,7 @@ import {
   noteLeft,
   NOTHING_MARKED,
   notesIn,
+  sidesOf,
   placeOn,
   signAt,
   stepped,
@@ -55,7 +55,15 @@ it('keeps no empty note, and numbers the rest (H7 H8 H9)', () => {
     [1, 'Remove Note 1'],
     [2, 'Remove Note 2'],
   ]);
-  expect([isLeftward({ x: 0.9, y: 0.5 }, 0), isLeftward({ x: 0.9, y: 0.5 }, 180)]).toEqual([true, false]);
+  const right = { at: { x: 0.9, y: 0.5 } };
+  expect([sidesOf(right, 0), sidesOf(right, 180)]).toEqual([{ 'data-left': true }, {}]);
+  const foot = { at: { x: 0.1, y: 0.95 } };
+  expect([0, 90, 180, 270].map(turn => sidesOf(foot, turn))).toEqual([
+    { 'data-up': true },
+    {},
+    { 'data-left': true },
+    { 'data-left': true, 'data-up': true },
+  ]);
 });
 
 it('keeps a note left half typed, once however often it is left, and none with no words (H8 H8a)', () => {

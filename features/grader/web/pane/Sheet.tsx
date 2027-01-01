@@ -36,6 +36,8 @@ export interface SheetProps {
   readonly page: ShownPage;
   readonly pictures: Pictures;
   readonly size: PageSize;
+  /** Over the sheets after it, so a note that runs off its foot isn't covered by the next. */
+  readonly over: number;
   /** In degrees. */
   readonly turn: number;
   /** In Side by Side: what a press on it and its own Rotate do. */
@@ -47,11 +49,11 @@ export interface SheetProps {
 }
 
 /** One page, at its size, turned inside its sheet. A grey sheet until there is a picture. */
-export function Sheet({ cell, page, pictures, size, turn, tile, onShape, children }: SheetProps) {
+export function Sheet({ cell, page, pictures, size, over, turn, tile, onShape, children }: SheetProps) {
   const { address, hasFailed, broke, again } = usePicture(cell, page, pictures);
   const [isHere, setHere] = useState(false);
   return (
-    <figure className={css['sheet']} data-sheet="photo" style={{ ...size.sheet }} aria-label={page.name}>
+    <figure className={css['sheet']} data-sheet="photo" style={{ ...size.sheet, zIndex: over }} aria-label={page.name}>
       <div
         className={css['page']}
         data-page={page.id}

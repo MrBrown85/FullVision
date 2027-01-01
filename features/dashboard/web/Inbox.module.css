@@ -73,15 +73,19 @@
 
 .returnAll {
   composes: outline from '../../../ui/Button.module.css';
+}
+
+/* The built site can put the shared button's rules after these: two classes win in either order. */
+.acts > .returnAll {
   border-color: transparent;
   background: var(--score-3-dark);
   color: var(--on-mark);
   font-weight: 600;
 }
 
-.returnAll:hover {
+.acts > .returnAll:hover {
+  border-color: transparent;
   background: var(--score-3-dark);
-  color: var(--on-mark);
   filter: brightness(0.92);
 }
 

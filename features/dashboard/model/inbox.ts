@@ -105,7 +105,7 @@ export function stackShown(stack: WorkStack, seen: number, nameOf: (id: StudentI
 const pileShown = (pile: ReturnPile): PileShown => ({
   ...pile,
   returnWords: `Return ${pile.toReturn}`,
-  spoken: `${pile.toReturn} graded, to return`,
+  spoken: `${pile.title}, ${pile.toReturn} graded, to return. Review them.`,
 });
 
 function groupsShown(asking: GroupsAsking): GroupsShown {
@@ -221,20 +221,29 @@ export interface GradeAsk {
   readonly studentIds: readonly StudentId[];
   /** Every stack to grade after it, this one first: the last goes round to those above. Null for a student in none. */
   readonly run: readonly GradingStart[] | null;
+  /** The run is over the piles to return, and stops only at the grades still waiting. Left out, it is over the work to
+      grade. */
+  readonly isReview?: boolean;
 }
 
-/** A quiz's stack opens its results, and is in no run. */
-function runFrom(classId: ClassId, assessmentId: AssessmentId): readonly GradingStart[] {
-  const stacks = readInbox(classId).stacks.filter(({ quiz }) => !quiz);
+/** From this one on, and round to those above it. */
+function roundFrom(all: readonly GradingStart[], assessmentId: AssessmentId): readonly GradingStart[] {
   const at = Math.max(
     0,
-    stacks.findIndex(each => each.assessmentId === assessmentId),
+    all.findIndex(each => each.assessmentId === assessmentId),
   );
-  return [...stacks.slice(at), ...stacks.slice(0, at)].map(each => ({
+  return [...all.slice(at), ...all.slice(0, at)].map(each => ({
     assessmentId: each.assessmentId,
     studentIds: each.studentIds,
   }));
 }
+
+/** A quiz's stack opens its results, and is in no run. */
+const runFrom = (classId: ClassId, assessmentId: AssessmentId): readonly GradingStart[] =>
+  roundFrom(
+    readInbox(classId).stacks.filter(({ quiz }) => !quiz),
+    assessmentId,
+  );
 
 /** Where a press on a stack or a page starts grading: on this student, then the rest of the stack in the order it was
  * sent. */
@@ -242,6 +251,22 @@ export function startAt(classId: ClassId, assessmentId: AssessmentId, studentId:
   const stack = readInbox(classId).stacks.find(each => each.assessmentId === assessmentId);
   if (!stack) return { assessmentId, studentId, studentIds: [studentId], run: null };
   return { assessmentId, studentId, studentIds: stack.studentIds, run: runFrom(classId, assessmentId) };
+}
+
+/** Where a press on a pile starts looking over what goes back: its first student, the rest of the pile, then the next
+ * pile. Null for a quiz, which is looked over on its own page, and for a pile that has gone. */
+export function reviewAt(classId: ClassId, assessmentId: AssessmentId, door = { readInbox }): GradeAsk | null {
+  const piles = door.readInbox(classId).piles.filter(({ isQuiz }) => !isQuiz);
+  const pile = piles.find(each => each.assessmentId === assessmentId);
+  const [studentId] = pile?.studentIds ?? [];
+  if (!pile || !studentId) return null;
+  return {
+    assessmentId,
+    studentId,
+    studentIds: pile.studentIds,
+    run: roundFrom(piles, assessmentId),
+    isReview: true,
+  };
 }
 
 /** A place to drop files, or to press to add some. */

@@ -65,6 +65,12 @@
   left: auto;
 }
 
+.note[data-up] > .words,
+.note[data-up] > .edit {
+  top: auto;
+  bottom: 24px;
+}
+
 /* A long note shows its first three lines, and the rest on its tip. */
 .words > p {
   display: -webkit-box;

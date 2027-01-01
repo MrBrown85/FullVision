@@ -25,6 +25,8 @@
 /* Past 100% the pages have half a pane to move into on each side (`--across`, `--down`). At the right it is at least what
    the rubric covers (`--covered`), to pull them out from under it. */
 .pages {
+  /* The sheets stand over one another only among themselves (Sheet.tsx). */
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   align-items: safe center;

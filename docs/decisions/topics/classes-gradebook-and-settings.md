@@ -78,8 +78,10 @@ Teachers found it "overwhelming". The calm comes from the row between the top ba
 9. **Roll Call has no Mark Missing,** because Missing can change a grade.
 10. A file dropped on Roll Call goes to the assessment being looked at. When that one isn't taking work and others are, it says "This assessment isn't taking work. Pick one that is." (The words are the lead's pick.)
 11. With Send Work off, Recent Assessments is in its place: up to 12, newest first.
+12. **A pile to return opens the Grader on only the grades waiting there,** because it was too hard to review what was going back (Colin). Return & Next gives one and goes on, from pile to pile. A quiz's pile opens its own page. A pile's title opens the Work Wall on To Return.
+13. Return and Return All list each assessment, how many and whose, and a row opens that pile to look over first. With more piles than fit, "+ N More" opens To Return on Assignments.
 
-How the Inbox opens, what counts as new, and Recent Assessments with Send Work off were delegated. Points 5 and 9, and the 12 in point 11, were the build's choices.
+How the Inbox opens, what counts as new, and Recent Assessments with Send Work off were delegated. Points 5, 9 and 13, and the 12 in point 11, were the build's choices.
 
 ### Bulletins on the Dashboard
 

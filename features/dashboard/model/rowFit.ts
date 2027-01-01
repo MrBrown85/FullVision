@@ -17,7 +17,8 @@ const ROW_GAP = 24;
 const STACK_MIN = 100;
 const STACK_MAX = 220;
 const STACK_MAX_ONE = 320;
-const RETURN_EXTRA = 40;
+/** Return under a pile, 8 px below its title, and the tile's own border, which would cut the button's. */
+const RETURN_EXTRA = 44;
 /** Room across the Bulletins for notes. Under it they are rows. */
 export const NOTES_FROM = 580;
 
