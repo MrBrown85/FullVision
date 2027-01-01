@@ -1,7 +1,7 @@
 // The Competencies tile: what the class's work has covered, and where each student stands.
 import { kept } from '../../../data-api/changes.ts';
-import type { AtLevel, CoreCovered, CoveredFolder, CoveredRow, CoveredSpan } from '../../../data-api/covered.ts';
-import { readAtLevel, readCoreCovered, readCovered, readTermNow } from '../../../data-api/covered.ts';
+import type { AtLevel, CoreCovered, CoveredFolder, CoveredRow } from '../../../data-api/covered.ts';
+import { readAtLevel, readCoreCovered, readCovered } from '../../../data-api/covered.ts';
 import { readClassChoice } from '../../../data-api/dashboardChoices.ts';
 import type { ClassId, CompetencyId, StudentId } from '../../../data-api/ids.ts';
 import type { Student } from '../../../data-api/students.ts';
@@ -40,16 +40,13 @@ interface CoreRow {
 }
 
 interface NotCovered {
-  /** "3 Not Assessed This Term". */
+  /** "3 Not Assessed This Year". */
   readonly words: string;
   readonly names: readonly string[];
 }
 
 export interface CompetenciesTile {
   readonly page: 'curricular' | 'core';
-  readonly span: CoveredSpan;
-  /** The term's name, for the switch. '' when there is none now, and the year is counted. */
-  readonly term: string;
   readonly folders: readonly CurricularFolder[];
   /** In place of the rows, when there are none. */
   readonly noCurricular: string;
@@ -92,40 +89,31 @@ function coreRows(core: readonly CoreCovered[]): readonly CoreRow[] {
     .map(({ name, count }) => ({ name, count, fill: Math.max(4, (count / most) * 100) }));
 }
 
-const DOOR = { readTermNow, readCovered, readCoreCovered, readStudents, readClassChoice };
-
-/** The span a class is on: what was last picked, or the term. The year when there is no term now. */
-const spanOf = (classId: ClassId, door: typeof DOOR): CoveredSpan =>
-  door.readTermNow(classId) && door.readClassChoice('comp-span', classId) !== 'year' ? 'term' : 'year';
+const DOOR = { readCovered, readCoreCovered, readStudents, readClassChoice };
 
 export function competenciesTile(classId: ClassId, door = DOOR): CompetenciesTile {
-  const span = spanOf(classId, door);
-  const when = span === 'term' ? 'This Term' : 'This Year';
-  const covered = door.readCovered(classId, span);
-  const core = door.readCoreCovered(classId, span);
+  const covered = door.readCovered(classId);
+  const core = door.readCoreCovered(classId);
   const without = covered.flatMap(({ rows }) => rows).filter(({ count }) => !count);
   const untagged = core.filter(({ count }) => !count).map(({ name }) => name);
   const folders = foldersOf(covered, door.readStudents(classId, 'lastName'));
-  const nothing = without.length ? `Nothing assessed ${when.toLowerCase()} yet.` : LABELS.noCompetencies;
+  const nothing = without.length ? 'Nothing assessed this year yet.' : LABELS.noCompetencies;
   return {
     page: door.readClassChoice('comp-page', classId) === 'core' ? 'core' : 'curricular',
-    span,
-    term: door.readTermNow(classId)?.name ?? '',
     folders,
     noCurricular: folders.length ? '' : nothing,
-    notAssessed: { words: `${without.length} Not Assessed ${when}`, names: without.map(({ name }) => name) },
+    notAssessed: { words: `${without.length} Not Assessed This Year`, names: without.map(({ name }) => name) },
     notAssessedIds: without.map(({ id }) => id),
     core: coreRows(core),
-    noCore: untagged.length === core.length ? `Nothing is tagged ${when.toLowerCase()} yet.` : '',
-    notTagged: { words: `${untagged.length} Not Tagged ${when}`, names: untagged },
+    noCore: untagged.length === core.length ? 'Nothing is tagged this year yet.' : '',
+    notTagged: { words: `${untagged.length} Not Tagged This Year`, names: untagged },
   };
 }
 
-/** Whether anything dated this term, or this year with no term, carries a competency. Until it does the tile is narrow. */
-export const isSpanCovered = (classId: ClassId): boolean => {
-  const span = readTermNow(classId) ? 'term' : 'year';
-  const rows = readCovered(classId, span).flatMap(folder => folder.rows);
-  return [...rows, ...readCoreCovered(classId, span)].some(({ count }) => count > 0);
+/** Whether anything carries a competency yet. Until it does the tile is narrow. */
+export const isAnyCovered = (classId: ClassId): boolean => {
+  const rows = readCovered(classId).flatMap(folder => folder.rows);
+  return [...rows, ...readCoreCovered(classId)].some(({ count }) => count > 0);
 };
 
 export const readCompetenciesTile = kept((classId: ClassId): CompetenciesTile => competenciesTile(classId));
@@ -146,7 +134,7 @@ export interface LevelList {
 
 /** What a tick opens. Null when no one is at that level any more. */
 export const readLevelList = kept((classId: ClassId, competencyId: CompetencyId, level: string): LevelList | null => {
-  const at: AtLevel | null = readAtLevel(classId, competencyId, level, spanOf(classId, DOOR));
+  const at: AtLevel | null = readAtLevel(classId, competencyId, level);
   if (!at) return null;
   const names = new Map(readStudents(classId, 'lastName').map(student => [student.id, shortNameOf(student)]));
   return {

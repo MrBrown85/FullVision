@@ -6,13 +6,12 @@ import { layer } from './parts.ts';
 
 export type StudentsAs = 'cards' | 'grid';
 
-/** comp-page: Curricular or Core. comp-span: the term or the year. inbox-view: To Grade or Roll Call. inbox-rollpiece:
+/** comp-page: Curricular or Core. inbox-view: To Grade or Roll Call. inbox-rollpiece:
  * the assessment Roll Call shows. inbox-seen: when the teacher last looked. sweep-order: the longest since observed first, or not. sweep-skipped: a day,
  * and who was skipped on it. bulletins-ticked: the reminders ticked off the iPhone's bar. grade-filter: what the
  * iPhone's Grade list is narrowed to. last-comments: the last comment written on each criterion there. */
 export type ClassChoiceKind =
   | 'comp-page'
-  | 'comp-span'
   | 'inbox-view'
   | 'inbox-rollpiece'
   | 'inbox-seen'

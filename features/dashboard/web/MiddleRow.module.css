@@ -6,7 +6,7 @@
   min-width: 0;
 }
 
-/* Until anything this term carries a competency. */
+/* Until anything carries a competency. */
 .row[data-narrow] {
   --side: clamp(260px, 22%, 340px);
 }
