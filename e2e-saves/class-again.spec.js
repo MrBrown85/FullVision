@@ -46,11 +46,12 @@ async function markedClass(name) {
   return made;
 }
 
-/** Everything the server gives a device that has nothing of the class yet. */
+/** Everything the server gives a device that has nothing of the class yet. It promises no order of rows, so they are sorted. */
 async function whole(id) {
   const said = `public.exchange('${randomUUID()}', '${id}', null, '[]')`;
   const { things, marks, returns } = JSON.parse(await askAs(await teacherId(), `select ${said}`));
-  return { things, marks, returns };
+  const sorted = rows => rows?.toSorted((a, b) => (JSON.stringify(a) < JSON.stringify(b) ? -1 : 1));
+  return { things: sorted(things), marks: sorted(marks), returns: sorted(returns) };
 }
 
 const list = async statement => JSON.parse(await ask(`select coalesce(jsonb_agg(x), '[]') from (${statement}) x`));
