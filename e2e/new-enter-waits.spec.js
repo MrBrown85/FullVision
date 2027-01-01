@@ -1,7 +1,7 @@
 // A question about grades waits for a press of its own: the Enter that raised it, still down or held, doesn't answer it.
 import { expect, test } from '@playwright/test';
 import { NEW_APP } from './new-app.js';
-import { openDemo } from './new-app-demo.js';
+import { midMonth, openDemo } from './new-app-demo.js';
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -44,6 +44,7 @@ const BOXES = {
 
 for (const [name, { typed, find }] of Object.entries(BOXES))
   test(`Enter in ${name} asks, and a held Enter does not answer`, async ({ page }) => {
+    await midMonth(page);
     await openDemo(page);
     let box = await find(page);
     const before = await box.inputValue();
