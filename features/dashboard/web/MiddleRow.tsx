@@ -9,7 +9,7 @@ import { useDoor } from '../../../data-api/useDoor.ts';
 import { useQuestion } from '../../../ui/useQuestion.tsx';
 import type { BulletinsTile as Tile } from '../model/bulletins.ts';
 import { readBulletinsTile } from '../model/bulletins.ts';
-import { isSpanCovered } from '../model/competencies.ts';
+import { isAnyCovered } from '../model/competencies.ts';
 import type { GradeAsk } from '../model/inbox.ts';
 import { reviewAt } from '../model/inbox.ts';
 import type { Room } from '../model/middleRow.ts';
@@ -110,7 +110,7 @@ export function MiddleRow(props: Props) {
   const row = useRef<HTMLDivElement>(null);
   const room = useRoom(row) ?? NO_ROOM;
   const hasInbox = useDoor(() => takesSentWork(classId));
-  const isWide = useCounted(() => isSpanCovered(classId), classId);
+  const isWide = useCounted(() => isAnyCovered(classId), classId);
   const { view, state } = useInbox({ ...props, hasInbox });
   const slot = useRef<HTMLDivElement>(null);
   const bulletins = useBulletins(classId, slot, () => isInUse(row.current, state));

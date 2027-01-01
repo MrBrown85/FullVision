@@ -27,10 +27,8 @@ const row = (id: string, count: number): CoveredRow => ({
     { level: 4, name: 'Extending', students: [toStudentId('c')] },
   ],
 });
-const TERM = { number: 1, name: 'Term 1', starts: '2026-09-01', ends: '2027-01-29' };
-const tile = (rows: readonly CoveredRow[], span = '') =>
+const tile = (rows: readonly CoveredRow[]) =>
   competenciesTile(toClassId('eng'), {
-    readTermNow: () => TERM,
     readCovered: () => [
       { name: 'Reading', rows },
       { name: '', rows: [row('loose', 0)] },
@@ -41,7 +39,7 @@ const tile = (rows: readonly CoveredRow[], span = '') =>
       { name: 'Creative Thinking', count: 0 },
     ],
     readStudents: () => STUDENTS,
-    readClassChoice: kind => (kind === 'comp-span' ? span : ''),
+    readClassChoice: () => '',
   });
 
 it('gives each student a tick, the strongest first and no mark last (R7 R9)', () => {
@@ -54,15 +52,13 @@ it('gives each student a tick, the strongest first and no mark last (R7 R9)', ()
 
 it('lists what the work has covered, and counts the rest (R1 R2 R13 S1 S3 Q5)', () => {
   expect(tile([row('Inquiry', 2), row('Voice', 0)])).toMatchObject({
-    span: 'term',
-    term: 'Term 1',
     folders: [{ name: '', rows: [{ name: 'Inquiry', count: 2 }] }],
-    notAssessed: { words: '2 Not Assessed This Term', names: ['Voice', 'loose'] },
+    notAssessed: { words: '2 Not Assessed This Year', names: ['Voice', 'loose'] },
     core: [
       { name: 'Collaborating', fill: 100 },
       { name: 'Communicating', fill: 25 },
     ],
-    notTagged: { words: '1 Not Tagged This Term' },
+    notTagged: { words: '1 Not Tagged This Year' },
   });
-  expect(tile([], 'year')).toMatchObject({ span: 'year', noCurricular: 'Nothing assessed this year yet.' });
+  expect(tile([])).toMatchObject({ noCurricular: 'Nothing assessed this year yet.' });
 });

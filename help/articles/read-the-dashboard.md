@@ -24,7 +24,6 @@ labels:
   - Sustained Inquiry
   - Students
   - Flagged
-  - Year
   - Inbox
 next:
   - work-through-the-inbox
@@ -110,7 +109,7 @@ Each of the four cards at the top opens the place its number comes from. **Class
 
 The colour of a square is the student's level so far this year: blue Extending, green Proficient, orange Developing, red Emerging. In the list a square opens, each number is the level in that competency, not the overall grade.
 
-The number beside a competency counts the assessments that include it in the current term. **Year** counts the whole year.
+The number beside a competency counts the assessments this year that include it.
 
 To give the Inbox and Bulletins more room, select the button in the panel's top right corner, **Hide Competencies**. **Competencies**, at the top right of the Dashboard, brings it back. It stays as you left it in every class.
 

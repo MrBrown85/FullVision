@@ -6,7 +6,6 @@ import type { Place } from '../../../ui/HoverCard.tsx';
 import { centredAt, HoverCard } from '../../../ui/HoverCard.tsx';
 import hidden from '../../../ui/Hidden.module.css';
 import type { CompetenciesTile, CurricularRow, Tick } from '../model/competencies.ts';
-import { LABELS } from '../model/labels.ts';
 import css from './Competencies.module.css';
 import type { Ways } from './Dashboard.tsx';
 import type { OpenTick } from './LevelList.tsx';
@@ -51,7 +50,6 @@ export function CurricularRows({ classId, tile, ways }: Props) {
     <>
       <ScrollList>
         {tile.noCurricular && <p className={css['none']}>{tile.noCurricular}</p>}
-        {tile.span === 'term' && tile.folders.length > 0 && <p className={css['soFar']}>{LABELS.yearSoFar}</p>}
         {tile.folders.map(({ name, rows }) => (
           <div key={name} className={css['folder']}>
             {name && <h3>{name}</h3>}
