@@ -87,6 +87,10 @@ export const linesIn = (view: ToGradeView, fit: StacksFit | null, height: number
 export const stacksLeftOut = (view: ToGradeView, fit: StacksFit | null, isOpen: boolean): number =>
   fit && !isOpen ? Math.max(0, view.stacks.length + view.groups.length - cardsShown(view, fit)) : 0;
 
+/** Piles to return left out, once every stack shows: with one spread open they all stand beside it. */
+export const pilesLeftOut = (view: ToGradeView, fit: StacksFit | null, isOpen: boolean): number =>
+  fit && !isOpen && !stacksLeftOut(view, fit, isOpen) ? Math.max(0, cardsIn(view) - cardsShown(view, fit)) : 0;
+
 interface NotesFit {
   /** Notes across, or 1 for rows. */
   readonly columns: number;

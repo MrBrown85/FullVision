@@ -11,6 +11,7 @@ import type { BulletinsTile as Tile } from '../model/bulletins.ts';
 import { readBulletinsTile } from '../model/bulletins.ts';
 import { isSpanCovered } from '../model/competencies.ts';
 import type { GradeAsk } from '../model/inbox.ts';
+import { reviewAt } from '../model/inbox.ts';
 import type { Room } from '../model/middleRow.ts';
 import { bulletinsShape, fitTiles } from '../model/middleRow.ts';
 import { returnNow, returnQuestion } from '../model/returning.ts';
@@ -47,17 +48,25 @@ const BULLETINS_EVERY_MS = 30_000;
 
 const NO_ROOM: Room = { windowHeight: 0, top: 0, across: 0, isStacked: false };
 
-function useActs({ classId, ways, onGrade }: Props, state: InboxState) {
+function useActs({ classId, ways, onGrade, onQuiz }: Props, state: InboxState) {
   const { box, ask } = useQuestion();
-  const giveBack = async (assessmentId: AssessmentId | null): Promise<void> => {
+  const review: InboxActs['review'] = (assessmentId, from) => {
+    const first = reviewAt(classId, assessmentId);
+    if (first) onGrade(first, from);
+    else onQuiz(assessmentId);
+  };
+  const giveBack = async (assessmentId: AssessmentId | null, from: HTMLElement): Promise<void> => {
     const question = returnQuestion(classId, assessmentId);
-    if (question && (await ask(question))) returnNow(classId, assessmentId);
+    if (!question) return;
+    const lines = question.lines.map(line => ({ ...line, onOpen: () => review(line.assessmentId, from) }));
+    if (await ask({ ...question, lines })) returnNow(classId, assessmentId);
   };
   const acts: InboxActs = {
     ways,
     open: state.setOpen,
     grade: onGrade,
-    giveBack: id => void giveBack(id).catch(reportError),
+    review,
+    giveBack: (id, from) => void giveBack(id, from).catch(reportError),
     showRollCall: id => {
       keepClassChoice('inbox-rollpiece', classId, id);
       keepClassChoice('inbox-view', classId, 'rollcall');

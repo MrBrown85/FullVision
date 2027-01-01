@@ -52,3 +52,30 @@ export const MustAnswer: Story = {
     },
   },
 };
+const line = (title: string, count: number, words: string, warning = '') => ({ title, count, words, warning });
+export const Lines: Story = {
+  args: {
+    question: {
+      title: 'Return 24 Grades Now?',
+      yes: 'Return 24 Graded',
+      lines: [
+        line('Light Lab', 4, 'Avery, Mia, Sam and 1 other'),
+        line('Cells Quiz', 2, 'Liv and Noah', 'Not returned: Priya, with an answer still to assess.'),
+        line(
+          'Ecosystems Field Study: Observations, Measurements and a Written Conclusion',
+          12,
+          'Avery, Ines, Leo and 9 others',
+        ),
+        line('Current Events: Week of November 30', 3, 'Ines, Leo and Sam'),
+        line('Poem', 1, 'Avery'),
+        line('Food Webs', 1, 'Mia'),
+        line('Lab Safety', 1, 'Noah'),
+      ],
+    },
+  },
+};
+export const OneLine: Story = {
+  args: {
+    question: { title: 'Return 1 Grade Now?', yes: 'Return 1 Graded', lines: [line('Poem', 1, 'Avery')] },
+  },
+};

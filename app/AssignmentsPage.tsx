@@ -19,6 +19,7 @@ import { OfferedComment } from './OfferedComment.tsx';
 import { useEditRubric } from './useEditRubric.tsx';
 import { addWorkAt, editAt, NEW_ASSESSMENT_PAGE, printAt, quizAt, STARTERS_PAGE, studentAt } from './pages.ts';
 import { useBackFromQuiz } from './leftQuiz.ts';
+import type { WallShow } from '../features/work-wall/model/wall.ts';
 import { useWorkGroups } from '../features/work-groups/web/useWorkGroups.tsx';
 import { useFound } from './printList.ts';
 import { useGrading } from './useGrading.tsx';
@@ -70,6 +71,7 @@ export function AssignmentsPage() {
         show={show ? SHOWS[show] : null}
         student={student ?? null}
         over={wall ? 'wall' : groups ? 'groups' : null}
+        wallShow={wall === 'toreturn' ? 'toReturn' : 'all'}
         print={print ?? null}
       />
     )
@@ -83,6 +85,7 @@ function ClassAssignments(props: {
   readonly student: StudentId | null;
   /** What the link has open on the work, over the page. */
   readonly over: 'wall' | 'groups' | null;
+  readonly wallShow: WallShow;
   /** The work whose print box the link opens. */
   readonly print: AssessmentId | null;
 }) {
@@ -94,6 +97,7 @@ function ClassAssignments(props: {
   const { leads, beside } = useLeads(classId, {
     print: props.print,
     wall: over === 'wall' ? open : null,
+    wallShow: props.wallShow,
     groups: over === 'groups' ? open : null,
   });
   return (
@@ -143,12 +147,12 @@ const quizShow = (show: WorkShow | undefined): string | undefined =>
 const check: Leads['check'] = plans => checkCopies(plans, 'Add');
 
 /** What a link has open on a piece of work. */
-type Linked = Readonly<Record<'print' | 'wall' | 'groups', AssessmentId | null>>;
+type Linked = Readonly<Record<'print' | 'wall' | 'groups', AssessmentId | null>> & { readonly wallShow: WallShow };
 
 /** The groups on a piece of work, and its Work Wall. The Grader opens over the wall. */
 function useWholeWork(classId: ClassId, linked: Linked, openGrader: OpenGrader, { addWorkPage }: Ways) {
   const groups = useWorkGroups(classId, linked.groups);
-  const wall = useWorkWall(classId, linked.wall, { openGrader, addWorkPage });
+  const wall = useWorkWall(classId, linked.wall, linked.wallShow, { openGrader, addWorkPage });
   const boxes = (
     <>
       {groups.box}

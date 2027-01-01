@@ -38,12 +38,14 @@ const waysFrom = (course: ClassId): Ways => ({
   narrowedTo: (students, assessments) =>
     `/gradebook?${new URLSearchParams({ course, students: students.join(), assessments: assessments.join() })}`,
   toGrade: `/assignments?${new URLSearchParams({ course, show: 'tograde' })}`,
+  toReturn: `/assignments?${new URLSearchParams({ course, show: 'toreturn' })}`,
   settingsOf: id => settingsAt(id, 'details'),
   settings: settingsAt(course, 'details'),
   addStudents: settingsAt(course, 'students'),
   writeComments: reportingAt(course, 'questionnaire'),
   assignments: '/assignments',
   workWall: open => `/assignments?${new URLSearchParams({ course, open, wall: '1' })}`,
+  returnWall: open => `/assignments?${new URLSearchParams({ course, open, wall: 'toreturn' })}`,
   groups: open => `/assignments?${new URLSearchParams({ course, open, groups: '1' })}`,
   quiz: open => quizAt(course, open),
   assignment: open => `/assignments?${new URLSearchParams({ course, open })}`,
@@ -63,13 +65,13 @@ function useOpens(classId: ClassId) {
   const { box, grade } = useGrading(classId, useTold());
   const navigate = useNavigate();
   const go = (href: string) => void navigate({ href }).catch(reportError);
-  const onGrade: RowActs['onGrade'] = ({ assessmentId, studentId, studentIds, run }, from) => {
+  const onGrade: RowActs['onGrade'] = ({ assessmentId, studentId, studentIds, run, isReview }, from) => {
     const byId = new Map(readStudents(classId, 'lastName').map(student => [student.id, student]));
     const students = studentIds.flatMap(id => byId.get(id) ?? []);
     grade({
       assessmentId,
       students,
-      ...(run && { run: { pieces: run, show: 'toGrade' } }),
+      ...(run && { run: { pieces: run, show: isReview ? 'toReturn' : 'toGrade' } }),
       row: Math.max(
         0,
         students.findIndex(({ id }) => id === studentId),

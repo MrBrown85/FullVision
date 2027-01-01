@@ -22,13 +22,16 @@ export const firstNames = (classId: ClassId, students: readonly StudentId[]): re
     .map(({ shortName }) => shortName)
     .sort((one, other) => one.localeCompare(other));
 
-/** "4 drafts: Avery, Mia, Sam and 1 other can’t see them yet." `count`: how many drafts, where someone has two. */
-export function draftsSentence(classId: ClassId, students: readonly StudentId[], count = students.length): string {
+/** "Avery, Mia, Sam and 1 other". */
+export function someNames(classId: ClassId, students: readonly StudentId[]): string {
   const names = firstNames(classId, students);
   const others = names.length - 3;
-  const who = others > 0 ? [...names.slice(0, 3), `${others} ${others === 1 ? 'other' : 'others'}`] : names;
-  return `${count} ${count === 1 ? 'draft' : 'drafts'}: ${inWords(who)} can’t see ${count === 1 ? 'it' : 'them'} yet.`;
+  return inWords(others > 0 ? [...names.slice(0, 3), `${others} ${others === 1 ? 'other' : 'others'}`] : names);
 }
+
+/** "4 drafts: Avery, Mia, Sam and 1 other can’t see them yet." `count`: how many drafts, where someone has two. */
+export const draftsSentence = (classId: ClassId, students: readonly StudentId[], count = students.length): string =>
+  `${count} ${count === 1 ? 'draft' : 'drafts'}: ${someNames(classId, students)} can’t see ${count === 1 ? 'it' : 'them'} yet.`;
 
 /** Those who write a quiz on a later day than the class, and are still to. Until they have, nobody is shown which answers
     were right. */

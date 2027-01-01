@@ -3,6 +3,7 @@ import { kept } from '../../../data-api/changes.ts';
 import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
 import type { HandedInWork } from '../../../data-api/studentHandIns.ts';
 import { readStudents } from '../../../data-api/students.ts';
+import { holdsGrades } from '../../../data-api/waiting.ts';
 import type { WallRow } from '../../../data-api/workWall.ts';
 import { readWallRows, readWallViews, readWholeWallRows, WALL_LEVELS } from '../../../data-api/workWall.ts';
 import { LABELS } from './labels.ts';
@@ -15,7 +16,7 @@ export const WALL_SORTS: readonly { readonly id: WallSort; readonly name: string
 ];
 
 /** One level, or how the work stands. */
-export type WallShow = 'all' | 'toGrade' | 'notIn' | 'level1' | 'level2' | 'level3' | 'level4';
+export type WallShow = 'all' | 'toGrade' | 'toReturn' | 'notIn' | 'level1' | 'level2' | 'level3' | 'level4';
 const LEVEL_SHOWS: Readonly<Partial<Record<WallShow, number>>> = { level4: 4, level3: 3, level2: 2, level1: 1 };
 const SHOW_OF: Readonly<Record<number, WallShow>> = { 4: 'level4', 3: 'level3', 2: 'level2', 1: 'level1' };
 
@@ -91,6 +92,7 @@ function onePerGroup(rows: readonly WallRow[]): readonly WallRow[] {
 function shownOf(rows: readonly WallRow[], show: WallShow): readonly WallRow[] {
   if (show === 'all') return rows;
   if (show === 'toGrade') return onePerGroup(rows.filter(({ state }) => state === 'toGrade'));
+  if (show === 'toReturn') return rows.filter(({ isToReturn }) => isToReturn);
   if (show === 'notIn') return rows.filter(({ state }) => state === 'notIn');
   return rows.filter(({ level }) => level === LEVEL_SHOWS[show]);
 }
@@ -184,6 +186,7 @@ function wallOf(rowsOf: typeof readWallRows, ...[classId, id, sort, show, by]: A
       chip('all', LABELS.all),
       ...WALL_LEVELS.map(({ level, name }) => chip(SHOW_OF[level] ?? 'all', name, level)),
       chip('toGrade', LABELS.toGrade),
+      ...(holdsGrades(classId) ? [chip('toReturn', LABELS.toReturn)] : []),
       chip('notIn', LABELS.notIn),
     ],
     by: views.length

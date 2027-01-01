@@ -47,6 +47,8 @@ export interface WallRow extends WallMark {
   /** Null for work graded, or that takes nothing. */
   readonly state: 'toGrade' | 'notIn' | null;
   readonly isDraft: boolean;
+  /** A Return would give it now. A draft of work sent back to be revised waits for that first. */
+  readonly isToReturn: boolean;
   /** Null with nothing in. */
   readonly handedIn: HandedInWork | null;
   /** Students graded together are one piece of work to grade, and share this. '' for one on their own. */
@@ -96,6 +98,7 @@ function rowsOf(classId: ClassId, id: AssessmentId, by: string, students: readon
     return {
       studentId,
       state: found === 'toGrade' || found === 'notIn' ? found : null,
+      isToReturn: found === 'toReturn',
       isDraft: !isToGrade && isDraft({ classId, studentId, assessmentId: id }),
       handedIn: readHandedIn(classId, studentId, id),
       together: unit?.studentId ?? '',

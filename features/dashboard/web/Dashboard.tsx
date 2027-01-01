@@ -27,6 +27,7 @@ export interface Ways {
   readonly gradebook: string;
   readonly narrowedTo: (students: readonly StudentId[], assessments: readonly AssessmentId[]) => string;
   readonly toGrade: string;
+  readonly toReturn: string;
   readonly settings: string;
   readonly settingsOf: (id: ClassId) => string;
   readonly addStudents: string;
@@ -36,6 +37,8 @@ export interface Ways {
   readonly assignment: (id: AssessmentId) => string;
   /** The work on one assessment, side by side; and the groups asking to work together on it. */
   readonly workWall: (id: AssessmentId) => string;
+  /** The same, on the grades waiting to be returned. */
+  readonly returnWall: (id: AssessmentId) => string;
   readonly groups: (id: AssessmentId) => string;
   readonly quiz: (id: AssessmentId) => string;
   /** The Gradebook on one competency, and on these students when there are any. */

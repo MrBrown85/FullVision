@@ -1,7 +1,20 @@
 // Grading the Inbox's stacks one after another in the new Grader, from the Dashboard's To Grade. Demo Mode.
 import { expect, test } from '@playwright/test';
+import { NEW_APP } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
-import { grader, nameShown } from './new-grader.js';
+import {
+  CECE,
+  HANNAH,
+  NOOR,
+  RUBRIC,
+  SINGLE_POINT,
+  comment,
+  foot,
+  grader,
+  nameShown,
+  openGradebook,
+  openGrader,
+} from './new-grader.js';
 
 /** Every grade not returned in the class, by piece, counted here from what is stored: the page's own count keeps what it read
     first. Missing and Excused work has no grade to return. */
@@ -66,4 +79,67 @@ test('› goes on into the next stack with a grade half typed saved where it was
     Object.entries(before).map(([each, count]) => [each, titles.includes(each) ? 0 : count]),
   );
   await expect.poll(() => drafts(page)).toEqual(left);
+});
+
+test('a pile opens the Grader on the grades waiting, goes on to the next pile, and returns only those pressed', async ({
+  page,
+}) => {
+  await openDemo(page);
+  await openGradebook(page);
+  const wanted = [
+    [HANNAH, RUBRIC],
+    [NOOR, RUBRIC],
+    [CECE, SINGLE_POINT],
+  ];
+  for (const [who, work] of wanted) {
+    await openGrader(page, who, work);
+    await comment(page).fill(`For ${work}`);
+    await page.keyboard.press('Tab');
+    await expect(foot(page)).toContainText('Saved. Not returned yet.');
+    await grader(page).getByRole('button', { name: 'Done' }).click();
+    await expect(grader(page)).toHaveCount(0);
+  }
+  const before = await drafts(page);
+  await page.goto(NEW_APP + '/dashboard');
+  const pile = page.getByRole('button', { name: `${RUBRIC}, 2 graded, to return. Review them.` });
+  await pile.click();
+  const title = grader(page).locator('header').getByRole('heading');
+  const names = [];
+  for (let i = 0; i < 2; i++) {
+    await expect(title).toHaveText(RUBRIC);
+    names.push(await nameShown(page).innerText());
+    await foot(page).getByRole('button', { name: 'Return & Next' }).click();
+    await expect(nameShown(page)).not.toHaveText(names[i]);
+  }
+  expect(names.sort()).toEqual([HANNAH, NOOR]);
+  // On to another pile, and nothing of it has gone.
+  await expect(title).not.toHaveText(RUBRIC);
+  await expect(foot(page)).toContainText('Not returned yet.');
+  await expect.poll(() => drafts(page)).toEqual({ ...before, [RUBRIC]: 0 });
+  await grader(page).getByRole('button', { name: 'Done' }).click();
+  await expect(pile).toHaveCount(0);
+});
+
+test('a pile’s title opens the Work Wall on the grades waiting, which opens them alone or returns them once asked', async ({
+  page,
+}) => {
+  await openDemo(page);
+  const before = await drafts(page);
+  const [lab] = Object.keys(before).filter(each => before[each] > 1);
+  await page.setViewportSize({ width: 2560, height: 1100 });
+  const inbox = page.getByRole('region', { name: 'Inbox' });
+  const pile = inbox.getByRole('button', { name: `${lab}, ${before[lab]} graded, to return. Review them.` });
+  await pile.locator('xpath=following-sibling::a').click();
+  const wall = page.getByRole('dialog', { name: 'Work Wall' });
+  await expect(wall.getByRole('button', { name: `To Return ${before[lab]}` })).toHaveAttribute('aria-pressed', 'true');
+  await wall.getByRole('button', { name: 'Grade in This Order' }).click();
+  await expect(grader(page).locator('header')).toContainText(`1 of ${before[lab]}`);
+  await grader(page).getByRole('button', { name: 'Done' }).click();
+  await wall.getByRole('button', { name: `Return ${before[lab]} Graded` }).click();
+  const question = page.getByRole('alertdialog', { name: `Return ${before[lab]} Grades Now?` });
+  await expect(question).toContainText(lab);
+  await question.getByRole('button', { name: `Return ${before[lab]} Graded` }).click();
+  await expect.poll(() => drafts(page)).toEqual({ ...before, [lab]: 0 });
+  await expect(wall.getByRole('button', { name: 'To Return 0' })).toBeVisible();
+  await expect(wall.getByRole('button', { name: /^Return / })).toHaveCount(0);
 });

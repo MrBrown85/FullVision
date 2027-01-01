@@ -157,11 +157,17 @@ export const notesIn = (marks: readonly PageMark[]): readonly NumberedNote[] =>
     .filter(mark => mark.type === 'note')
     .map((note, i) => ({ ...note, number: i + 1, removes: `Remove Note ${i + 1}` }));
 
-/** Whether a note's words go to the left of its pin, toward the page's middle as it is turned on the screen. */
-export function isLeftward(at: PagePoint, turn: number): boolean {
-  const { x, y } = at;
-  const across = { 90: 1 - y, 180: 1 - x, 270: y }[((turn % 360) + 360) % 360] ?? x;
-  return across > 0.6;
+/** Where a note's words go from its pin. Left out, they are to its right, and under it. */
+export interface NoteSides {
+  readonly 'data-left'?: true;
+  readonly 'data-up'?: true;
+}
+
+/** Toward the page's middle as it is turned on the screen, and over the pin near its foot, where they would run off it. */
+export function sidesOf({ at: { x, y } }: Pick<PageNote, 'at'>, turn: number): NoteSides {
+  const quarter = ((turn % 360) + 360) % 360;
+  const [across, down] = { 90: [1 - y, x], 180: [1 - x, 1 - y], 270: [y, 1 - x] }[quarter] ?? [x, y];
+  return { ...(Number(across) > 0.6 && { 'data-left': true }), ...(Number(down) > 0.85 && { 'data-up': true }) };
 }
 
 /* ── Undo and Redo ────────────────────────────────────────────── */

@@ -48,6 +48,9 @@ export interface ReturnPile {
   readonly assessmentId: AssessmentId;
   readonly title: string;
   readonly toReturn: number;
+  /** Whose, in the class list's order. */
+  readonly studentIds: readonly StudentId[];
+  readonly isQuiz: boolean;
 }
 
 /** An assessment still taking work, and how many have sent none. */
@@ -101,8 +104,8 @@ export const readInbox = kept((classId: ClassId): Inbox => {
   const isHeld = holdsGrades(classId);
   return {
     stacks: stacksIn(classId),
-    piles: all.flatMap(({ id, title, toReturn }) =>
-      isHeld && toReturn ? [{ assessmentId: id, title, toReturn }] : [],
+    piles: all.flatMap(({ id, title, toReturn, drafts, isQuiz }) =>
+      isHeld && toReturn ? [{ assessmentId: id, title, toReturn, studentIds: drafts, isQuiz }] : [],
     ),
     taking: all
       .flatMap(counts => takingOf(classId, counts))
