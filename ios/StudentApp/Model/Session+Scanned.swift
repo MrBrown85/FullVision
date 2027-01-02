@@ -23,8 +23,9 @@ extension Session {
     return CardEntry.scanned(code)
   }
 
+  /// A student in the middle of something stays in it: what a scan puts up would close their quiz or recording.
   func scan(_ code: String) async {
-    guard mustUpdate == nil else { return }
+    guard mustUpdate == nil, !isMaking else { return }
     if signedIn != nil || isLocked, page == nil { await resume() }
     guard !isLocked else { return }
     // A real card ends Demo Mode, where any code opens the sample.
@@ -40,7 +41,7 @@ extension Session {
   private func look(_ code: String, _ me: SignedIn) async {
     do throws(Refusal) {
       let card = try await server.card(code)
-      guard me == signedIn else { return }
+      guard me == signedIn, !isMaking else { return }
       followed += 1
       // The server lets any card join a sign-in, so whose it is is looked at here.
       guard let page, card.student.first_name == firstName else {
@@ -51,7 +52,7 @@ extension Session {
       }
       if let here { await switchClass(to: here.enrollment_id) } else { scanned = .add(code) }
     } catch {
-      if me == signedIn { (followed, scanned) = (followed + 1, .refused(error.words)) }
+      if me == signedIn, !isMaking { (followed, scanned) = (followed + 1, .refused(error.words)) }
     }
   }
 

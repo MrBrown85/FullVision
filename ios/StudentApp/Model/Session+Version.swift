@@ -19,7 +19,7 @@ extension Session {
 
   /// Something is under way, or is kept nowhere but in the open app: a screen the student is working on, photos not yet
   /// handed in, a reflection typed, or a part still going up.
-  private var isMaking: Bool {
+  var isMaking: Bool {
     handIns?.isMaking == true || recordings?.isMaking == true || quizzes?.open != nil || reflections?.answering != nil
       || typedReflections.values.contains { $0.isTyped }
   }

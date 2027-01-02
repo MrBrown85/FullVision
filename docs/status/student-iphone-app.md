@@ -9,7 +9,7 @@ In `ios/`. Runs in the simulator: in Demo Mode, and signed in against `student-s
 - A real card typed into the app against the live server, which has been ready since Dec 18 (`student-submit` version 55). The server's replies have been read by the app's own code.
 - A hand-in from the app to the live server. It has gone to `student-submit`'s own code on this Mac, with a stand-in database and storage.
 - The card scanner and the page scanner (Use Camera) on a real iPhone: the simulator has no camera.
-- The phone's own Camera opening the app from a printed card. It needs the Apple Developer account and a file on fullvision.ca; until then that scan opens the web page.
+- The phone's own Camera opening the app from a printed card: built for version 1.0.1, and not tried with a real card. It needs `FV_APPLE_TEAM` set on Netlify, a website release, and 1.0.1 in the App Store; until then that scan opens the web page.
 - A handout that is a web page, a text file or a book, seen in the app: neither Demo Mode has one, and no class had one on Dec 18 (all 120 handouts were PDFs). The app's code for them is tested.
 - Choose File and the teleprompter seen on screen; both are tested. Recordings are checked in Demo Mode only; no live recording has gone up from the app yet. Transcripts need a real iPhone: the simulator has no speech model.
 - A notice on the phone when a bulletin is posted. The app asks every 30 seconds while Bulletins is open, as the web page does.

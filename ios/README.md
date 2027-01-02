@@ -7,7 +7,7 @@ Open `StudentApp.xcodeproj` in Xcode and press Run. The first time, Xcode asks t
 - `StudentAPI/`: the contract (`docs/api/student-app.json`) as Swift types, made at each build. Never write one by hand.
 - `StudentApp/Model/`: what the server sent, and which list and band a piece goes in. No grade is worked out or worded here.
 - `StudentApp/Server/`: the questions the app asks, the live answers, Demo Mode's answers, the Keychain, and the work waiting to go (`Outbox`).
-- `StudentApp/SignIn/`: the card, the scanner and Is This You?
+- `StudentApp/SignIn/`: the card, the scanner and Is This You? A card read by the phone's own Camera comes in through `Model/Session+Scanned.swift`; the website's file for it is written by `scripts/app-links.mjs`.
 - `StudentApp/HandIn/`: handing in, typed work, and seeing what is in. `HandIn` and `Writing` in `Model/` hold the rules, as `Bulletins` does for bulletins, `Reflections` and `Answer` for Reflect, and `Quizzes`, `TakingQuiz` and `QuizRules` for quizzes.
 - `FullVisionKit/`: a local Swift package both apps use (the students' and the teacher's): the look (`Design/`: colours, level colours, cards, buttons), the generic Keychain and the document camera, and the parts that read what a student made (`Pages/`, `Files/`, `Writing/`, `Recording/`, `Rubric/`, `Bulletins/`). Nothing in it names a student, and it never imports `StudentAPI`: the students' app converts the server's types to the Kit's.
 - `StudentApp/Screens/`: what is drawn, and the web page's colours.

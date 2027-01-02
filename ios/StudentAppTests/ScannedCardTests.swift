@@ -74,6 +74,17 @@ import Testing
     #expect(session.scanned == .open("ABCD2345") && store.kept == nil && session.page == nil)
   }
 
+  @Test func aHandInBeingMadeIsNotClosed() async throws {
+    let session = await signedIn()
+    let me = store.kept
+    let piece = try #require(session.page?.pieces.first { $0.takesWork })
+    session.handIns?.open(piece, .new)
+    let making = try #require(session.handIns?.showing)
+    await server.nextCard(card("Zephyr", "Science 8"))
+    await session.scan("ABCD2345")
+    #expect(session.scanned == nil && session.handIns?.showing === making && store.kept == me)
+  }
+
   @Test func aCardThatWillNotOpenSignsNobodyOut() async {
     let session = await signedIn()
     let me = store.kept

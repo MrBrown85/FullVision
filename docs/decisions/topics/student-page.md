@@ -33,7 +33,7 @@ Colin: "i would like the stronger fix to be built now rather than deferred".
 
 1. **A student stays signed in until Sign Out,** or until another card is recognised on that device. There is no idle or midnight sign-out. Students use their own phones and laptops, never shared Chromebooks.
 2. A card that is stopped, replaced or past its last day ends the session. So does withdrawing the student, deleting the class, or turning the page off or pausing it. Replace Card is how a teacher signs out a lost device. Colin accepted that until then a lost device stays signed in.
-3. A card scanned from the start screen signs the last student out, even when the new card won't open. Only Add Card joins a session, so two students never share one. A code that is no card signs nobody out.
+3. A card scanned from the start screen signs the last student out, even when the new card won't open. Only Add Card joins a session, so two students never share one. A code that is no card signs nobody out. **In the iPhone app** the phone's Camera can read a card while someone is signed in (Jan 2 2027): their own card opens their class, their card for another class goes to Add Card, and someone else's asks to sign out first. A student in the middle of a hand-in, a quiz or a recording is left in it.
 4. Sign Out asks first. Cancel sits where a double tap lands.
 5. Links to a student's work are short-lived, held in memory, and gone at Sign Out.
 6. **Teachers have no idle sign-out either.** A teacher stays signed in on their own device until Sign Out, which ends that device's session only. It clears the device's class data, and stops first when changes haven't reached the server.
