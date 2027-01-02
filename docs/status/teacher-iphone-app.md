@@ -34,8 +34,8 @@ Each notice has its own switch, all on: Work Handed In (one an assessment, gathe
 
 To the App Store only on Colin's word.
 
-- **A real iPhone:** Colin's Apple developer team, then TestFlight for his own phone first. For other teachers when he says, once the version check is in.
-- **The version check** is built (`AppVersion` in `FullVisionKit`, `docs/decisions/topics/phone-and-iphone-apps.md`). `app-versions.json` needs the app's page in the App Store once it has one.
+- **A real iPhone:** on TestFlight for Colin's own phone since Jan 1 2027 (`ios/send.sh`). For other teachers when he says, once the version check is in.
+- **The version check** is built (`AppVersion` in `FullVisionKit`, `docs/decisions/topics/phone-and-iphone-apps.md`). `app-versions.json` has the app's App Store page.
 - **Sign in with Apple,** which App Review asks for beside Google (guideline 4.8). The web gets Continue with Apple first, so an account made in the app opens on fullvision.ca.
 - **For Apple:** privacy details written from the contract, not from memory; Demo Mode named as App Review's way in; standard encryption only.
 
