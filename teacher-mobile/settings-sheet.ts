@@ -6,6 +6,8 @@
    carries every sync problem. App Icon Count (../data-api/iconCount.ts)
    is a row with a switch, only in the installed home-screen app.
    shell.ts opens it. */
+import { deletionWords } from '../data-api/account.ts';
+import { isDemo } from '../data-api/open.ts';
 import { readIconCount, readIconCountLimit, turnIconCount } from '../data-api/iconCount.ts';
 
 (function () {
@@ -85,11 +87,31 @@ import { readIconCount, readIconCountLimit, turnIconCount } from '../data-api/ic
       '</button>' +
       '</div>' +
       '<button type="button" class="m-btn-primary m-set-signout" data-action="m-sign-out">Sign Out</button>' +
+      (isDemo()
+        ? ''
+        : '<button type="button" class="m-set-delete" data-action="m-delete-account">Delete Account</button>') +
       '</div>'
     );
   }
 
-  w.MSettingsSheet = { html: html };
+  /** Delete Account's own question, in the sheet's place. `problem`: why the last press did not do it, or ''.
+   * html-safe: the words go through MComponents.esc; the rest is fixed markup.
+   **/
+  function deleteHtml(problem: string) {
+    const esc = w.MComponents.esc;
+    return (
+      '<div class="m-set-head"><h2 class="m-set-title" id="m-set-delete-title" tabindex="-1">Delete Account</h2></div>' +
+      '<p class="m-set-words">' +
+      esc(deletionWords()) +
+      '</p><p class="m-set-problem" role="alert">' +
+      esc(problem) +
+      '</p>' +
+      '<button type="button" class="m-btn-primary m-set-signout" data-action="m-delete-account-yes">Delete Account</button>' +
+      '<button type="button" class="m-btn-primary m-set-cancel" data-action="m-sheet-cancel">Cancel</button>'
+    );
+  }
+
+  w.MSettingsSheet = { html: html, deleteHtml: deleteHtml };
 })();
 
 // A module that offers nothing: what it sets on window it sets from inside, as before (rules.mjs, OFFERS_NOTHING).

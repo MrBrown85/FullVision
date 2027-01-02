@@ -102,6 +102,7 @@ This list is the iPhone's screens, and the iPad and Mac get their own (`docs/dec
 - [ ] **Continue with Google** (Opening Google…). `teacher-mobile/index.html`, `teacher-mobile/shell.ts`. RPCs: Supabase Auth. Reuse: new (Apple's web sign-in sheet). Live only. Built; not yet tried signed in. Its return address, `ca.fullvision.teacher://sign-in`, is in Supabase Auth's redirect URLs (Dec 19).
 - [ ] **Sign in with Apple**, beside Continue with Google (Colin, Dec 19; App Review guideline 4.8). Stage 9, before App Review. New: not on the phone page yet; `login.html` and `teacher-mobile/index.html` get Continue with Apple first, so the account opens on the web. RPCs: Supabase Auth, then `bootstrap_teacher`. Reuse: new (`SignInWithAppleButton`). Live only.
 - [ ] **Restore Account** for an account deleted within its window. `shared/sign-in.ts`. RPCs: `restore_teacher`. Reuse: new. Live only. Built; not yet tried signed in.
+- [ ] **Delete Account**, last in Settings. `data-api/account.ts`. RPCs: `soft_delete_teacher`. Live only. Built; not yet tried signed in.
 - [x] **Try Demo Mode**; in it, Leave Demo Mode (Unsent Changes) and Reset Demo Data. `teacher-mobile/index.html`, `teacher-mobile/shell.ts`. RPCs: none. Reuse: `StudentApp/Server/DemoServer.swift`.
 - [x] **Choose a Class**, and the class opened. `teacher-mobile/shell.ts`. RPCs: `list_teacher_courses`, `note_course_opened`, then the class copy's reads. Reuse: `StudentApp/Screens/SettingsView.swift` (Switch Class).
 

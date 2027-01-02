@@ -63,17 +63,32 @@ struct RootView: View {
 struct RestoreView: View {
   @Environment(Teacher.self) private var teacher
   let day: String
+  @State private var said: Teacher.Restoring?
+  @State private var isBusy = false
 
   var body: some View {
     Screen {
       Text("Restore Account").font(.title.bold()).padding(.top, 32)
       Card {
         VStack(alignment: .leading, spacing: 12) {
-          Text("Your account is scheduled for deletion on \(day). Restore it now?")
-          BigButton("Restore", systemImage: "arrow.uturn.backward", prominent: true) {
-            Task { await teacher.restoreAccount() }
+          if case .tooLate(let words) = said {
+            Text(words)
+            BigButton("Sign Out", systemImage: "rectangle.portrait.and.arrow.right", prominent: true) {
+              Task { _ = await teacher.signOut(force: true) }
+            }
+          } else {
+            Text("Your account is scheduled for deletion on \(day). Restore it now?")
+            if case .failed(let words) = said { Message(text: words) }
+            BigButton("Restore", systemImage: "arrow.uturn.backward", prominent: true) {
+              isBusy = true
+              Task {
+                said = await teacher.restoreAccount()
+                isBusy = false
+              }
+            }
+            .disabled(isBusy)
+            BigButton("Continue Deletion", systemImage: "trash") { Task { _ = await teacher.signOut(force: true) } }
           }
-          BigButton("Continue Deletion", systemImage: "trash") { Task { _ = await teacher.signOut(force: true) } }
         }
       }
     }

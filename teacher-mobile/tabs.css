@@ -933,3 +933,36 @@ div.m-set-row {
   background: var(--score-1-bg);
   color: var(--score-1-text);
 }
+.m-set-delete {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 8px;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 16px;
+  color: var(--score-1-text);
+}
+.m-set-words {
+  margin: 8px 4px 0;
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--text);
+}
+.m-set-problem {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 15px;
+  background: var(--score-1-bg);
+  color: var(--score-1-text);
+}
+.m-set-problem:empty {
+  display: none;
+}
+.m-set-cancel {
+  margin-top: 8px;
+  background: var(--surface-2);
+  color: var(--text);
+}

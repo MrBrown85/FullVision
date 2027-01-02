@@ -14,6 +14,7 @@ import {
   resetPasswordRedirect,
   signUpOutcome,
   startDemoMode,
+  TOO_LATE,
 } from '../shared/sign-in.ts';
 import { session, signedInTeacher } from './session.ts';
 import { reportIds } from './report.ts';
@@ -74,6 +75,7 @@ async function goIn(user: object | null | undefined, askRestore: AskRestore): Pr
   if (await isTurnedAway()) return TURNED_AWAY;
   let news = '';
   const isIn = await welcome(user, words => (news = words), askRestore);
+  if (news === TOO_LATE) return { to: 'signIn', problem: news };
   return { to: isIn ? 'app' : 'signIn', news };
 }
 

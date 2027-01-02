@@ -1265,6 +1265,15 @@ export async function mockPersistentAuthFlow(
           error: null,
         });
       }
+      if (name === 'soft_delete_teacher') {
+        if (window.__offline) return noopPromise({ data: null, error: { message: 'TypeError: Failed to fetch' } });
+        const record = loadCurrentUserRecord();
+        const db = loadDb();
+        record.deleted_at = new Date().toISOString();
+        db.users[normalizeEmail(record.email)] = record;
+        saveDb(db);
+        return noopPromise({ data: null, error: null });
+      }
       if (name === 'restore_teacher') {
         const record = loadCurrentUserRecord();
         if (record) {

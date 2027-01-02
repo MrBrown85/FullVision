@@ -1,4 +1,4 @@
--- A deleted account's student cards stop at once, and its sign-in goes with the rest after 30 days. Not run on live yet.
+-- A deleted account's student cards stop at once, and its sign-in goes with the rest after 30 days. Ran on live Jan 1 2027.
 -- Safe to run twice. Undo: 003-closing-an-account-undo.sql. IT DELETES DATA, later and by itself: it needs Colin's review.
 -- What it does: changes six functions. No table and no permission.
 --   fv.card_why                  a card opens nothing while its class's teacher has closed their account

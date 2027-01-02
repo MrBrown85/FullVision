@@ -14,7 +14,7 @@ import { countUnsent } from './signIn.ts';
 import { noteChoice } from './changes.ts';
 import type { ClassId } from './ids.ts';
 import { inDemoMode } from '../shared/session-calls.ts';
-import { formatDeletionDeadline } from '../shared/sign-in.ts';
+import { formatDeletionDeadline, restoreOrSayWhy } from '../shared/sign-in.ts';
 
 // Not today's, which takes the photos still waiting for today's tables too.
 
@@ -73,12 +73,12 @@ export const readAccount = (): Account | null => account;
 /** The teacher's name. Null in Demo Mode. */
 export const readTeacherName = (): string | null => account?.name ?? null;
 
-/** What signing out now would lose. Null when that is nothing. */
-export function unsentWords(unsent: number): string | null {
+/** What signing out now, or deleting the account, would lose. Null when that is nothing. */
+export function unsentWords(unsent: number, going = 'sign out'): string | null {
   if (!unsent) return null;
   return unsent === 1
-    ? '1 change hasn’t reached the server yet. If you sign out now, it will be lost.'
-    : `${unsent} changes haven’t reached the server yet. If you sign out now, they will be lost.`;
+    ? `1 change hasn’t reached the server yet. If you ${going} now, it will be lost.`
+    : `${unsent} changes haven’t reached the server yet. If you ${going} now, they will be lost.`;
 }
 
 /** Leaves Demo Mode for the sign-in page, or stops and says what would be lost, as `signOut` does. A teacher can have come
@@ -94,17 +94,54 @@ export async function leaveDemo(address: string, force: boolean): Promise<string
 /** The day this teacher's account will be deleted, when they have asked for that. The Mac asks after signing in, as the
     browser's sign-in does itself (shared/sign-in.ts, promptRestoreAccount). Throws when the account can't be read. */
 export async function readDeletionDay(): Promise<string | null> {
-  const user = (await session.client()?.auth.getSession())?.data.session?.user;
-  const asks = { p_email: user?.email ?? '', p_display_name: user?.user_metadata?.display_name || null };
-  const teacher = fieldsOf(await ask('bootstrap_teacher', asks));
-  const askedOn = textOf(teacher['deleted_at']);
+  const askedOn = await readClosedOn();
   return askedOn ? formatDeletionDeadline(askedOn) : null;
 }
 
-/** Keeps an account set to be deleted. */
-export async function restoreAccount(): Promise<void> {
-  await ask('restore_teacher', {});
+async function readClosedOn(): Promise<string> {
+  const user = (await session.client()?.auth.getSession())?.data.session?.user;
+  const asks = { p_email: user?.email ?? '', p_display_name: user?.user_metadata?.display_name || null };
+  return textOf(fieldsOf(await ask('bootstrap_teacher', asks))['deleted_at']);
 }
+
+/** Keeps an account set to be deleted. Null once it is kept, or what to say when it is too late. Throws when the server
+    can't be asked. */
+export const restoreAccount = (): Promise<string | null> =>
+  restoreOrSayWhy(() => ask('restore_teacher', {}), readClosedOn);
+
+/** What Delete Account says before it does it (Colin, Jan 1 2027), with the day everything goes. */
+export function deletionWords(): string {
+  const day = new Intl.DateTimeFormat('en-CA', { month: 'long', day: 'numeric' }).format(Date.now() + 30 * 86_400_000);
+  return `Your account, your classes and your students’ records will be permanently deleted on ${day}. Until then, sign in to restore them. First, check that your grades are saved where your district requires.`;
+}
+
+/** What came of Delete Account. Neither: it is deleted, and nobody is signed in. */
+export interface Deleting {
+  /** What would be lost, so nothing was done: ask, then `force` it. */
+  readonly lost: string | null;
+  /** Why it was not done. */
+  readonly problem: string | null;
+}
+
+/** Sets this teacher's account to be deleted in 30 days and signs out of this device, or stops and says why. */
+export async function deleteAccount(force: boolean): Promise<Deleting> {
+  if (isDemo()) throw new Error('Demo Mode has no account to delete.');
+  const unsent = await sendWhatWaits();
+  const lost = force ? null : unsentWords(unsent, 'delete your account');
+  if (lost) return { lost, problem: null };
+  try {
+    await ask('soft_delete_teacher', {});
+  } catch (error) {
+    return { lost: null, problem: fieldsOf(error)['code'] ? NOT_DELETED : NO_ANSWER };
+  }
+  await leave();
+  return { lost: null, problem: null };
+}
+
+const NOT_DELETED = 'Something went wrong, and your account is not deleted. Try again in a few minutes.';
+/** It may have been heard, and only its answer lost. Asking again is safe: the first day stands. */
+const NO_ANSWER =
+  'FullVision’s server didn’t answer, so your account may not be deleted. Check your internet, then try again.';
 
 async function ask(name: string, asks: object): Promise<unknown> {
   const answer = await session.client()?.rpc(name, asks);
@@ -117,15 +154,25 @@ export const forgetClasses = (): Promise<void> => forgetEveryClass();
 
 /** Signs out of this device and goes to the sign-in page, or stops and says what would be lost: ask, then `force` it. */
 export async function signOut(force: boolean): Promise<string | null> {
-  deleteForGood();
   if (isDemo()) {
+    deleteForGood();
     stopSending();
     await forgetCount();
     await (await import('./demo.ts')).forgetDemo();
     return leaveDemo('/login.html', force);
   }
+  const unsent = await sendWhatWaits();
+  const problem = force ? null : unsentWords(unsent);
+  if (problem) return problem;
+  await leave();
+  return null;
+}
+
+/** Sends what can be sent. How many changes couldn't be, or were turned down, and would go with this device's copy. */
+async function sendWhatWaits(): Promise<number> {
+  deleteForGood();
   takeBackNow();
-  const { teacher, countRefused } = layer();
+  const { countRefused } = layer();
   if (countWaiting()) {
     await sendNow().catch(() => undefined); // what couldn't go is counted next
     await filesSent();
@@ -133,11 +180,14 @@ export async function signOut(force: boolean): Promise<string | null> {
   // What the server turned down and this device keeps for the teacher would be lost too.
   await sendReports();
   const others = await countUnsent();
-  const problem = force ? null : unsentWords(countWaiting() + (await countRefused()) + others);
-  if (problem) return problem;
+  return countWaiting() + (await countRefused()) + others;
+}
+
+/** Everything of this teacher's goes from this device, and the sign-in page opens. */
+async function leave(): Promise<void> {
+  const { teacher } = layer();
   stopSending();
   await forgetCount();
   if (teacher) await forgetAccount(teacher);
   await session.signOut();
-  return null;
 }

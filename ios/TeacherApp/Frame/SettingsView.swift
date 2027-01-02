@@ -9,16 +9,23 @@ struct SettingsView: View {
   /// What signing out now would lose.
   @State private var unsent: String?
   @State private var resetting = false
+  @State private var deleting = false
 
   var body: some View {
     NavigationStack {
       Form {
         GradeSettings()
         PrivacyPolicy()
-        if teacher.isDemo { demo } else { account }
+        if teacher.isDemo {
+          demo
+        } else {
+          account
+          Section { Button("Delete Account", systemImage: "trash", role: .destructive) { deleting = true } }
+        }
       }
       .navigationTitle("Settings")
       .toolbar { Button("Done", systemImage: "checkmark") { dismiss() } }
+      .sheet(isPresented: $deleting) { DeleteAccountView() }
     }
   }
 

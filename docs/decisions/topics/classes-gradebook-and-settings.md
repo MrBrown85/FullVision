@@ -248,7 +248,11 @@ What Undo does when something else has happened since is in `assignments-and-gra
 ## The Account
 
 1. **Settings,** in the account menu, is where a signed-in teacher changes their name, email and password.
-2. There is no Delete Account button. The teacher writes to Colin.
+2. **Delete Account is the last thing in Settings,** on the computer, the phone page and the iPhone app (Colin, Jan 1 2027; Apple asks for it). Before, the teacher wrote to Colin.
+   - It asks once, in Colin's words, with the day everything goes: "Your account, your classes and your students' records will be permanently deleted on January 31. Until then, sign in to restore them. First, check that your grades are saved where your district requires." Nothing has to be typed.
+   - What waits to be sent goes first. What can't be is said, and asked about, as at Sign Out.
+   - Then this device is signed out. Signing in asks whether to restore the account, for 30 days to the moment. Later than that, it says the account can't be restored and opens nothing.
+   - With no connection it says so and nobody is signed out. Demo Mode has no account, so no button.
 3. **Download All My Data includes archived classes,** marked Archived. The rest about it is in `data-and-saving.md`.
 4. Help is a panel beside the page. **Pop Out** opens it large over the page, since its pictures are too small to read in the panel, and pressing any picture opens that picture larger still (Colin, Dec 31 2026). Closing it goes back to the panel at the same article.
 
