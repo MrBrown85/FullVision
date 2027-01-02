@@ -490,6 +490,14 @@
         font-size: 17px;
         letter-spacing: -0.01em;
       }
+      .store-badge {
+        display: block;
+        margin: 0 auto;
+        padding: 14px;
+      }
+      .store-badge img {
+        display: block;
+      }
       /* Galleries: one piece of work seen from each side, the views layered
          as a stack so they read as one story. The chosen view swings to the
          front; the others wait behind it, smaller and dimmed, and a tap on
@@ -2027,6 +2035,17 @@
                 </figcaption>
               </figure>
             </div>
+            <!-- Apple's own badge, unchanged: one to a layout, 40 px high or more, a quarter of its height clear around it
+                 (developer.apple.com/app-store/marketing/guidelines). Students get theirs from the banner on /s/. -->
+            <a class="store-badge" href="https://apps.apple.com/ca/app/id6855360062">
+              <img
+                src="/assets/splash/app-store-badge.svg"
+                alt="Download FullVision for Teachers on the App Store"
+                width="162"
+                height="54"
+                loading="lazy"
+              />
+            </a>
           </div>
         </section>
         <section id="schools" class="schools">
@@ -2121,6 +2140,10 @@
             <a href="mailto:colin.brown04@gmail.com">Contact</a>
             <a href="/login.html" data-link="signin">Sign In</a>
           </nav>
+          <span style="flex-basis: 100%; font-size: 13px; color: var(--ink-3)"
+            >App Store and the Apple logo are trademarks of Apple Inc., registered in the U.S. and other
+            countries.</span
+          >
         </div>
       </footer>
     </div>
