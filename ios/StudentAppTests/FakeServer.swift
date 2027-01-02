@@ -21,6 +21,8 @@ actor FakeServer: StudentServer {
     refusals[route] = code.map { Refusal(code: $0, triesLeft: left) }
   }
   func leaveOutResults() { results = false }
+  private var next: CardReply?
+  func nextCard(_ card: CardReply) { next = card }
   func hold() { holding = true }
   func release() {
     holding = false
@@ -35,6 +37,7 @@ actor FakeServer: StudentServer {
 
   func card(_ code: String) async throws(Refusal) -> CardReply {
     try note("card", code)
+    if let next { return next }
     return try await demo.card(code)
   }
   func verify(_ code: String, _ proof: Proof) async throws(Refusal) -> VerifyReply {

@@ -8,6 +8,8 @@ OUT="${1:-dist}"
 bash scripts/build-vite.sh "$OUT"
 # The computer app, on the same site.
 bash scripts/build-new-site.sh "$OUT"
+# The file that opens a scanned student card in the iPhone app.
+node scripts/app-links.mjs "$OUT"
 
 # The transcript model (scripts/fetch-transcribe-model.mjs): downloaded and checked against pinned SHA-256s on
 # Netlify, or locally with FV_TRANSCRIBE_MODEL=1. CI's browser tests stand in for the model, so they skip the 77 MB.
