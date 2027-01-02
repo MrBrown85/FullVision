@@ -2549,7 +2549,6 @@ function public.answer_reflection(p_reflection_id uuid, p_answer text, p_idempot
 function public.answer_team_request(p_team_id uuid, p_answer text, p_asked_at timestamp with time zone, p_idempotency_key uuid) returns jsonb security definer
 function public.apply_report_preset(p_course_id uuid, p_preset text) returns void
 function public.archive_course(p_course_id uuid, p_archived boolean) returns void
-function public.bootstrap_teacher(p_email text, p_display_name text) returns jsonb security definer
 function public.bulk_apply_pronouns(p_student_ids uuid[], p_pronouns text) returns integer
 function public.bulk_attendance(p_enrollment_ids uuid[], p_date date, p_status text) returns integer
 function public.cancel_revision(p_request_id uuid, p_idempotency_key uuid) returns jsonb security definer
@@ -2713,7 +2712,6 @@ function public.reorder_tags(p_ids uuid[]) returns void
 function public.restore_assessment(p_id uuid, p_idempotency_key uuid, p_made_ms_ago bigint) returns jsonb
 function public.restore_rubric(p_id uuid, p_idempotency_key uuid, p_made_ms_ago bigint) returns jsonb security definer
 function public.restore_section(p_id uuid, p_idempotency_key uuid) returns jsonb
-function public.restore_teacher() returns void security definer
 function public.return_for_revision(p_assessment_id uuid, p_enrollment_id uuid, p_request jsonb, p_idempotency_key uuid, p_made_ms_ago bigint) returns jsonb security definer
 function public.return_grades(p_assessment_id uuid, p_enrollment_ids uuid[], p_idempotency_key uuid, p_made_ms_ago bigint) returns jsonb security definer
 function public.return_work(p_assessment_id uuid, p_enrollment_ids uuid[], p_idempotency_key uuid, p_made_ms_ago bigint) returns jsonb security definer
@@ -2759,7 +2757,6 @@ function public.set_score_status(p_enrollment_id uuid, p_assessment_id uuid, p_s
 function public.set_student_note(p_enrollment_id uuid, p_body text, p_idempotency_key uuid, p_made_ms_ago bigint) returns void
 function public.set_student_page_options(p_course_id uuid, p_enrollment_ids uuid[], p_show_overall_grade text, p_paused boolean, p_idempotency_key uuid) returns jsonb security definer
 function public.show_bulletin_again(p_bulletin_id uuid, p_idempotency_key uuid, p_enrollment_ids uuid[]) returns jsonb security definer
-function public.soft_delete_teacher() returns void security definer
 function public.start_handout_file(p_assessment_id uuid, p_title text, p_kind text, p_bytes bigint, p_idempotency_key uuid) returns jsonb security definer
 function public.start_handout_original(p_resource_id uuid, p_bytes bigint, p_idempotency_key uuid) returns jsonb security definer
 function public.start_handout_upload(p_assessment_id uuid, p_title text, p_page_count integer, p_idempotency_key uuid) returns jsonb security definer

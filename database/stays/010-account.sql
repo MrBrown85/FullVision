@@ -13,7 +13,8 @@ declare
     _likes jsonb;
 begin
     if _uid is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
-    select * into _new from fv.teacher where id = _uid;
+    -- Held until this is done: kept after all on another device meanwhile, it waits, and then finds the row made below.
+    select * into _new from fv.teacher where id = _uid for share;
     -- Today's own rows, which going back needs.
     begin
         if not exists (select 1 from public.teacher where id = _uid) then
@@ -32,7 +33,8 @@ begin
     return jsonb_build_object(
         'id', _uid, 'email', coalesce(_was->>'email', _email), 'display_name', coalesce(_was->>'display_name', nullif(_new.name, ''), p_display_name),
         'created_at', coalesce(_was->'created_at', to_jsonb(coalesce(_new.created_at, now()))),
-        'deleted_at', case when _new.id is null then _was->'deleted_at' else to_jsonb(_new.gone_at) end,
+        -- Closed by hand, it is so on today's side first.
+        'deleted_at', coalesce(to_jsonb(_new.gone_at), _was->'deleted_at'),
         'preferences', jsonb_build_object(
             'active_course_id', _likes->'active_course_id', 'view_mode', _likes->'view_mode', 'mobile_view_mode', _likes->'mobile_view_mode',
             'mobile_sort_mode', _likes->'mobile_sort_mode', 'card_widget_config', _likes->'card_widget_config', 'dashboard_prefs', _likes->'dashboard_prefs'));
@@ -54,18 +56,27 @@ begin
 end;
 $$;
 
+-- For 30 days to the moment. Nothing of it goes for an hour after that (fv.account_is_over), so it is kept whole or not at all.
 create or replace function public.restore_teacher() returns void
 language plpgsql security definer set search_path = '' as $$
 declare
-    _uid uuid := (select auth.uid());
+    _uid  uuid := (select auth.uid());
+    _gone timestamptz;
+    _kept boolean;
 begin
     if _uid is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
-    update fv.teacher set gone_at = null where id = _uid and gone_at is not null;
-    if not found then raise exception 'no pending deletion found for this teacher' using errcode = 'P0002'; end if;
-    begin
-        update public.teacher set deleted_at = null where id = _uid;
-    exception when others then null;
-    end;
+    select gone_at into _gone from fv.teacher where id = _uid for update;
+    _kept := _gone >= now() - interval '30 days';
+    if _kept then update fv.teacher set gone_at = null where id = _uid; end if;
+    -- Closed by hand on today's side, the new one may not know yet.
+    if _gone is null or _kept then
+        begin
+            update public.teacher set deleted_at = null where id = _uid and deleted_at >= now() - interval '30 days';
+            _kept := coalesce(_kept, false) or found;
+        exception when others then null;
+        end;
+    end if;
+    if _kept is not true then raise exception 'no pending deletion found for this teacher' using errcode = 'P0002'; end if;
 end;
 $$;
 

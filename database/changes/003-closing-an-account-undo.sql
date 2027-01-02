@@ -1,14 +1,15 @@
--- Undoes 003-closing-an-account.sql: the five functions as they were. Run only on Colin's yes. Safe to run twice.
+-- Undoes 003-closing-an-account.sql: the six functions as they were. Run only on Colin's yes. Safe to run twice.
 -- Changes no row. Cards of a closed account open again until its classes go, and sign-ins stay. A sign-in already deleted does not come back.
 begin;
 set local lock_timeout = '5s';
 do $guard$ declare _f record; begin
     for _f in select * from (values
              ('fv.card_why(uuid)', '46a9780fc152bb6ab267ac357693dd3a', '48480de8e92d6cae1e2f837a389df42a'),
-             ('fv.clear_out()', '969b3f11a2afe00bf57e169f51c3c1bb', '1b7ac1baa238dbf7a2642cfa64abae11'),
-             ('public.bootstrap_teacher(text, text)', '217e6c0a73625c8b4ee430b5f6fbf2e8', '55653ccc1c46867b5b178e5114e06f93'),
+             ('fv.clear_out()', '969b3f11a2afe00bf57e169f51c3c1bb', '0ebe90eacab4ce72dfad82e441e8c03e'),
+             ('fv.account_is_over(uuid)', 'cb86fae405b26c1c69430d7d2b098804', '2a406fffea0463558a582670ebc9623c'),
+             ('public.bootstrap_teacher(text, text)', '217e6c0a73625c8b4ee430b5f6fbf2e8', 'd3a7ab042464a60e7a64140ca5789629'),
              ('public.soft_delete_teacher()', '77de301ccee7dbb8a623ec993a456bf3', '5737841cf31b156b2ddbf8b19f3295ef'),
-             ('public.restore_teacher()', '88c2b16b0f10aa0e98a71543d74131ac', '607649bceb567509f838a660946dd3bb')) x (name, before, after) loop
+             ('public.restore_teacher()', '88c2b16b0f10aa0e98a71543d74131ac', 'c5f9d26a4eea39685debb9ad8091f1f6')) x (name, before, after) loop
         if not exists (select 1 from pg_proc p where p.oid = to_regprocedure(_f.name) and md5(p.prosrc) in (_f.before, _f.after)) then
             raise exception '% is not the one expected, so nothing changed', _f.name; end if;
     end loop;
@@ -58,7 +59,18 @@ begin
 end;
 $$;
 
-CREATE OR REPLACE FUNCTION public.bootstrap_teacher(p_email text, p_display_name text DEFAULT NULL::text)
+create or replace function fv.account_is_over(p_teacher uuid) returns boolean
+language plpgsql stable set search_path = '' as $$
+begin
+    if to_regclass('public.teacher') is not null then
+        if exists (select 1 from public.teacher where id = p_teacher) then return false; end if;
+    end if;
+    return coalesce((select gone_at < now() - interval '30 days' from fv.teacher where id = p_teacher), false);
+end;
+$$;
+
+-- Its comment has a line drawn with a character that is not plain text: ~ here, made by chr().
+do $undo$ begin execute replace($f$CREATE OR REPLACE FUNCTION public.bootstrap_teacher(p_email text, p_display_name text DEFAULT NULL::text)
  RETURNS jsonb
  LANGUAGE plpgsql
  SET search_path TO 'public'
@@ -77,7 +89,7 @@ begin
     select * into _teacher from teacher where id = _uid;
 
     if not found then
-        -- ── First verified sign-in ─────────────────────────────────────────
+        -- ~~ First verified sign-in ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
         -- A teacher row left by a deleted sign-in account may still hold
         -- this email; free it first (20261108_teacher_outlives_sign_in).
         perform _fv_release_orphan_teacher_email();
@@ -114,7 +126,7 @@ begin
         )
     );
 end;
-$function$;
+$function$$f$, '~', chr(9472)); end $undo$;
 
 CREATE OR REPLACE FUNCTION public.soft_delete_teacher()
  RETURNS void

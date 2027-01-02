@@ -58,8 +58,8 @@ const closed = async ({ id }) =>
     `select concat_ws(' ', (select gone_at is not null from fv.teacher where id = '${id}'), (select deleted_at is not null from public.teacher where id = '${id}'))`,
   );
 /** The days go by, for both sides. */
-const goBy = ({ id }, days) =>
-  ask(`update public.teacher set deleted_at = deleted_at - interval '${days} days' where id = '${id}';
+const goBy = ({ id }, days, and = '0') =>
+  ask(`update public.teacher set deleted_at = deleted_at - interval '${days} days' - interval '${and}' where id = '${id}';
     update fv.teacher set gone_at = (select deleted_at from public.teacher where id = '${id}') where id = '${id}'`);
 /** Every table, old and new, with this teacher or their class in it. Apart are the lists of files to be taken away, and logs that
     hold only a class's id. */
@@ -139,7 +139,7 @@ test('with the clock stopped, an account closed is gone after 30 days, alone, an
   assert.equal(await closed(cy), 'f f');
 });
 
-test('while Keep My Account can say yes nothing has gone, and once anything has it says no', async () => {
+test('Keep My Account says yes for 30 days, in which nothing goes, and no from then, before anything does', async () => {
   await clock();
   const fay = { id: randomUUID(), email: 'fay@example.test' };
   await ask(`insert into auth.users (id, email) values ('${fay.id}', '${fay.email}')`);
@@ -149,21 +149,87 @@ test('while Keep My Account can say yes nothing has gone, and once anything has 
   for (const each of [ben, fay]) await close(each);
   await night();
   assert.deepEqual([await closed(ben), await closed(fay)], ['t t', 't t']);
-  // Due since the first of the night's two jobs ran, on both sides.
-  for (const each of [ben, fay]) await goBy(each, 31);
-  await ask('call fv.clear_out()');
+  // The last hour of the 30 days, with the night's jobs run in it.
+  for (const each of [ben, fay]) await goBy(each, 30, '-1 hour');
+  await night();
   assert.equal(await everything(ben), was);
   for (const each of [ben, fay]) await reopen(each);
-  // Kept a minute before the second.
-  await ask('call fv.clear_out()');
+  await night();
   assert.equal(await everything(ben), was);
   assert.deepEqual([await closed(ben), await closed(fay)], ['f f', 'f f']);
+  // Just past it. Nothing has gone yet, and nothing can be kept any more, so no part of it is.
   await close(fay);
-  await night();
-  await goBy(fay, 31);
+  await goBy(fay, 30, '1 minute');
+  await ask('call fv.clear_out()');
+  await assert.rejects(reopen(fay), /no pending deletion/);
+  await goBy(fay, 1);
   await night();
   assert.equal(await tablesWith({ id: fay.id, room: fay.id }), '');
   await assert.rejects(reopen(fay), /no pending deletion/);
+});
+
+test('once its 30 days are over an account goes whole: none of it can be kept while the night takes it', async () => {
+  const two = await addTeacher('Ivy');
+  await clock();
+  await close(two);
+  await goBy(two, 31);
+  await ask('select public.fv_retention_cleanup()');
+  // Pressed again and again while the night runs, as from a page left open.
+  let kept = 0;
+  let on = true;
+  const pressing = (async () => {
+    while (on)
+      await reopen(two).then(
+        () => (kept += 1),
+        () => {},
+      );
+  })();
+  await ask('call fv.clear_out()');
+  on = false;
+  await pressing;
+  assert.equal(kept, 0);
+  assert.equal(await tablesWith(two), '');
+  assert.equal(await ask(`select count(*) from auth.users where id = '${two.id}'`), '0');
+});
+
+test('an account kept on one device while another signs in stays kept', async () => {
+  const jo = { id: randomUUID(), email: 'jo@example.test' };
+  await ask(`insert into auth.users (id, email) values ('${jo.id}', '${jo.email}')`);
+  await signIn(jo);
+  await askAs(jo.id, "select public.me('Jo')");
+  await close(jo);
+  // Gone from today's side, so signing in makes it there again, while the other device's answer is on its way.
+  await ask(`delete from public.teacher where id = '${jo.id}'`);
+  const signing = ask(`begin;
+    select set_config('request.jwt.claims', '{"sub": "${jo.id}", "role": "authenticated"}', true);
+    set local role authenticated;
+    select public.bootstrap_teacher('${jo.email}', 'Jo');
+    select pg_sleep(1.5);
+    commit`);
+  await ask('select pg_sleep(0.5)');
+  await reopen(jo);
+  await signing;
+  await night();
+  assert.equal(await closed(jo), 'f f');
+});
+
+test('an account closed by hand is offered back the same day, and its sign-in goes with it, known to the new side or not', async () => {
+  const hal = { id: randomUUID(), email: 'hal@example.test' };
+  await ask(`insert into auth.users (id, email) values ('${hal.id}', '${hal.email}')`);
+  await signIn(hal);
+  assert.equal(await ask(`select count(*) from fv.teacher where id = '${hal.id}'`), '0');
+  for (const each of [hal, cy]) {
+    await ask(`update public.teacher set deleted_at = now() where id = '${each.id}'`);
+    assert.ok((await signIn(each)).deleted_at, 'asked whether to keep it');
+    await reopen(each);
+    assert.equal((await signIn(each)).deleted_at, null);
+  }
+  await ask(`update public.teacher set deleted_at = now() where id = '${hal.id}'`);
+  await night();
+  await goBy(hal, 31);
+  await night();
+  assert.equal(await ask(`select count(*) from auth.users where id = '${hal.id}'`), '0');
+  assert.equal(await closed(cy), 'f f');
 });
 
 test('an account whose sign-in is deleted has its 30 days too', async () => {

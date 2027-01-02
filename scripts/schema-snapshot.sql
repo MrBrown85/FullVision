@@ -6,7 +6,7 @@
 -- triggers, RLS policies and the app's event triggers are in.
 -- The new database's own functions in public, on the live one since Dec 28 2026. They come from database/, not from here
 -- (database/README.md, "Beside today's database"), until the switch.
-\set new_database 'array[''bulletin_readers'', ''cards_were_printed'', ''class_cards'', ''exchange'', ''files_arrived'', ''may_put_file'', ''may_read_file'', ''me'', ''move_files_back'', ''move_files_came'', ''move_files_left'', ''move_read'', ''my_classes'', ''photos_going'', ''printed_pages'', ''starter_uses'', ''unlock_cards'']'
+\set new_database 'array[''bootstrap_teacher'', ''bulletin_readers'', ''cards_were_printed'', ''class_cards'', ''exchange'', ''files_arrived'', ''may_put_file'', ''may_read_file'', ''me'', ''move_files_back'', ''move_files_came'', ''move_files_left'', ''move_read'', ''my_classes'', ''photos_going'', ''printed_pages'', ''restore_teacher'', ''soft_delete_teacher'', ''starter_uses'', ''unlock_cards'']'
 with t as (
   select n.nspname, c.relname, c.oid, c.relrowsecurity
   from pg_class c
