@@ -22,6 +22,7 @@ declare var onAuthChange: (callback: (user: FvAuthUser | null, event: string) =>
 declare var requireAuth: () => Promise<void>;
 declare var resendSignUpEmail: (email: string) => Promise<void>;
 declare var signIn: (email: string, password: string) => Promise<FvAuthResult>;
+declare var signInWithApple: () => Promise<void>;
 declare var signInWithGoogle: () => Promise<void>;
 declare var signUp: (email: string, password: string, displayName: string) => Promise<FvAuthResult>;
 
@@ -87,6 +88,8 @@ interface FvAuthUser {
 interface FvAuthSession {
   access_token?: string;
   refresh_token?: string;
+  /** What Google or Apple gave with the sign-in, until the first refresh. */
+  provider_refresh_token?: string;
   expires_at?: number;
   user?: FvAuthUser;
 }
@@ -123,7 +126,7 @@ interface FvSupabaseAuth {
     password: string;
   }): Promise<{ data: FvAuthResult; error: FvAuthError | null }>;
   signInWithOAuth(args: {
-    provider: 'google';
+    provider: 'google' | 'apple';
     options?: { redirectTo?: string };
   }): Promise<{ data: unknown; error: FvAuthError | null }>;
   refreshSession(args?: { refresh_token: string }): Promise<{ data: FvAuthResult; error: FvAuthError | null }>;

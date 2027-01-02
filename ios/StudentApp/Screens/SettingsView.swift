@@ -74,6 +74,7 @@ struct SettingsView: View {
             }
           }
         }
+        PrivacyPolicy()
         Section { SignOutButton().foregroundStyle(Color.missing, Color.missing) }
       }
       .navigationTitle("Settings")

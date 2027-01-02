@@ -1859,6 +1859,9 @@ body.mobile-mode .m-sheet-handle {
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
+.m-auth-google-btn + .m-auth-google-btn {
+  margin-top: 10px;
+}
 .m-auth-google-btn:active {
   background: #f2f2f2;
 }

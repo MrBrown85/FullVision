@@ -450,10 +450,11 @@ test('a scroll that draws new rows and columns asks for no part’s size (C15)',
       const is = Object.getOwnPropertyDescriptor(of, name);
       const ask = is.get ?? is.value;
       const asked = function (...args) {
-        // Not the top bar's: its pill measures itself whenever the bar is drawn again (ui/useSlide.ts), which on a
-        // slow machine can come late, and no scroll of the grid draws it.
+        // Not the top bar's, nor the Show buttons' over the grid: a pill measures itself whenever its row is drawn again
+        // (ui/useSlide.ts). The page's one count draws both, on a slow machine late, and no scroll of the grid does.
         const on = this instanceof Element ? this : args[0];
-        if (!(on instanceof Element && on.closest('nav[aria-label="Main navigation"]'))) window.__sizes.push(name);
+        const isPill = on instanceof Element && on.closest('nav[aria-label="Main navigation"], [aria-label="Show"]');
+        if (!isPill) window.__sizes.push(name);
         return ask.apply(this, args);
       };
       Object.defineProperty(of, name, is.get ? { ...is, get: asked } : { ...is, value: asked });

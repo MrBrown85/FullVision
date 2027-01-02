@@ -170,7 +170,7 @@ final class Teacher {
     guard !isEnding, let teacher = userID, let left = engine else { return }
     isEnding = true
     defer { isEnding = false }
-    for save in saveTyped.values { await save() }
+    await saveAllTyped()
     // Signed out meanwhile, or the server took them back.
     guard engine === left, userID == teacher, account.hasEnded else { return }
     phase = .opening  // so nothing more is typed
@@ -250,6 +250,17 @@ final class Teacher {
         await self?.read()
       }
     }
+  }
+
+  /// What is typed on any screen is saved.
+  func saveAllTyped() async { for save in saveTyped.values { await save() } }
+
+  /// Everything stops, with the sign-in and the work left as they are on this phone.
+  func stop() async {
+    watching?.cancel()
+    connection.cancel()
+    _ = try? await engine.call("dispatchEvent(new Event('pagehide'))")
+    await engine.stop()
   }
 
   /// A fresh engine, as a web page loads fresh after sign-out: nothing of the last teacher stays in memory.

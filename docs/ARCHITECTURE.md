@@ -107,7 +107,7 @@ Supabase project `gradebook-prod` in `ca-central-1`. Student data stays in Canad
 
 `teacher-mobile/shell.ts` opens the classes through `data-api/open.ts` and draws the tabs. `sign-in.ts` is its sign-in screen. Every phone file reads and saves through the door: `redraw.ts` says how. The Observe tab and Sweep read observations through `observe-notes.ts`, and `observe-follow-ups.ts` draws the follow-ups under one. `private-words.ts` keeps a private one's words hidden until Show, `observe-pills.ts` draws its type and tags, and `concerns-sheet.ts` lists a student's open concerns.
 
-- Shell: `tab-bar.ts` (the bar and the tab last used), `tab-slide.ts`, `pull-refresh.ts`, `screen-keep.ts` (what a redraw keeps), `tab-room.ts`, `pin-page.ts`, `not-open.ts` (when the classes can't be reached and none are kept), `settings-sheet.ts`, with `tabs.css` and `styles.css`.
+- Shell: `tab-bar.ts` (the bar and the tab last used), `tab-slide.ts`, `pull-refresh.ts`, `screen-keep.ts` (what a redraw keeps), `tab-room.ts`, `pin-page.ts`, `not-open.ts` (when the classes can't be reached and none are kept), `settings-sheet.ts`, `delete-account.ts` (asked in that sheet), with `tabs.css` and `styles.css`.
 - Shared pieces: `components.ts` (`MC`, and `MC.tabBar`, every tab's top bar), `card-stack.ts`, `level-sheet.ts`.
 - Students: `tab-students.ts`, `students-list.ts`, `student-detail.ts`, `student-card.ts`, `students.css`.
 - Observe: `tab-observe.ts`, `sweep.ts`, `observe.css`.
@@ -147,9 +147,10 @@ All run in `ca-central-1` (called with `?forceFunctionRegion=ca-central-1`) and 
 
 - **`student-submit`** (`supabase/functions/student-submit/`): every request from the student page. Deployed with `verify_jwt` off; the card's code is the credential, turned into a tag with `STUDENT_CARD_KEY` so the database never sees a code. Database login `fv_student_submit`. Routes are one file per area (`card-routes.ts`, `send-routes.ts`, `feedback-routes.ts`, `quiz-routes.ts`, `recording-routes.ts`, `take-routes.ts`, `team-routes.ts` and others). Asked with `shape: 2`, `page` and `feedback` also send the student's results, worked out here by `results.ts` with `layer/grades/`, packed by `scripts/build-student-math.mjs`; `docs/api/student-app.json` describes the calls an app makes. It reaches the storage buckets through the Storage API.
 - **`teacher-cards`** (`supabase/functions/teacher-cards/`): a signed-in teacher's browser has card codes drawn here. Deployed with `verify_jwt` on, and the handler checks the token with Supabase Auth itself. It hands the database each code's tag and returns the code once; it keeps nothing. Database login `fv_teacher_cards`.
+- **`apple-sign-in`** (`supabase/functions/apple-sign-in/`): keeps what Apple gives when a teacher signs in with it, and gives it back to Apple once their account has gone (`database/functions/apple.sql`). Called by the teacher's browser or app just back from Apple, and each hour by the database's timer `fv-apple`, with `PHOTO_SWEEP_SECRET`. It alone holds the Sign in with Apple key. Database login `fv_teacher_cards`.
 - **`badge-push`** (`supabase/functions/badge-push/`): sends a teacher's phone its To Grade number by Web Push while FullVision is closed. Off since the move: its two timers, `fv_badge_push` and `fv_badge_push_check`, are inactive (read live, December 31 2026), so nothing calls it. The app still tells the server which phones have the count on, so it could be turned on again. Called only by the database's timer, with `BADGE_PUSH_SECRET`. A push carries `{count, kind: 'teacher'}` and nothing else, encrypted to the phone. Database login `fv_badge_push`. DECISIONS, "The App Icon Count".
 
-Errors from `student-submit` and `teacher-cards` go to Sentry ([`decisions/topics/data-and-saving.md`](decisions/topics/data-and-saving.md)).
+Errors from `student-submit`, `teacher-cards` and `apple-sign-in` go to Sentry ([`decisions/topics/data-and-saving.md`](decisions/topics/data-and-saving.md)).
 
 ## Build and deploy
 

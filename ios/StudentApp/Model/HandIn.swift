@@ -301,6 +301,18 @@ final class HandIn: Identifiable {
   }
 }
 
+extension HandIn {
+  /// Work the phone does not keep (`keep()`), or a send going now.
+  var isOnlyHere: Bool {
+    switch step {
+    case .done: false
+    case .sending: true
+    case .check: alone != nil || !pages.isEmpty || !note.isEmpty || isReading || writing?.isUnsaved == true
+    case .waiting, .pageFailed, .expired: alone != nil || outbox == nil
+    }
+  }
+}
+
 /// The half minute iOS gives to finish when the student leaves the app in the middle of a send.
 @MainActor private final class HeldOpen {
   private var id = UIBackgroundTaskIdentifier.invalid

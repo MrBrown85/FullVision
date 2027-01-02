@@ -141,6 +141,35 @@ export function accountOpenError(cause: unknown) {
   return err;
 }
 
+export const TOO_LATE =
+  'The 30 days to restore this account are over, so it can’t be restored. It is being permanently deleted.';
+
+/* Restores an account. Null once it is kept, or the words for one that is too late: the server takes a Restore for 30
+ * days to the moment, and the account goes the night after. Refused, it asks what the account is now, as another device
+ * may have restored it first. `closedOn` is the day it was deleted, '' when it isn't. */
+export async function restoreOrSayWhy(restore: () => Promise<unknown>, closedOn: () => Promise<string>) {
+  try {
+    await restore();
+    return null;
+  } catch (error) {
+    if (!error || (error as { code?: string }).code !== 'P0002') throw error;
+    return (await closedOn()) ? TOO_LATE : null;
+  }
+}
+
+/** Restore, as the sign-in screen asks the server for it: null, or TOO_LATE. */
+function restoreHere(sb: NonNullable<ReturnType<typeof signInClient>>, asks: object) {
+  const ask = async (name: string, what: object) => {
+    const { data, error } = await sb.rpc(name, what);
+    if (error) throw error;
+    return data;
+  };
+  return restoreOrSayWhy(
+    () => ask('restore_teacher', {}),
+    async () => (await ask('bootstrap_teacher', asks))?.deleted_at || '',
+  );
+}
+
 /* After sign-in: if the teacher's account is set to be deleted, ask whether
  * to restore it. Returns true to go on into the app, false to stay on the
  * sign-in screen (the teacher chose Continue deletion and is signed out).
@@ -155,10 +184,11 @@ export async function promptRestoreAccount(
   const sb = signInClient();
   if (!sb) return true;
 
-  const bootRes = await sb.rpc('bootstrap_teacher', {
+  const asks = {
     p_email: (user && user.email) || '',
     p_display_name: (user && user.user_metadata && user.user_metadata.display_name) || null,
-  });
+  };
+  const bootRes = await sb.rpc('bootstrap_teacher', asks);
   if (bootRes.error) throw accountOpenError(bootRes.error);
 
   const teacher = bootRes.data || {};
@@ -175,8 +205,17 @@ export async function promptRestoreAccount(
     return false;
   }
 
-  const restoreRes = await sb.rpc('restore_teacher', {});
-  if (restoreRes.error) throw restoreRes.error;
+  const tooLate = await restoreHere(sb, asks);
+  if (tooLate) {
+    // Never into classes that go that night.
+    try {
+      await sb.auth.signOut();
+    } catch (e) {
+      /* best effort */
+    }
+    showSuccess(tooLate);
+    return false;
+  }
   showSuccess('Account restored. Redirecting…');
   return true;
 }

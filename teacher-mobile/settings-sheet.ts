@@ -6,6 +6,7 @@
    carries every sync problem. App Icon Count (../data-api/iconCount.ts)
    is a row with a switch, only in the installed home-screen app.
    shell.ts opens it. */
+import { isDemo } from '../data-api/open.ts';
 import { readIconCount, readIconCountLimit, turnIconCount } from '../data-api/iconCount.ts';
 
 (function () {
@@ -85,6 +86,9 @@ import { readIconCount, readIconCountLimit, turnIconCount } from '../data-api/ic
       '</button>' +
       '</div>' +
       '<button type="button" class="m-btn-primary m-set-signout" data-action="m-sign-out">Sign Out</button>' +
+      (isDemo()
+        ? ''
+        : '<button type="button" class="m-set-delete" data-action="m-delete-account">Delete Account</button>') +
       '</div>'
     );
   }

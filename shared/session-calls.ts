@@ -25,8 +25,11 @@ export interface SessionClient {
   };
   readonly auth: {
     getSession(): Promise<{ data: { session: Session | null } }>;
-    signOut(asks: { scope: 'local' }): Promise<unknown>;
-    updateUser(change: { password: string }): Promise<{ error: Error | null }>;
+    signOut(asks: { scope: 'local' }): Promise<{ error: Error | null }>;
+    updateUser(change: { password: string } | { data: { display_name: string } }): Promise<{
+      data: { user: SessionUser | null };
+      error: Error | null;
+    }>;
     resetPasswordForEmail(email: string, options: { redirectTo: string }): Promise<{ error: Error | null }>;
     onAuthStateChange(hear: (event: string, session: Session | null) => void): {
       data: { subscription: { unsubscribe(): void } };
@@ -37,6 +40,9 @@ export interface SessionClient {
 // The new app says a session has ended on the sync dot alone (CLAUDE.md, rule 5). Its callers look for it first. The phone
 // app keeps the toast it has.
 if (!window.__MOBILE) Reflect.deleteProperty(window, 'showSessionExpiredToast');
+
+/** As shared/supabase.ts has it: while it is there, no page but Sign In opens. */
+const APPLE_UNASKED = 'fv-apple-unasked';
 
 /** Whether this device is in Demo Mode. */
 export const inDemoMode = (): boolean => window.isDemoMode();
@@ -71,6 +77,11 @@ export const session = {
   signIn: (email: string, password: string): Promise<SessionAnswer> => signIn(email, password),
   signUp: (email: string, password: string, name: string): Promise<SessionAnswer> => signUp(email, password, name),
   signInWithGoogle: (): Promise<void> => signInWithGoogle(),
+  signInWithApple: (): Promise<void> => signInWithApple(),
+  /** Whether someone came back from Apple, and it isn't known yet that they have an account or want one. */
+  isUnasked: (): boolean => localStorage.getItem(APPLE_UNASKED) !== null,
+  setUnasked: (is: boolean): void =>
+    is ? localStorage.setItem(APPLE_UNASKED, '1') : localStorage.removeItem(APPLE_UNASKED),
   resendSignUpEmail: (email: string): Promise<void> => resendSignUpEmail(email),
   signOut: (opts?: { redirect?: string }): Promise<void> => signOut(opts),
 };

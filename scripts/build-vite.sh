@@ -18,7 +18,7 @@ copy() {
 }
 
 # Pages with no entry module, and the files a page or the app names by address.
-copy index.html launch.html privacy.html manifest.json s/manifest.json sw.js favicon.svg roster-template.csv
+copy index.html launch.html privacy.html app-versions.json manifest.json s/manifest.json sw.js favicon.svg roster-template.csv
 copy curriculum_data.js curriculum_by_course.json curriculum_crosswalk.json
 copy vendor assets shared/handout-frame.html
 

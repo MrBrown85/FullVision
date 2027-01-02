@@ -29,6 +29,8 @@ final class Recording {
   /// The transcript written out on this phone, kept for this visit only, and whether it goes with the recording.
   var transcript: TranscriptDraft?
   let session: Session
+  /// Its page is on screen, where a part is recorded, named or cut.
+  @ObservationIgnored var isShown = false
 
   init(piece: String, title: String, session: Session) {
     (self.piece, self.title, self.session) = (piece, title, session)
