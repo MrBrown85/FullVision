@@ -113,6 +113,7 @@ import './revision-sheet.ts';
 // The App Icon Count: To Grade on the home-screen icon, and its switch in Settings
 import '../shared/app-badge.ts';
 import './settings-sheet.ts';
+import './delete-account.ts';
 import './grade-shared.ts';
 import './grade-list-return.ts';
 import './grade-list-filters.ts';

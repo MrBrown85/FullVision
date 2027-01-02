@@ -126,7 +126,7 @@ function CurrentPassword(props: {
   );
 }
 
-/** For a teacher who signs in with Google and has no password, or has forgotten it. */
+/** For a teacher who signs in with Google or Apple and has no password, or has forgotten it. */
 export function PasswordLink({ email }: { readonly email: string }) {
   const [said, setSaid] = useState<Answer>({});
   const [isBusy, setIsBusy] = useState(false);
@@ -139,7 +139,9 @@ export function PasswordLink({ email }: { readonly email: string }) {
   };
   return (
     <section className={css['card']} aria-label="No Password">
-      <p>Do you sign in with Google, or have you forgotten your password? We’ll email you a link to choose one.</p>
+      <p>
+        Do you sign in with Google or Apple, or have you forgotten your password? We’ll email you a link to choose one.
+      </p>
       <Said said={said} />
       <button
         type="button"

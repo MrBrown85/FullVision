@@ -12,6 +12,22 @@ extension Teacher {
     return nil
   }
 
+  /// Sets the account to be deleted and signs out of this phone, or says what would be lost (`force` goes on anyway) or
+  /// why it was not done.
+  func deleteAccount(force: Bool = false) async -> (lost: String?, problem: String?) {
+    let teacher = userID  // the data layer signs them out itself, before it answers
+    await saveAllTyped()
+    do {
+      let done = try await door.deleteAccount(force)
+      if done.lost == nil, done.problem == nil { leave(teacher) }
+      return (done.lost, done.problem)
+    } catch {
+      return (
+        nil, "Something went wrong, so your account may not be deleted. Try again in a few minutes."
+      )
+    }
+  }
+
   func leaveDemo() async {
     _ = try? await door.signOut(true)
     leave(nil)

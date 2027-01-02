@@ -52,7 +52,11 @@ struct RecordingView: View {
       await recording.findLeft()
       stopped = recording.left != nil
     }
-    .onDisappear { recording.player.stop() }
+    .onAppear { recording.isShown = true }
+    .onDisappear {
+      recording.isShown = false
+      recording.player.stop()
+    }
     .task { await team?.load() }
     .navigationDestination(item: $groupScreen) { _ in
       if let team {

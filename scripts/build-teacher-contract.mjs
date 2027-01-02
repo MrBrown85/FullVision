@@ -22,8 +22,8 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const OUT = 'docs/api/teacher-app.json';
 
 /** The calls the inventory's reading cannot see. The app names the first three with a variable, not in quotes, and
-    reads a quiz's tries through GraderQuiz.load, too plain a name for it to follow. So are TeamRequests.answer and
-    restoreAccount, which sign-in offers. */
+    reads a quiz's tries through GraderQuiz.load, too plain a name for it to follow. So are TeamRequests.answer,
+    restoreAccount, which sign-in offers, and deleteAccount. */
 export const FOUND_BY_HAND = [
   'save_push_subscription',
   'delete_push_subscription',
@@ -32,6 +32,7 @@ export const FOUND_BY_HAND = [
   'list_quiz_written',
   'answer_team_request',
   'restore_teacher',
+  'soft_delete_teacher',
 ];
 
 export const camel = name =>

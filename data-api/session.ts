@@ -99,6 +99,18 @@ export const server: Server = {
   classes: async () => (await ask('my_classes', {})) as readonly ClassRow[],
 };
 
+/** Whether whoever is signed in has an account. Asking makes none: their own place (database/functions/me.sql) is asked for
+    its news, and with no account there is no such place. Throws when the server can't say. */
+export async function hasAccount(): Promise<boolean> {
+  try {
+    await ask('exchange', { p_device: crypto.randomUUID(), p_class: signedInTeacher(), p_since: null, p_changes: [] });
+    return true;
+  } catch (error) {
+    if (error instanceof Answered && error.message === 'not your class') return false;
+    throw error;
+  }
+}
+
 /** At every sign-in: a new teacher's row, and the place that holds what is their own. */
 export async function meet(name: string): Promise<void> {
   await ask('me', { p_name: name });

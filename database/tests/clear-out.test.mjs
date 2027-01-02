@@ -95,14 +95,31 @@ test('30 days after a class is deleted nothing of it is left, nor of a student o
 
 test('30 days after an account is deleted nothing of it is left, and nobody else’s is touched', async () => {
   const theirs = await addClass(await addTeacher());
+  const signIns = () =>
+    ask(`select string_agg(id::text, ' ' order by id) from auth.users where id in ('${owner}', '${theirs.owner}')`);
+  const both = [owner, theirs.owner].sort().join(' ');
   await deviceFor(theirs.owner, theirs).send([change([level(theirs, theirs.ada, 2)])]);
   await goneFor('teacher', owner, 29);
   await clearOut();
   assert.notEqual(await tablesWith(mine.id), '');
+  assert.equal(await signIns(), both);
   await goneFor('teacher', owner, 31);
   await clearOut();
   assert.equal(await tablesWith(owner, mine.id, mine.adaPerson), '');
+  // The email and password too: "Everything you stored is then permanently deleted after 30 days."
+  assert.equal(await signIns(), theirs.owner);
   assert.deepEqual(await stored(theirs, theirs.ada, 'level'), { level: 2, sign: 0 });
+});
+
+test('an account kept after all in the moment its night comes keeps its sign-in', async () => {
+  const late = await addTeacher();
+  await goneFor('teacher', late, 31);
+  const keeping = ask(`begin; update fv.teacher set gone_at = null where id = '${late}'; select pg_sleep(1.5); commit`);
+  await ask('select pg_sleep(0.5)');
+  await clearOut();
+  await keeping;
+  const left = `select (select count(*) from fv.teacher where id = '${late}'), (select count(*) from auth.users where id = '${late}')`;
+  assert.equal(await ask(left), '1|1');
 });
 
 test('an account whose sign-in is deleted has the same 30 days, from the night after', async () => {

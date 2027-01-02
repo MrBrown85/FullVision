@@ -91,7 +91,13 @@ grant execute on function auth.jwt(), auth.uid(), auth.role() to anon, authentic
 -- many more columns. email is here so a test can make an account.
 create table auth.users (
     id uuid primary key,
-    email text
+    email text,
+    last_sign_in_at timestamptz
+);
+-- The ways each of them signs in: "email", "google", "apple".
+create table auth.identities (
+    user_id uuid not null references auth.users on delete cascade,
+    provider text not null
 );
 
 -- storage: files students send

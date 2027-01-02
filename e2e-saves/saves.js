@@ -174,7 +174,8 @@ export async function answerPage(page, saves, course = null) {
     if (await takeFile(route, said)) return;
     const [, name] = /\/rest\/v1\/rpc\/(\w+)$/.exec(new URL(request.url()).pathname) ?? [];
     // Whether the account is to be deleted is today's server's to know, which isn't here on the new layer.
-    if (name === 'bootstrap_teacher' || name === 'restore_teacher') {
+    if (['bootstrap_teacher', 'restore_teacher', 'soft_delete_teacher'].includes(name)) {
+      if (name === 'soft_delete_teacher') saves.deletedAt = new Date().toISOString();
       if (name === 'restore_teacher') saves.deletedAt = null;
       const body = JSON.stringify({ deleted_at: saves.deletedAt ?? null });
       return route.fulfill({ status: 200, headers: CORS, contentType: 'application/json', body });

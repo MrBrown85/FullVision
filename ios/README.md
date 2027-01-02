@@ -27,6 +27,12 @@ Open `StudentApp.xcodeproj` in Xcode and press Run. The first time, Xcode asks t
 
 With Apple's free Personal Team an app stops opening after seven days, until it is run from Xcode again, and a phone holds three such apps.
 
+## Sending a Build to TestFlight
+
+`FV_TEAM=<team id> bash ios/send.sh teacher build` builds the teachers' app for the App Store into `ios/build/send/`, and sends nothing. `FV_TEAM=<team id> bash ios/send.sh teacher send` sends that build to App Store Connect, each time only on Colin's yes. `student` is the other app. The team id is at developer.apple.com/account, under Membership details, and is never committed. Xcode must be signed in to that account. Apple takes a while to process a build before TestFlight offers it.
+
+The build number is the time it was made, so each is higher than the last. The version people see is `MARKETING_VERSION` in `project.pbxproj`. Both apps say in `Info.plist` that they hold no encryption Apple needs told about: that stops being true if an app ever encrypts anything itself.
+
 ## The Tests
 
 `bash ios/test.sh` builds both apps and runs their tests. `bash ios/lint.sh` checks the Swift with Apple's formatter and SwiftLint (400 lines a file, 50 a function), as CI does; `bash ios/lint.sh --fix` formats first. `node ios/local-server.mjs` runs `student-submit` on this Mac with sample cards, to try signing in, handing in, bulletins, Reflect and quizzes without the live server; its first lines say how, and how to make it fail.

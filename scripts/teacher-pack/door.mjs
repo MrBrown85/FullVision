@@ -3,6 +3,8 @@
 // A page adds what only it asks for in features/<page>/mac/door.ts, not here.
 import { accessTo } from '../../data-api/access.ts';
 import {
+  deleteAccount,
+  deletionWords,
   forgetClasses,
   openSignedIn,
   readDeletionDay,
@@ -43,6 +45,8 @@ globalThis.FullVisionDoor = {
   addStarter,
   countToGrade,
   dataVersion,
+  deleteAccount,
+  deletionWords,
   forgetClasses,
   hasScore,
   isDemo,

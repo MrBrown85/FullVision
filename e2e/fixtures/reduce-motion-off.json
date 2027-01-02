@@ -3,6 +3,7 @@
     "div#m-auth.m-auth.m-auth-exit": "T all | 0s | 0s | ease A m-auth-fade-out | 0.3s | 0s | ease-out | forwards",
     "button.m-seg-active.m-seg-btn": "T background-color, color, box-shadow | 0.2s, 0.2s, 0.2s | 0s, 0s, 0s | ease, ease, ease A none | 0s | 0s | ease | none",
     "button.m-seg-btn": "T background-color, color, box-shadow | 0.2s, 0.2s, 0.2s | 0s, 0s, 0s | ease, ease, ease A none | 0s | 0s | ease | none",
+    "button#m-apple-btn.m-auth-google-btn": "T scale | 0.1s | 0s | cubic-bezier(0.2, 0.7, 0.2, 1) A none | 0s | 0s | ease | none",
     "button#m-google-btn.m-auth-google-btn": "T scale | 0.1s | 0s | cubic-bezier(0.2, 0.7, 0.2, 1) A none | 0s | 0s | ease | none",
     "input#m-si-email.m-auth-input": "T border-color, box-shadow | 0.2s, 0.2s | 0s, 0s | ease, ease A none | 0s | 0s | ease | none",
     "input#m-si-password.m-auth-input": "T border-color, box-shadow | 0.2s, 0.2s | 0s, 0s | ease, ease A none | 0s | 0s | ease | none",

@@ -51,7 +51,9 @@ node scripts/build-student-math.mjs
 npx --yes supabase@latest functions deploy student-submit --project-ref novsfeqjhbleyyaztmlh --no-verify-jwt --use-api --yes
 ```
 
-`supabase/config.toml` holds each function's sign-in check (`verify_jwt`), which the deploy reads: on for `teacher-cards`, off for the other two. Deploy `teacher-cards` with the same command less `--no-verify-jwt`, then make a card on the live site and open it.
+`supabase/config.toml` holds each function's sign-in check (`verify_jwt`), which the deploy reads: on for `teacher-cards`, off for the others. Deploy `teacher-cards` with the same command less `--no-verify-jwt`, then make a card on the live site and open it.
+
+`apple-sign-in` deploys with `student-submit`'s command and its own name. Its three secrets are named in its `index.ts`.
 
 Then `functions download` the live function and `cmp` each file with the commit (the packed math with the one just built).
 

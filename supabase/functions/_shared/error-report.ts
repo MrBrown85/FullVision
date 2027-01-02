@@ -65,7 +65,7 @@ export type Fault = { route: unknown; outcome: string; error?: unknown };
 export type Report = (fault: Fault) => void;
 
 export type ReporterOptions = {
-  fn: 'student-submit' | 'teacher-cards';
+  fn: 'student-submit' | 'teacher-cards' | 'apple-sign-in';
   dsn: string | null | undefined; // SENTRY_DSN_EDGE
   release?: string | null; // SENTRY_RELEASE: a commit sha, or nothing
   fetcher?: typeof fetch;

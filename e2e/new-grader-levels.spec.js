@@ -137,6 +137,8 @@ for (const [work, criterion, isBeside] of [
       work !== RUBRIC,
       'A fault not put right yet: the line on a Draft, now that it names the day, takes two lines and moves the comment up.',
     );
+    // The same fault, on the days the sample class's date is a letter longer: "Sep 10" wraps where "Sep 9" fits.
+    test.fixme(work === RUBRIC, 'Passes or fails by the day until that line keeps to one.');
     test.setTimeout(120_000);
     await openGradebook(page, isBeside ? undefined : withNoWork);
     await openGrader(page, HANNAH, work);

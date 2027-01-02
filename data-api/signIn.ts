@@ -6,6 +6,7 @@ import { welcome } from './welcome.ts';
 import { countBefore } from '../layer/before.ts';
 import { forgetClasses } from '../layer/browser-store.ts';
 import { AppBadge } from '../shared/app-badge.ts';
+import { keepAppleToken } from '../shared/apple-token.ts';
 import {
   ACCOUNT_OPEN_FAILED,
   ensureDisplayName,
@@ -14,14 +15,15 @@ import {
   resetPasswordRedirect,
   signUpOutcome,
   startDemoMode,
+  TOO_LATE,
 } from '../shared/sign-in.ts';
-import { session, signedInTeacher } from './session.ts';
+import { hasAccount, session, signedInTeacher } from './session.ts';
 import { reportIds } from './report.ts';
 
-/** Where a step leaves the teacher: on into the app, away to Google, at Check Your Inbox, on the Sign In form, or where
-    they were. */
+/** Where a step leaves the teacher: on into the app, away to Google or Apple, at Check Your Inbox, at Create a New
+    Account? after Apple, on the Sign In form, or where they were. */
 export interface SignInStep {
-  readonly to: 'app' | 'away' | 'inbox' | 'signIn' | 'here';
+  readonly to: 'app' | 'away' | 'inbox' | 'newAccount' | 'signIn' | 'here';
   /** What went wrong, for the teacher to read. */
   readonly problem?: string;
   /** What went right. */
@@ -31,9 +33,9 @@ export interface SignInStep {
 /** Asks whether to restore an account set to be deleted on this date. */
 export type AskRestore = (deletionDate: string) => Promise<boolean>;
 
-/** The link that opened the page: a password reset's, a confirmation email's, the way back from Google, or the first of
-    the two an email change can need. */
-export type SignInLink = 'reset' | 'confirm' | 'google' | 'half';
+/** The link that opened the page: a password reset's, a confirmation email's, the way back from Google or Apple, or the
+    first of the two an email change can need. */
+export type SignInLink = 'reset' | 'confirm' | 'google' | 'apple' | 'half';
 
 /** Said to someone signed in too, who stays to read it. */
 const HALF_DONE: SignInStep = {
@@ -47,6 +49,7 @@ const LINK_FAILED: Readonly<Record<Exclude<SignInLink, 'half'>, string>> = {
   confirm:
     "This link has expired or was already used. Sign in below; if your email isn't confirmed yet, we'll offer to send a new link.",
   google: "Google sign-in didn't finish. Try again, or use your email and password below.",
+  apple: "Apple sign-in didn't finish. Try again, or use your email and password below.",
 };
 
 const wordsOf = (error: unknown, otherwise: string): string => textOf(fieldsOf(error)['message']) || otherwise;
@@ -72,8 +75,13 @@ async function isTurnedAway(): Promise<boolean> {
 /** Into the app, after the question about restoring an account set to be deleted. Throws when it won't open. */
 async function goIn(user: object | null | undefined, askRestore: AskRestore): Promise<SignInStep> {
   if (await isTurnedAway()) return TURNED_AWAY;
+  if (session.isUnasked()) {
+    if (!(await hasAccount())) return { to: 'newAccount' };
+    session.setUnasked(false);
+  }
   let news = '';
   const isIn = await welcome(user, words => (news = words), askRestore);
+  if (news === TOO_LATE) return { to: 'signIn', problem: news };
   return { to: isIn ? 'app' : 'signIn', news };
 }
 
@@ -113,6 +121,38 @@ export async function continueWithGoogle(): Promise<SignInStep> {
   } catch (error) {
     return { to: 'here', problem: wordsOf(error, "Couldn't open Google sign-in. Please try again.") };
   }
+}
+
+/** As with Google. Back from Apple with no account, they are asked before one is made: it may be their second. */
+export async function continueWithApple(): Promise<SignInStep> {
+  try {
+    await session.signInWithApple();
+    return { to: 'away' };
+  } catch (error) {
+    return { to: 'here', problem: wordsOf(error, "Couldn't open Apple sign-in. Please try again.") };
+  }
+}
+
+/** Create a New Account, for whoever has just come back from Apple. */
+export async function createAppleAccount(name: string, ask: AskRestore): Promise<SignInStep> {
+  try {
+    const { data, error } = await client().auth.updateUser({ data: { display_name: name } });
+    if (error) throw error;
+    session.setUnasked(false);
+    return await goIn(data.user, ask);
+  } catch (error) {
+    return { to: 'here', problem: wordsOf(error, 'Could not create the account. Please try again.') };
+  }
+}
+
+/** I Already Have One: nobody is signed in, and nothing was made. With no answer from the server the sign-in may still be
+    here, and is still kept out. */
+export async function leaveApple(): Promise<SignInStep> {
+  const answer = await client()
+    .auth.signOut({ scope: 'local' })
+    .catch(() => null);
+  if (answer && !answer.error) session.setUnasked(false);
+  return { to: 'signIn', news: 'Sign in the way you usually do.' };
 }
 
 export async function sendResetLink(email: string): Promise<SignInStep> {
@@ -184,6 +224,8 @@ async function forgetIfNobody(): Promise<void> {
 /** The sign-in page opened: whoever is signed in already goes on in, and a link does its job or says why it can't. After
     a reset link that works the teacher stays, to choose a password. */
 export async function arrive(link: SignInLink | null, hasFailed: boolean, ask: AskRestore): Promise<SignInStep> {
+  // First of all: every other page opens an account for whoever is signed in.
+  if (link === 'apple') session.setUnasked(true);
   await forgetIfNobody();
   if (wasTurnedAway) {
     wasTurnedAway = false;
@@ -203,6 +245,7 @@ async function cameBy(link: SignInLink | null, hasFailed: boolean, ask: AskResto
   if (hasFailed) return failed;
   const user = await signedInUser();
   if (!user) return failed;
+  if (link === 'apple') keepAppleToken().catch(() => undefined); // signing in goes on without it
   try {
     if (link === 'reset') return (await isTurnedAway()) ? TURNED_AWAY : { to: 'here' };
     return await goIn(link === 'google' ? await ensureDisplayName(user) : user, ask);

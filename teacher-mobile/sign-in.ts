@@ -3,6 +3,7 @@
    says where it leaves the teacher and what to tell them; this draws it. Opened by shell.ts when nobody is signed in. */
 import type { SignInStep } from '../data-api/signIn.ts';
 import {
+  continueWithApple,
   continueWithGoogle,
   createAccount,
   RESEND_WAIT,
@@ -114,16 +115,16 @@ async function forgot() {
   sayStep(await sendResetLink(email));
 }
 
-/* Leaves for Google and comes back to login.html, which signs the teacher in and opens this app again on a phone. */
-async function google(button: HTMLButtonElement) {
+/* Leaves for Google or Apple and comes back to login.html, which signs the teacher in and opens this app again on a phone. */
+async function leaveFor(company: 'Google' | 'Apple', button: HTMLButtonElement) {
   clearMessages();
   const label = button.querySelector('span') as HTMLElement;
   button.disabled = true;
-  label.textContent = 'Opening Google…';
-  const step = await continueWithGoogle();
+  label.textContent = `Opening ${company}…`;
+  const step = await (company === 'Google' ? continueWithGoogle() : continueWithApple());
   if (step.to === 'away') return;
   button.disabled = false;
-  label.textContent = 'Continue with Google';
+  label.textContent = `Continue with ${company}`;
   sayStep(step);
 }
 
@@ -197,7 +198,8 @@ function leaveInbox(tab: string) {
 const TAPS: Record<string, (button: HTMLElement) => unknown> = {
   'm-auth-tab': button => showTab(button.getAttribute('data-tab') as string),
   'm-auth-forgot': forgot,
-  'm-google-sign-in': button => google(button as HTMLButtonElement),
+  'm-google-sign-in': button => leaveFor('Google', button as HTMLButtonElement),
+  'm-apple-sign-in': button => leaveFor('Apple', button as HTMLButtonElement),
   'm-inbox-change-email': () => {
     leaveInbox('signup');
     el<HTMLInputElement>('m-su-email').select();

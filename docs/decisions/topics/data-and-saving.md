@@ -91,7 +91,7 @@ Colin accepted these on December 10: "accept all eight and add the guard test". 
 
 The ruling: the live database deletes exactly what `privacy.html` says, when it says ("Yes, same schedule"). It doesn't yet: see 4, 5 and 7. The page is a promise to families, so a length of time changes in both or in neither. Anything that deletes data needs Colin's review.
 
-1. **A class, and an account:** 30 days after it is deleted, with every record in it. A student in no other class goes too.
+1. **A class, and an account:** 30 days after it is deleted, with every record in it. A student in no other class goes too. An account's sign-in goes with it, the email and the password (Colin, Jan 1 2027). Its student cards open nothing from the moment it is deleted, so no student hands in work nobody will see. Restore turns them back on.
 2. **An assessment, and a rubric nothing uses:** 30 days after it is deleted, or at once with Delete Forever. A rubric waits while a deleted assessment, or a copy of it, still needs it.
 3. **A withdrawn student:** at once, with Delete Permanently. Their marks, work, reports, history and cards in that class go with them, and there is no Undo.
 4. **History of changes:** 2 years ("Undo and History", 5 and 6).

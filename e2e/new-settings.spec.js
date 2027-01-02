@@ -209,7 +209,7 @@ test('Sign Out leaves no printed report and no waiting photo on this device (B3)
         asked.onerror = reject;
       }),
   );
-  await page.getByRole('button', { name: 'Account' }).click();
+  await button(page, 'Account menu').click();
   await page.getByRole('menuitem', { name: 'Sign Out' }).click();
   await expect(page).toHaveURL(/login/);
   const names = await page.evaluate(async () => (await indexedDB.databases()).map(({ name }) => name));
@@ -217,7 +217,7 @@ test('Sign Out leaves no printed report and no waiting photo on this device (B3)
   if (names.includes('fv-photo-queue')) expect(await photos(false)).toBe(0);
 });
 
-test('the account menu: what is in it, the ways it closes, and no Delete Account (A2 A3 A4 D1)', async ({ page }) => {
+test('the account menu: what is in it, and the ways it closes (A2 A3 A4)', async ({ page }) => {
   await openSettings(page);
   await page.evaluate(() => {
     const session = JSON.parse(localStorage.getItem('e2e-auth-smoke-session'));
@@ -237,13 +237,46 @@ test('the account menu: what is in it, the ways it closes, and no Delete Account
   await page.mouse.click(20, 600);
   await expect(lines).toHaveCount(0);
 
-  await expect(button(page, /delete/i)).toHaveCount(0);
-  const how = page.getByRole('main').getByText('To delete your account, write to');
-  await expect(how.getByRole('link', { name: 'colin.brown04@gmail.com' })).toBeVisible();
-  await expect(how.getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute(
-    'href',
-    'https://fullvision.ca/privacy.html',
-  );
+  const policy = page.getByRole('main').getByRole('link', { name: 'Privacy Policy' });
+  await expect(policy).toHaveAttribute('href', 'https://fullvision.ca/privacy.html');
+});
+
+/** When the server has this account down to be deleted, or null. */
+const deletedAt = page =>
+  page.evaluate(email => JSON.parse(localStorage.getItem('e2e-auth-smoke-db')).users[email].deleted_at ?? null, OLD);
+
+test('Delete Account: Cancel keeps it, no internet says so, and done it signs out and offers Restore', async ({
+  page,
+}) => {
+  await openSettings(page);
+  const box = page.getByRole('alertdialog', { name: 'Delete Account' });
+  const day = new Intl.DateTimeFormat('en-CA', { month: 'long', day: 'numeric' }).format(Date.now() + 30 * 86_400_000);
+  await button(page, 'Delete Account').click();
+  await expect(box).toContainText(`permanently deleted on ${day}. Until then, sign in to restore them.`);
+  await button(box, 'Cancel').click();
+  await expect(box).toHaveCount(0);
+  expect(await deletedAt(page)).toBeNull();
+
+  await page.evaluate(() => (window.__offline = true));
+  await button(page, 'Delete Account').click();
+  await button(box, 'Delete Account').click();
+  await expect(page.getByRole('alert').filter({ hasText: 'Check your internet' })).toBeVisible();
+  expect(await deletedAt(page)).toBeNull();
+
+  await page.evaluate(() => (window.__offline = false));
+  await button(page, 'Delete Account').click();
+  await button(box, 'Delete Account').click();
+  await expect(page).toHaveURL(/login/);
+  expect(await deletedAt(page)).not.toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem('e2e-auth-smoke-session'))).toBeNull();
+
+  await page.getByLabel('Email').fill(OLD);
+  await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
+  await button(page, 'Sign In').click();
+  const restore = page.getByRole('alertdialog', { name: 'Restore Account' });
+  await button(restore, 'Restore').click();
+  await expect(page).toHaveURL(/\/dashboard/);
+  expect(await deletedAt(page)).toBeNull();
 });
 
 test('light or dark is the computer’s, and changes with it (J1)', async ({ page }) => {
@@ -262,6 +295,7 @@ test('Demo Mode has no account to change, even on a device still signed in', asy
   await page.goto(NEW_APP + '/settings');
   await expect(page.getByRole('main')).toContainText('Demo Mode has no account');
   await expect(page.getByRole('textbox')).toHaveCount(0);
+  await expect(button(page, 'Delete Account')).toHaveCount(0);
   await expect(button(page, 'Account menu')).not.toContainText('Ms. Test');
 });
 

@@ -20,7 +20,8 @@ extension Session {
   func refreshInBackground() async {
     defer { planRefresh() }
     unlocked()
-    guard demo == nil, let me = signedIn else { return }
+    await checkVersion()
+    guard mustUpdate == nil, demo == nil, let me = signedIn else { return }
     if page != nil {
       await lookAgain(force: true)
       await showOutside()

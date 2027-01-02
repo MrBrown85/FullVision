@@ -59,6 +59,10 @@ final class Reflecting {
     let had = text(box)
     set(box, (had.isEmpty || had.last?.isWhitespace == true ? had : had + " ") + starter)
   }
+  /// Something typed has not been sent.
+  var isTyped: Bool {
+    busy || (step == .form ? [.plan, .went, .question] : [.follow]).contains { !said($0).isEmpty }
+  }
   private func said(_ box: Box) -> String { text(box).trimmingCharacters(in: .whitespacesAndNewlines) }
 
   var ready: Bool {

@@ -37,6 +37,26 @@
         "summary": "answer_team_request"
       }
     },
+    "/rpc/bootstrap_teacher": {
+      "post": {
+        "operationId": "bootstrapTeacher",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": { "p_display_name": { "type": "string" }, "p_email": { "type": "string" } },
+                "required": ["p_email"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "content": { "application/json": { "schema": {} } }, "description": "The answer." } },
+        "summary": "bootstrap_teacher"
+      }
+    },
     "/rpc/delete_push_subscription": {
       "post": {
         "operationId": "deletePushSubscription",
@@ -146,6 +166,19 @@
         },
         "responses": { "200": { "content": { "application/json": { "schema": {} } }, "description": "The answer." } },
         "summary": "save_push_subscription"
+      }
+    },
+    "/rpc/soft_delete_teacher": {
+      "post": {
+        "operationId": "softDeleteTeacher",
+        "requestBody": {
+          "content": {
+            "application/json": { "schema": { "additionalProperties": false, "properties": {}, "type": "object" } }
+          },
+          "required": true
+        },
+        "responses": { "200": { "description": "Nothing comes back." } },
+        "summary": "soft_delete_teacher"
       }
     },
     "/rpc/submit_support_report": {

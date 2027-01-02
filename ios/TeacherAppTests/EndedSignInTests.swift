@@ -125,6 +125,33 @@ final class EndedSignInTests {
     #expect(Wire.server.get().changes == [Self.teacher + " c1"])
   }
 
+  /// Delete Account: what waits goes first. Turned down, the teacher is told and stays signed in.
+  @Test func deletingTheAccountSendsWhatWaitsThenSignsOut() async throws {
+    Wire.server.set(.init(refuses: true))
+    let app = app()
+    await app.openOnce()
+    #expect(await app.deleteAccount().problem != nil)
+    #expect(app.phase == .open && keeper.kept != .nothing)
+    Wire.server.set(.init())
+    let done = await app.deleteAccount(force: true)
+    #expect(done.lost == nil && done.problem == nil)
+    #expect(Wire.server.get().closed == [Self.teacher])
+    #expect(app.phase == .signIn && keeper.kept == .nothing)
+  }
+
+  /// A Restore the server turns down never opens the classes, which are deleted that night.
+  @Test func aRestoreThatIsTooLateOpensNothing() async throws {
+    Wire.server.set(.init(closed: [Self.teacher], refuses: true))
+    let app = app()
+    await app.signedIn(try Self.session(Self.teacher))
+    if case .restore = app.phase {} else { Issue.record("\(app.phase)") }
+    if case .tooLate = await app.restoreAccount() {} else { Issue.record("It said nothing") }
+    if case .restore = app.phase {} else { Issue.record("\(app.phase)") }
+    Wire.server.set(.init(closed: [Self.teacher]))
+    #expect(await app.restoreAccount() == .done)
+    #expect(app.phase == .open)
+  }
+
   @Test func anotherTeacherNeitherSendsItNorTakesItAwayAtSignOut() async throws {
     let app = try await ended()
     try await signIn(Self.other, on: app)
@@ -197,13 +224,16 @@ final class EndedSignInTests {
 
   /// FullVision's server, as far as this asks it: it has the classes it is given, takes every change, and knows who asks
   /// by their token.
-  private final class Wire: URLProtocol, @unchecked Sendable {
+  fileprivate final class Wire: URLProtocol, @unchecked Sendable {
     struct Server: Sendable {
       var ended: Set<String> = []
       var classes: [String] = []
       /// Who sent each, and its id.
       var changes: [String] = []
       var uploads: [String] = []
+      /// Whose accounts are set to be deleted, and whether that and Restore are turned down.
+      var closed: Set<String> = []
+      var refuses = false
     }
     static let server = Locked(Server())
     private static let lock = NSLock()
@@ -239,6 +269,13 @@ final class EndedSignInTests {
       }
       switch request.url!.lastPathComponent {
       case "my_classes": return (200, "[\(server.classes.map(course).joined(separator: ","))]")
+      case "bootstrap_teacher":
+        return (200, server.closed.contains(who) ? #"{"deleted_at":"2026-12-01T12:00:00Z"}"# : "{}")
+      case "soft_delete_teacher", "restore_teacher":
+        guard !server.refuses else { return (404, #"{"code":"P0002","message":"no pending deletion found"}"#) }
+        if path.hasSuffix("restore_teacher") { server.closed.remove(who) } else { server.closed.insert(who) }
+        Self.server.set(server)
+        return (200, "null")
       case "files_arrived":
         let ids = asks["p_files"] as? [String] ?? []
         return (200, "[\(ids.map { "\"\($0)\"" }.joined(separator: ","))]")
@@ -254,22 +291,24 @@ final class EndedSignInTests {
       default: return (200, "null")
       }
     }
+  }
+}
 
-    private func course(_ id: String) -> String {
-      #"{"thing":"class","id":"\#(id)","role":"owner","number":1,"fields":{"here":true,"name":"Class \#(id)"}}"#
-    }
+extension EndedSignInTests.Wire {
+  fileprivate func course(_ id: String) -> String {
+    #"{"thing":"class","id":"\#(id)","role":"owner","number":1,"fields":{"here":true,"name":"Class \#(id)"}}"#
+  }
 
-    /// The body, which URLSession hands over as a stream.
-    private var sent: Data {
-      if let body = request.httpBody { return body }
-      guard let stream = request.httpBodyStream else { return Data() }
-      stream.open()
-      defer { stream.close() }
-      var (all, some) = (Data(), [UInt8](repeating: 0, count: 65_536))
-      while case let count = stream.read(&some, maxLength: some.count), count > 0 {
-        all.append(contentsOf: some[..<count])
-      }
-      return all
+  /// The body, which URLSession hands over as a stream.
+  fileprivate var sent: Data {
+    if let body = request.httpBody { return body }
+    guard let stream = request.httpBodyStream else { return Data() }
+    stream.open()
+    defer { stream.close() }
+    var (all, some) = (Data(), [UInt8](repeating: 0, count: 65_536))
+    while case let count = stream.read(&some, maxLength: some.count), count > 0 {
+      all.append(contentsOf: some[..<count])
     }
+    return all
   }
 }

@@ -74,3 +74,6 @@ ios/TeacherKit/Sources/TeacherKit/Door/*+Made.swift
 
 # The Help videos live in their own repository (scripts/help-video/publish.mjs); only their posters are kept here.
 help/video/*.mp4
+
+# Apple private keys
+*.p8

@@ -132,7 +132,6 @@ final class HandIns {
     return (version == nil ? sent.first : sent.first { $0.version == version }).map { WritingBody($0.body) }
   }
 
-  /// The student signed out.
   /// The student's own group on a piece, asked for once and kept while the class is open.
   func team(_ piece: String) -> TeamWork {
     if let known = teams[piece] { return known }
@@ -141,10 +140,21 @@ final class HandIns {
     return made
   }
 
+  /// The student signed out.
   func stop() {
+    putAway()
+    outbox?.empty()
+  }
+
+  /// Nothing more is sent now. What waits stays on the phone.
+  func putAway() {
     all.values.forEach { $0.stop() }
     teams.values.forEach { $0.stopWatching() }
     (all, showing, teams) = ([:], nil, [:])
-    outbox?.empty()
   }
+
+  /// A hand-in on screen, on its way, or kept nowhere but here.
+  var isMaking: Bool { showing != nil || all.values.contains { $0.isOnlyHere } }
+
+  func saveWriting() async { for handIn in all.values { await handIn.writing?.save() } }
 }

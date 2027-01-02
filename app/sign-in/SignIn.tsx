@@ -1,13 +1,16 @@
+import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
-import { continueWithGoogle } from '../../data-api/signIn.ts';
+import { continueWithApple, continueWithGoogle } from '../../data-api/signIn.ts';
 import { isTrial } from '../../data-api/trial.ts';
 import { Opening } from '../Opening.tsx';
 import { todayAt } from '../pages.ts';
 import { TryDemo } from './TryDemo.tsx';
 import { NewPasswordForm, SignInForm, SignUpForm } from './forms.tsx';
 import google from './google.svg';
+import { Apple } from './Apple.tsx';
 import { Inbox } from './Inbox.tsx';
+import { NewAccount } from './NewAccount.tsx';
 import { useTitle } from '../useTitle.ts';
 import css from './SignIn.module.css';
 import type { View } from './useSignIn.ts';
@@ -30,7 +33,13 @@ export function SignIn() {
           <Tabs selectedKey={page.view} onSelectionChange={key => page.show(key === 'signUp' ? 'signUp' : 'signIn')}>
             <Choices />
             <Said {...page.said} />
-            <Google onChoose={async () => page.follow(await continueWithGoogle())} />
+            <Elsewhere company="Google" onChoose={async () => page.follow(await continueWithGoogle())}>
+              <img src={google} width="18" height="18" alt="" />
+            </Elsewhere>
+            <Elsewhere company="Apple" onChoose={async () => page.follow(await continueWithApple())}>
+              <Apple />
+            </Elsewhere>
+            <div className={css['or']}>or use your email</div>
             <TabPanel id={'signIn' satisfies View} className={css['panel'] ?? ''}>
               <SignInForm {...steps} {...typed} />
             </TabPanel>
@@ -40,8 +49,11 @@ export function SignIn() {
             {isTrial() ? <OnTrial /> : <TryDemo />}
           </Tabs>
         )}
-        {(page.view === 'inbox' || page.view === 'newPassword') && <Said {...page.said} />}
+        {(page.view === 'inbox' || page.view === 'newAccount' || page.view === 'newPassword') && (
+          <Said {...page.said} />
+        )}
         {page.view === 'inbox' && <Inbox {...steps} email={email} wasRefused={!!page.said.problem} show={page.show} />}
+        {page.view === 'newAccount' && <NewAccount {...steps} name={name} onName={setName} />}
         {page.view === 'newPassword' && <NewPasswordForm {...steps} />}
         {page.view === 'opening' && <Opening isInPage />}
         <p className={css['hint']}>
@@ -101,24 +113,26 @@ function Said({ problem = '', news = '' }: { readonly problem?: string; readonly
   );
 }
 
-function Google({ onChoose }: { readonly onChoose: () => Promise<boolean> }) {
+/** A button that leaves for another company's own sign-in. */
+function Elsewhere(props: {
+  readonly company: 'Google' | 'Apple';
+  readonly onChoose: () => Promise<boolean>;
+  readonly children: ReactNode;
+}) {
   const [isBusy, setIsBusy] = useState(false);
   const choose = async () => {
     setIsBusy(true);
-    setIsBusy(await onChoose());
+    setIsBusy(await props.onChoose());
   };
   return (
-    <>
-      <button
-        type="button"
-        className={css['google']}
-        disabled={isBusy}
-        onClick={() => void choose().catch(reportError)}
-      >
-        <img src={google} width="18" height="18" alt="" />
-        {isBusy ? 'Opening Google…' : 'Continue with Google'}
-      </button>
-      <div className={css['or']}>or use your email</div>
-    </>
+    <button
+      type="button"
+      className={css['elsewhere']}
+      disabled={isBusy}
+      onClick={() => void choose().catch(reportError)}
+    >
+      {props.children}
+      {isBusy ? `Opening ${props.company}…` : `Continue with ${props.company}`}
+    </button>
   );
 }
