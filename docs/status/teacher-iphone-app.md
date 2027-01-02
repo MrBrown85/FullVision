@@ -36,7 +36,7 @@ To the App Store only on Colin's word.
 
 - **A real iPhone:** on TestFlight for Colin's own phone since Jan 1 2027 (`ios/send.sh`). For other teachers when he says, once the version check is in.
 - **The version check** is built (`AppVersion` in `FullVisionKit`, `docs/decisions/topics/phone-and-iphone-apps.md`). `app-versions.json` has the app's App Store page.
-- **Sign in with Apple** is built on the website and in the app (`docs/decisions/topics/classes-gradebook-and-settings.md`, The Account). In the app, a real Apple account with a teacher's own email opened their own classes (Jan 2 2027, TestFlight). Still to try: a hidden email with no account, and the website once it is released. The website's secret ends June 30 2027: `scripts/apple-secret.mjs` makes the next.
+- **Sign in with Apple** is built on the website and in the app (`docs/decisions/topics/classes-gradebook-and-settings.md`, The Account). In the app, a real Apple account opened the FullVision account with the same email, which was the live checks' test account (Jan 2 2027, TestFlight). Still to try: a hidden email with no account, and the website once it is released. The website's secret ends June 30 2027: `scripts/apple-secret.mjs` makes the next.
 - **For Apple:** privacy details written from the contract, not from memory; Demo Mode named as App Review's way in; standard encryption only.
 
 ## Server Changes Still Needed
@@ -100,9 +100,9 @@ This list is the iPhone's screens, and the iPad and Mac get their own (`docs/dec
 - [ ] **Sign In** with email and password, Forgot Password?. `teacher-mobile/index.html`. RPCs: `bootstrap_teacher` after Supabase Auth. Reuse: `StudentApp/Server/SessionStore.swift`. Live only. Built; not yet tried signed in.
 - [ ] **Create Account**: Display Name, Email, Password, Confirm Password; Check Your Inbox, Resend Email, Use a Different Email, Back to Sign In. `teacher-mobile/index.html`. RPCs: Supabase Auth, then `bootstrap_teacher`. Reuse: new. Live only. Built; not yet tried signed in.
 - [ ] **Continue with Google** (Opening Google…). `teacher-mobile/index.html`, `teacher-mobile/shell.ts`. RPCs: Supabase Auth. Reuse: new (Apple's web sign-in sheet). Live only. Built; not yet tried signed in. Its return address, `ca.fullvision.teacher://sign-in`, is in Supabase Auth's redirect URLs (Dec 19).
-- [ ] **Sign in with Apple**, under Continue with Google (guideline 4.8). `SignInWithAppleButton`, `Auth+Apple.swift`. With no account it asks before one is made. RPCs: Supabase Auth, `exchange`, then `bootstrap_teacher`. Live only. Built; signed in on Colin's iPhone Jan 2 2027. It hands Apple's code to `apple-sign-in`, live since Jan 2 2027; a build that does is still to be sent, and Apple itself to be tried.
+- [ ] **Sign in with Apple**, under Continue with Google (guideline 4.8). `SignInWithAppleButton`, `Auth+Apple.swift`. With no account it asks before one is made. RPCs: Supabase Auth, `exchange`, then `bootstrap_teacher`. Live only. Built; signed in on Colin's iPhone Jan 2 2027. It hands Apple's code to `apple-sign-in`, live since Jan 2 2027: Apple took our key and the code was traded. Apple being told at the end is still to be seen.
 - [ ] **Restore Account** for an account deleted within its window. `shared/sign-in.ts`. RPCs: `restore_teacher`. Reuse: new. Live only. Built; not yet tried signed in.
-- [ ] **Delete Account**, last in Settings. `data-api/account.ts`. RPCs: `soft_delete_teacher`. Live only. Built; not yet tried signed in.
+- [ ] **Delete Account**, last in Settings. `data-api/account.ts`. RPCs: `soft_delete_teacher`. Live only. Built; closed the live checks' test account on Colin's iPhone Jan 2 2027.
 - [x] **Try Demo Mode**; in it, Leave Demo Mode (Unsent Changes) and Reset Demo Data. `teacher-mobile/index.html`, `teacher-mobile/shell.ts`. RPCs: none. Reuse: `StudentApp/Server/DemoServer.swift`.
 - [x] **Choose a Class**, and the class opened. `teacher-mobile/shell.ts`. RPCs: `list_teacher_courses`, `note_course_opened`, then the class copy's reads. Reuse: `StudentApp/Screens/SettingsView.swift` (Switch Class).
 
