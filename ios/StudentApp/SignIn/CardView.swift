@@ -9,7 +9,13 @@ struct CardView: View {
   @State private var scanning = false
   @FocusState private var typing: Bool
 
-  init(adding: Bool = false) { _entry = State(initialValue: CardEntry(adding: adding)) }
+  /// The code of a card the phone's Camera read, for Add Card.
+  private let code: String?
+
+  init(adding: Bool = false, code: String? = nil) {
+    _entry = State(initialValue: CardEntry(adding: adding))
+    self.code = code
+  }
 
   var body: some View {
     NavigationStack(path: $entry.steps) {
@@ -78,11 +84,15 @@ struct CardView: View {
       }
     }
     .interactiveDismissDisabled(entry.busy)
+    .task { if let code { open(code) } }
+    .onChange(of: session.scanned, initial: true) {
+      guard !entry.adding, case .open(let code) = session.scanned else { return }
+      session.scanned = nil
+      open(code)
+    }
     .fullScreenCover(isPresented: $scanning) {
       ScannerView { code in
-        scanning = false
-        entry.typed = code
-        open()
+        open(code)
       } failed: {
         scanning = false
         entry.cameraFailed()
@@ -93,6 +103,14 @@ struct CardView: View {
   private func open() {
     typing = false
     Task { await entry.open(session) }
+  }
+  /// A card the camera read, the phone's own or the one here.
+  private func open(_ code: String) {
+    guard !entry.busy else { return }
+    scanning = false
+    entry.startOver()
+    entry.typed = code
+    open()
   }
   private func scan() async {
     typing = false

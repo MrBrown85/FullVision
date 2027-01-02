@@ -58,7 +58,11 @@ struct RootView: View {
     .task { await session.checkVersion() }
     // A widget's piece: fullvision://piece/<id>?class=<enrollment>.
     // A widget, the Hand In control or a reminder: fullvision://<place>/<id>?class=<enrollment> (Glance.link).
-    .onOpenURL { url in Task { await session.follow(url) } }
+    // The phone's Camera read a card: https://fullvision.ca/s/#P3R8WDK4.
+    .onOpenURL { url in
+      Task { if let code = Session.card(in: url) { await session.scan(code) } else { await session.follow(url) } }
+    }
+    .modifier(ScannedCard())
     // Search on the phone found an assignment.
     .onContinueUserActivity(CSSearchableItemActionType) { activity in
       guard let link = activity.userInfo?[CSSearchableItemActivityIdentifier] as? String, let url = URL(string: link)
