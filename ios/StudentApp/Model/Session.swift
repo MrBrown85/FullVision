@@ -16,10 +16,10 @@ final class Session {
   var section: Section = .assignments
   /// All Classes is showing instead of one class's tabs (Session+AllClasses.swift).
   var everyClass = false
-  /// A piece Assignments should bring into view.
-  var bringUp: String?
+  var bringUp: String?  // A piece Assignments should bring into view.
   /// Goes up each time a link from outside the app is followed: Settings closes so the student sees where it went.
   var followed = 0
+  var scanned: Scanned?
   /// A piece My Learning should open the feedback of.
   var feedbackUp: String?
   private(set) var place: Place

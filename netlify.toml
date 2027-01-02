@@ -125,6 +125,13 @@
   [headers.values]
     Content-Security-Policy = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; base-uri 'none'"
 
+# iOS reads this to open a scanned student card in the app (scripts/app-links.mjs). It has no extension, and Apple asks
+# for JSON.
+[[headers]]
+  for = "/.well-known/apple-app-site-association"
+  [headers.values]
+    Content-Type = "application/json"
+
 # The teacher's pages are one page under other names; like every HTML
 # page they must never be served stale (shared/auto-update.ts relies on it).
 [[headers]]
@@ -209,6 +216,7 @@
     "/assets/*",
     "/help/img/*",
     "/help/video/*",
+    "/.well-known/*",
   ]
   function = "inject-env"
 

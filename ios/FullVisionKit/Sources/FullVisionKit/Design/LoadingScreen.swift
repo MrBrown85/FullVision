@@ -16,7 +16,7 @@ public struct LoadingScreen: View {
     VStack(spacing: 14) {
       LoadingLogo()
       if opensApp { Text("FullVision").font(.title2.bold()).foregroundStyle(Color.ink) }
-      TurningLine(lines: lines.all)
+      TurningLine(lines)
     }
     .padding(24)
     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -35,7 +35,7 @@ public struct LoadingScreen: View {
 
 /// The four bars dip and rise one after another, never past their full height. The logo itself stays still, and so do the
 /// bars under Reduce Motion.
-private struct LoadingLogo: View {
+public struct LoadingLogo: View {
   @Environment(\.accessibilityReduceMotion) private var still
   @State private var began = Date.now
 
@@ -49,7 +49,9 @@ private struct LoadingLogo: View {
     Bar(left: 43, height: 31, opacity: 1, delay: 0.36),
   ]
 
-  var body: some View {
+  public init() {}
+
+  public var body: some View {
     VStack(spacing: 6) {
       TimelineView(.animation(paused: still)) { time in
         ZStack(alignment: .topLeading) {
@@ -74,17 +76,18 @@ private struct LoadingLogo: View {
   }
 }
 
-private struct TurningLine: View {
-  let lines: [String]
+/// A line, and another every couple of seconds.
+public struct TurningLine: View {
+  private let lines: [String]
   @State private var at: Int
   @State private var gone = false
 
-  init(lines: [String]) {
-    self.lines = lines
-    _at = State(initialValue: Int.random(in: lines.indices))
+  public init(_ lines: LoadingLines) {
+    self.lines = lines.all
+    _at = State(initialValue: Int.random(in: lines.all.indices))
   }
 
-  var body: some View {
+  public var body: some View {
     Text(lines[at])
       .font(.subheadline.weight(.medium))
       .foregroundStyle(Color.ink2)

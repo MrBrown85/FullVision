@@ -80,6 +80,7 @@ final class CardEntry {
       } else {
         reply = try await session.server.verify(code, proof)
       }
+      session.scanned = nil
       await session.start(reply)
     } catch {
       let noMatch =

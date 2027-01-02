@@ -169,7 +169,7 @@ This is the Grader's Comment Bank, apart from the one above. How it sits under a
 ## The BC Curriculum Bank
 
 1. It has every Big Idea, curricular competency and Content item for grades 8 to 12, in the Ministry's own words. A script copies them, with the address, date and hash of each source, and a test proves every string matches.
-2. **Permission** to reproduce the text was asked for. FullVision ships without waiting for the answer.
+2. **Permission** to reproduce the text was asked for, for the website and both apps, on the Province's copyright form (Jan 2 2027). FullVision ships without waiting for the answer.
 3. Folders, codes and names are made by rule. A code never changes once published.
 4. The I Can statements are FullVision's, written ahead of time and approved by Colin. Each I Can group has a phrase that finishes "{he} can …" and a next step for each level. Each competency has four descriptors in a teacher's voice that echo the Ministry scale.
 5. New classes import from the bank, and each competency keeps its bank id. An old class changes only by **Re-link**, which changes nothing until the teacher applies it.
