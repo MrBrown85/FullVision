@@ -1,5 +1,5 @@
 -- A teacher's account: signing in, closing it, and keeping it after all. The site and the apps ask by today's names. fv.teacher
--- says when an account was closed, and 30 days on all of it goes (functions/clear-out.sql). Today's row is kept the same for as
+-- says when an account was closed, and 30 days on all of it goes, its sign-in too (functions/clear-out.sql). Today's row is kept the same for as
 -- long as there is one (move/285-account.sql), and nothing here fails when today's tables are closed or gone.
 
 -- Asked at every sign-in. deleted_at: when it was closed, so they are asked whether to keep it.
@@ -18,7 +18,8 @@ begin
     begin
         if not exists (select 1 from public.teacher where id = _uid) then
             perform public._fv_release_orphan_teacher_email();
-            insert into public.teacher (id, email, display_name) values (_uid, _email, p_display_name) on conflict (id) do nothing;
+            -- Closed, it is made closed: signing in to one alone never keeps it.
+            insert into public.teacher (id, email, display_name, deleted_at) values (_uid, _email, p_display_name, _new.gone_at) on conflict (id) do nothing;
         end if;
         insert into public.teacher_preference (teacher_id) values (_uid) on conflict (teacher_id) do nothing;
     exception when others then null;

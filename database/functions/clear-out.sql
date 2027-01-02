@@ -6,6 +6,7 @@ create procedure fv.clear_out()
 language plpgsql as $$
 declare
     _c     record;
+    _t     record;
     _wrong text;
 begin
     -- While today's database is there, an account is closed and kept after all on that side (README.md, "Accounts").
@@ -27,9 +28,17 @@ begin
         end;
         commit;
     end loop;
-    delete from fv.teacher t where fv.account_is_over(t.id)
-       and not exists (select 1 from fv.class_adult a where a.teacher_id = t.id and a.role = 'owner');
-    commit;
+    -- Then the account, and with it the sign-in: the email, the name and the password. One kept after all meanwhile stays.
+    for _t in select id from fv.teacher t where fv.account_is_over(t.id)
+                 and not exists (select 1 from fv.class_adult a where a.teacher_id = t.id and a.role = 'owner') order by id loop
+        begin
+            delete from fv.teacher where id = _t.id and gone_at < now() - interval '30 days';
+            if found then delete from auth.users where id = _t.id; end if;
+        exception when others then
+            _wrong := concat_ws(', ', _wrong, _t.id || ' ' || sqlstate);
+        end;
+        commit;
+    end loop;
     if _wrong is not null then raise exception 'not cleared out: %', _wrong; end if;
 end;
 $$;

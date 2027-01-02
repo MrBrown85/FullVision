@@ -14,6 +14,7 @@ let [ada, ben, cy, dot, gus] = [];
 
 before(async () => {
   stop = makeBoth();
+  await putInStays();
   const teachers = [];
   for (const name of ['Ada', 'Ben', 'Cy', 'Dot', 'Gus']) teachers.push(await addTeacher(name));
   [ada, ben, cy, dot, gus] = teachers;
@@ -68,6 +69,15 @@ const tablesWith = ({ id, room }) =>
       and c.relname not in ('file_to_remove', 'submission_file_removal', 'forgotten', 'to_send', 'stored',
         'watch', 'grade_return_repair_log', 'photo_check_log', 'photo_keep_check', 'attempt')
       and (xpath('count(//row)', query_to_xml(format('select 1 from %s t where t::text ~ %L', c.oid::regclass, '${id}|${room}'), false, false, '')))[1]::text <> '0'`);
+/** A new card for a student of theirs. Answers with its code's tag. */
+async function cardOf({ room }) {
+  const tag = randomUUID().replaceAll('-', '').repeat(2);
+  await ask(`update fv.class set student_page = true where id = '${room}';
+    insert into fv.card (id, class_id, student_id, seq, code_tag, key_id, works_until)
+      select gen_random_uuid(), '${room}', s.id, 9000, '${tag}', repeat('a', 8), current_date + 90
+        from fv.student s where s.class_id = '${room}' and s.gone_at is null and not s.page_paused order by s.position, s.id limit 1`);
+  return tag;
+}
 const everything = async ({ id, room }) =>
   ask(`select concat_ws(' ', (select count(*) from fv.class where id in ('${id}', '${room}')), (select count(*) from fv.student where class_id = '${room}'),
     (select count(*) from fv.mark_line where class_id = '${room}'), (select count(*) from fv.file where class_id = '${room}'),
@@ -91,6 +101,18 @@ test('with the clock running, closed and reopened is heard on both sides, and so
   await reopen(ben);
   await clock();
   assert.equal(await closed(ben), 'f f');
+});
+
+test('the cards of a closed account open nothing from that moment, and do again once it is kept', async () => {
+  const tags = await Promise.all([ben, cy].map(each => cardOf(each)));
+  const open = async () =>
+    Promise.all(tags.map(async tag => JSON.parse(await ask(`select fv.card_opens('${tag}')`)).why ?? 'opens'));
+  assert.deepEqual(await open(), ['opens', 'opens']);
+  // No night and no clock between: the teacher presses Delete Account and a student scans.
+  await close(ben);
+  assert.deepEqual(await open(), ['not found', 'opens']);
+  await reopen(ben);
+  assert.deepEqual(await open(), ['opens', 'opens']);
 });
 
 test('with the clock stopped, an account closed is gone after 30 days, alone, and one closed before and kept after stays', async () => {
@@ -161,7 +183,6 @@ test('an account whose sign-in is deleted has its 30 days too', async () => {
 
 test('with today’s tables closed too, everyone still signs in, and the same holds', async () => {
   await clock();
-  await putInStays();
   await closeToday();
   const was = await everything(cy);
   assert.equal((await signIn(ada)).deleted_at, null);

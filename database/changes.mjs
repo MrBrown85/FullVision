@@ -3,6 +3,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { makeBoth } from './move/tests/both.mjs';
+import { putInStays } from './move/tests/stays.mjs';
 import { ask } from './throwaway.mjs';
 
 const read = name => readFileSync(join(import.meta.dirname, name), 'utf8');
@@ -16,11 +17,11 @@ export const SHAPE = read('shape.sql');
 /** The database as it was before the first change. */
 export const BASELINE = read('changes/000-baseline.txt').trimEnd();
 
-/** Makes what the files say is live: today's tables, the new ones beside them, the move and the jobs. Not stays/, which waits until today's
-    tables are locked (README.md). */
+/** Makes what the files say is live: today's tables, the new ones beside them, the move, the account functions (stays/) and the jobs. */
 export async function makeLive() {
   const stop = makeBoth();
   try {
+    await putInStays();
     await ask(read('jobs.sql'));
   } catch (error) {
     stop();
