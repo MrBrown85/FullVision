@@ -82,7 +82,7 @@ public struct Auth: Sendable {
     try await ask("POST", Self.address(step, back: back), body)
   }
 
-  private func ask(_ method: String, _ url: URL, _ body: [String: Any], token: String? = nil) async throws(Problem)
+  func ask(_ method: String, _ url: URL, _ body: [String: Any], token: String? = nil) async throws(Problem)
     -> Data
   {
     var request = URLRequest(url: url, timeoutInterval: 30)
