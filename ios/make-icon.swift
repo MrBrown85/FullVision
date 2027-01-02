@@ -13,9 +13,10 @@ func color(_ hex: String, _ alpha: CGFloat = 1) -> NSColor {
     alpha: alpha)
 }
 let size = 1024
+// No alpha channel: the App Store refuses an icon that has one.
 let rep = NSBitmapImageRep(
-  bitmapDataPlanes: nil, pixelsWide: size, pixelsHigh: size, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true,
-  isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+  bitmapDataPlanes: nil, pixelsWide: size, pixelsHigh: size, bitsPerSample: 8, samplesPerPixel: 3, hasAlpha: false,
+  isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 32)!
 NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
 color(args[2]).setFill()
 NSRect(x: 0, y: 0, width: size, height: size).fill()

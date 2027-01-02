@@ -68,6 +68,9 @@ language sql stable set search_path = '' as $$
     select case
                when k.stopped_at is not null then 'stopped'
                when c.gone_at is not null or s.gone_at is not null then 'not found'
+               -- Its teacher closed their account: nobody would see what a student hands in. Kept after all, it opens again.
+               when exists (select 1 from fv.class_adult a join fv.teacher t on t.id = a.teacher_id
+                             where a.class_id = c.id and a.role = 'owner' and t.gone_at is not null) then 'not found'
                when not c.student_page or s.page_paused then 'closed'
                when (now() at time zone fv.zone(c.time_zone))::date > coalesce(c.cards_work_until, k.works_until) then 'expired'
                when k.locked_at is not null then 'locked' end

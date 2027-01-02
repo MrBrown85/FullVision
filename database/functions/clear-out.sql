@@ -6,11 +6,14 @@ create procedure fv.clear_out()
 language plpgsql as $$
 declare
     _c     record;
+    _t     record;
     _wrong text;
 begin
     -- While today's database is there, an account is closed and kept after all on that side (README.md, "Accounts").
     if to_regclass('public.teacher') is not null then
         update fv.teacher n set gone_at = t.deleted_at from public.teacher t where t.id = n.id and t.deleted_at is distinct from n.gone_at;
+        -- One closed there before it was ever known here, so that its sign-in goes too.
+        insert into fv.teacher (id, gone_at) select id, deleted_at from public.teacher where deleted_at is not null on conflict (id) do nothing;
     end if;
     -- One whose sign-in was deleted is closed from the night after.
     update fv.teacher t set gone_at = now() where t.gone_at is null and not exists (select 1 from auth.users u where u.id = t.id);
@@ -27,14 +30,23 @@ begin
         end;
         commit;
     end loop;
-    delete from fv.teacher t where fv.account_is_over(t.id)
-       and not exists (select 1 from fv.class_adult a where a.teacher_id = t.id and a.role = 'owner');
-    commit;
+    -- Then the account, and with it the sign-in: the email, the name and the password. One kept after all meanwhile stays.
+    for _t in select id from fv.teacher t where fv.account_is_over(t.id)
+                 and not exists (select 1 from fv.class_adult a where a.teacher_id = t.id and a.role = 'owner') order by id loop
+        begin
+            delete from fv.teacher where id = _t.id and gone_at < now() - interval '30 days 1 hour';
+            if found then delete from auth.users where id = _t.id; end if;
+        exception when others then
+            _wrong := concat_ws(', ', _wrong, _t.id || ' ' || sqlstate);
+        end;
+        commit;
+    end loop;
     if _wrong is not null then raise exception 'not cleared out: %', _wrong; end if;
 end;
 $$;
 
--- Closed 30 days ago. While today's database is there, only once the account has gone from it, which its own nightly job does half an
+-- Closed 30 days ago, and an hour: it can be kept for 30 days to the moment (stays/010-account.sql, restore_teacher), so by the time
+-- anything goes nobody can be keeping it, and none of it goes alone. While today's database is there, only once the account has gone from it, which its own nightly job does half an
 -- hour before this one: until then its teacher can still say Keep My Account there, and nothing of theirs may have gone.
 create function fv.account_is_over(p_teacher uuid) returns boolean
 language plpgsql stable set search_path = '' as $$
@@ -42,7 +54,7 @@ begin
     if to_regclass('public.teacher') is not null then
         if exists (select 1 from public.teacher where id = p_teacher) then return false; end if;
     end if;
-    return coalesce((select gone_at < now() - interval '30 days' from fv.teacher where id = p_teacher), false);
+    return coalesce((select gone_at < now() - interval '30 days 1 hour' from fv.teacher where id = p_teacher), false);
 end;
 $$;
 
