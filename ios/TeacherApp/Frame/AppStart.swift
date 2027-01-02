@@ -85,7 +85,7 @@ final class AppStart {
 
   private func opened(_ account: Account, _ store: Store) {
     CrashReports.start(
-      dsn: "https://9f39b499781faa1a39607f208edb2cb8@o4511109636685824.ingest.de.sentry.io/4511300618747984",
+      dsn: "https://1cb0fcc246d4823bc740b94e024f8dfb@o4511109636685824.ingest.de.sentry.io/4512706018869328",
       environment: "teacher-iphone")
     teacher = Teacher(account: account, store: store)
     shut = nil

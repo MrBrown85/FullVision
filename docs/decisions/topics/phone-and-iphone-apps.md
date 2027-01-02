@@ -185,7 +185,7 @@ Colin: "incorporate all 14 of them", less the two dropped since (points 13 and 1
 ### Before Other Teachers Get It
 
 1. Colin's own iPhone gets builds as they are made, signed with his free Apple account. Other teachers wait for the release stage. No TestFlight build is made before then.
-2. Its crash reports go to a Sentry project of its own, made at release in the same account. Until then they go to the web's project, marked `teacher-iphone`.
+2. Its crash reports go to a Sentry project of its own, `teacher-iphone`, in the same account (made Jan 1 2027, with error monitoring only).
 
 ## One Teacher App for iPhone, iPad and Mac
 
