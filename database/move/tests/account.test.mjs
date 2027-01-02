@@ -247,6 +247,34 @@ test('an account whose sign-in is deleted has its 30 days too', async () => {
   assert.equal(await everything(ben), his);
 });
 
+test('an account whose sign-in went while today’s side still had it open has its 30 days, counted once', async () => {
+  const kim = await addTeacher('Kim');
+  await clock();
+  await ask(
+    `delete from auth.users where id = '${kim.id}'; update public.teacher set deleted_at = null where id = '${kim.id}'`,
+  );
+  await night();
+  assert.equal(await closed(kim), 't t');
+  await goBy(kim, 20);
+  const since = () => ask(`select gone_at from fv.teacher where id = '${kim.id}'`);
+  const was = await since();
+  await night();
+  assert.equal(await since(), was);
+  await goBy(kim, 11);
+  await night();
+  assert.equal(await tablesWith(kim), '');
+});
+
+test('an Apple sign-in whose account only today’s side knows stays', async () => {
+  const lou = { id: randomUUID(), email: 'lou@example.test' };
+  await ask(`insert into auth.users (id, email, last_sign_in_at) values ('${lou.id}', '${lou.email}', now() - interval '9 days');
+    insert into auth.identities (user_id, provider) values ('${lou.id}', 'apple')`);
+  await signIn(lou);
+  assert.equal(await ask(`select count(*) from fv.teacher where id = '${lou.id}'`), '0');
+  await night();
+  assert.equal(await ask(`select count(*) from auth.users where id = '${lou.id}'`), '1');
+});
+
 test('with today’s tables closed too, everyone still signs in, and the same holds', async () => {
   await clock();
   await closeToday();

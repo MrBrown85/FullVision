@@ -48,9 +48,11 @@ test('a student’s page can run every function it calls, and not make a card', 
   assert.ok(!can.includes('issue_cards'));
 });
 
-test('the function that makes cards can run that and nothing of a student’s', async () => {
-  assert.deepEqual(callsIn('teacher-cards'), ['issue_cards']);
-  assert.deepEqual(await runs('fv_teacher_cards'), ['issue_cards']);
+test('the functions that make cards and look after Apple sign-ins can run theirs and nothing of a student’s', async () => {
+  const [cards, apple] = [callsIn('teacher-cards'), callsIn('apple-sign-in')];
+  assert.deepEqual(cards, ['issue_cards']);
+  assert.deepEqual(apple, ['apple_batch', 'apple_done', 'apple_keep']);
+  assert.deepEqual(await runs('fv_teacher_cards'), [...apple, ...cards].sort());
 });
 
 test('nobody signed in, and nobody signed out, can run any of them', async () => {
