@@ -157,6 +157,19 @@ export async function restoreOrSayWhy(restore: () => Promise<unknown>, closedOn:
   }
 }
 
+/** Restore, as the sign-in screen asks the server for it: null, or TOO_LATE. */
+function restoreHere(sb: NonNullable<ReturnType<typeof signInClient>>, asks: object) {
+  const ask = async (name: string, what: object) => {
+    const { data, error } = await sb.rpc(name, what);
+    if (error) throw error;
+    return data;
+  };
+  return restoreOrSayWhy(
+    () => ask('restore_teacher', {}),
+    async () => (await ask('bootstrap_teacher', asks))?.deleted_at || '',
+  );
+}
+
 /* After sign-in: if the teacher's account is set to be deleted, ask whether
  * to restore it. Returns true to go on into the app, false to stay on the
  * sign-in screen (the teacher chose Continue deletion and is signed out).
@@ -192,17 +205,7 @@ export async function promptRestoreAccount(
     return false;
   }
 
-  const tooLate = await restoreOrSayWhy(
-    async () => {
-      const { error } = await sb.rpc('restore_teacher', {});
-      if (error) throw error;
-    },
-    async () => {
-      const { data, error } = await sb.rpc('bootstrap_teacher', asks);
-      if (error) throw error;
-      return (data && data.deleted_at) || '';
-    },
-  );
+  const tooLate = await restoreHere(sb, asks);
   if (tooLate) {
     // Never into classes that go that night.
     try {

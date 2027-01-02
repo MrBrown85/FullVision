@@ -12,7 +12,7 @@ import { MTabSlide } from './tab-slide.ts';
 import { paintSyncDot, showSyncTip, watchForChanges } from './redraw.ts';
 import { closeSignIn, openSignIn } from './sign-in.ts';
 import { MWorkWall } from './work-wall.ts';
-import { deleteAccount, leaveDemo, signOut } from '../data-api/account.ts';
+import { leaveDemo, signOut } from '../data-api/account.ts';
 import { readNewestFirst } from '../data-api/assessments.ts';
 import { readClassState, readClassProblem, readPicker } from '../data-api/classes.ts';
 import { readClassObservations } from '../data-api/classObservations.ts';
@@ -226,30 +226,6 @@ import { openOrSay } from './not-open.ts';
     if (navBar) MC.setupScrollTitle(screen, navBar.id);
     if (desc.kind === 'swiper') MGrade.setupSwiper(_cid, desc.aid as string);
     MScreenKeep.restore(screen, p.keep);
-  }
-
-  /* ── Delete Account ─────────────────────────────────────────
-     Asked in the Settings sheet's own place. Done, the page leaves for the sign-in page. */
-  function askToDelete(sheet: Element | null, problem: string) {
-    if (!sheet) return;
-    // html-safe: deleteHtml escapes its words.
-    sheet.innerHTML = MSettingsSheet.deleteHtml(problem);
-    (sheet.querySelector('#m-set-delete-title') as HTMLElement).focus();
-  }
-
-  async function deleteNow(button: HTMLInputElement) {
-    const sheet = button.closest('.m-set-sheet');
-    button.disabled = true;
-    try {
-      let done = await deleteAccount(false);
-      if (done.lost) {
-        if (!window.confirm(done.lost + ' Delete your account anyway?')) return;
-        done = await deleteAccount(true);
-      }
-      if (done.problem) askToDelete(sheet, done.problem);
-    } finally {
-      button.disabled = false;
-    }
   }
 
   /* ── Demo Mode pill ─────────────────────────────────────────
@@ -824,15 +800,6 @@ import { openOrSay } from './not-open.ts';
         signOut(false).then(unsent => {
           if (unsent && window.confirm(unsent + ' Sign out anyway?')) signOut(true);
         });
-        return;
-      }
-
-      if (action === 'm-delete-account') {
-        askToDelete(target.closest('.m-set-sheet'), '');
-        return;
-      }
-      if (action === 'm-delete-account-yes') {
-        deleteNow(target);
         return;
       }
 
