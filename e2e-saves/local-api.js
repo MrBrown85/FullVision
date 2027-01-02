@@ -37,6 +37,8 @@ const answer = (status, body) => ({ status, body });
 
 const emailOf = id => ask(`select email from auth.users where id = ${quoted(id)}`);
 
+const names = new Map(); // user id -> the name they chose here
+
 const userOf = (id, email) => ({
   id,
   aud: 'authenticated',
@@ -44,7 +46,7 @@ const userOf = (id, email) => ({
   email,
   email_confirmed_at: '2026-09-01T00:00:00Z',
   app_metadata: { provider: 'email', providers: ['email'] },
-  user_metadata: { display_name: email === TEACHER ? 'Ms. Saves' : 'Ms. Other' },
+  user_metadata: { display_name: names.get(id) ?? (email === TEACHER ? 'Ms. Saves' : 'Ms. Other') },
   identities: [],
   created_at: '2026-09-01T00:00:00Z',
 });
@@ -74,6 +76,7 @@ async function signIn(where, path, params, body, claims) {
     const id = tokens.get(body.refresh_token);
     return id ? sessionFor(id) : answer(400, { code: 400, error_code: 'refresh_token_not_found', msg: 'Not found' });
   }
+  if (path === 'user' && claims?.sub && body.data?.display_name) names.set(claims.sub, body.data.display_name);
   if (path === 'user')
     return claims?.sub ? answer(200, userOf(claims.sub, claims.email)) : answer(401, { msg: 'Not signed in' });
   if (path === 'logout') return answer(204, null);

@@ -150,23 +150,22 @@ import type { Within } from './auth-check.ts';
     return data;
   };
 
-  /**
-   * Signs in with Google, or makes an account the first time. The browser
-   * leaves for Google and comes back to login.html?signin=google, which goes
-   * on into the app like a confirmation link. A teacher who already has an
-   * email account with the same address gets that account: Supabase links a
-   * verified address to the existing user.
-   */
-  window.signInWithGoogle = async function () {
+  // Back from Apple, and not yet known to have an account or want one: no page but Sign In opens (data-api/signIn.ts).
+  const _APPLE_UNASKED = 'fv-apple-unasked';
+
+  /* Signs in with Google or Apple, or makes an account the first time. The browser comes back to login.html?signin=…, and on
+   * into the app. Supabase links a verified address to the account that has it, so a teacher with one gets that one. */
+  window.signInWithGoogle = () => _signInAt('google');
+  window.signInWithApple = () => _signInAt('apple');
+
+  async function _signInAt(provider: 'google' | 'apple') {
     const sb = getSupabase();
     if (!sb) throw new Error('Supabase not initialized');
     _leaveDemoMode();
-    const { error } = await sb.auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo: location.origin + '/login.html?signin=google' },
-    });
+    const redirectTo = location.origin + '/login.html?signin=' + provider;
+    const { error } = await sb.auth.signInWithOAuth({ provider, options: { redirectTo } });
     if (error) throw error;
-  };
+  }
 
   /* A real sign-in ends Demo Mode. requireAuth() checks the demo flags before
    * the session, so flags left from Try Demo Mode kept a signed-in teacher in
@@ -174,6 +173,7 @@ import type { Within } from './auth-check.ts';
    * wipes every gb-* key before seeding, so while the flags are set all gb-*
    * data on this device is demo data and is safe to drop. */
   function _leaveDemoMode() {
+    localStorage.removeItem(_APPLE_UNASKED); // whoever signs in next is another
     if (localStorage.getItem('gb-demo-mode') === null && localStorage.getItem('gb-demo-mode-token') === null) return;
     const keys = [];
     for (let i = 0; i < localStorage.length; i++) {
@@ -450,7 +450,7 @@ import type { Within } from './auth-check.ts';
     }
     // Auth check
     const sb = getSupabase();
-    if (!sb) {
+    if (!sb || localStorage.getItem(_APPLE_UNASKED)) {
       window.location.href = '/login.html';
       return new Promise(function () {});
     }

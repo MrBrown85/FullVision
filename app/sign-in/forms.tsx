@@ -26,7 +26,7 @@ const MISMATCH: SignInStep = { to: 'here', problem: 'Passwords do not match.' };
 const SHORTEST = 6;
 
 /** One form, its button and what the button does. The button waits for the step, and stays busy when it leaves. */
-function StepForm(props: {
+export function StepForm(props: {
   readonly steps: Steps;
   readonly button: string;
   readonly busy: string;

@@ -17,7 +17,7 @@ function kindOf(sent: URLSearchParams): SignInLink | null {
   if (sent.has('message')) return 'half';
   const type = sent.get('type');
   if (asks.reset === '1' || type === 'recovery') return 'reset';
-  if (asks.signin === 'google') return 'google';
+  if (asks.signin === 'google' || asks.signin === 'apple') return asks.signin;
   return asks.confirmed === '1' || type === 'signup' ? 'confirm' : null;
 }
 

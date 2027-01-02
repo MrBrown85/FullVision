@@ -5,11 +5,12 @@ import { arrive } from '../../data-api/signIn.ts';
 import { useQuestion } from '../../ui/useQuestion.tsx';
 import { forgetLink, LINK, WANTS_SIGN_UP } from './link.ts';
 
-export type View = 'signIn' | 'signUp' | 'inbox' | 'opening' | 'newPassword';
+export type View = 'signIn' | 'signUp' | 'inbox' | 'newAccount' | 'opening' | 'newPassword';
 const FIRST_VIEW: Readonly<Record<SignInLink, View>> = {
   reset: 'newPassword',
   confirm: 'opening',
   google: 'opening',
+  apple: 'opening',
   half: 'signIn',
 };
 
@@ -39,7 +40,7 @@ export function useSignIn() {
   /** Follows a step. True when the page is leaving, so its button stays busy. */
   const follow = (step: SignInStep): boolean => {
     setSaid(step);
-    if (step.to === 'inbox' || step.to === 'signIn') {
+    if (step.to === 'inbox' || step.to === 'newAccount' || step.to === 'signIn') {
       setView(step.to);
       setIsMoved(true);
     }
