@@ -16,9 +16,19 @@ extension Auth {
     SHA256.hash(data: Data(nonce.utf8)).map { String(format: "%02x", $0) }.joined()
   }
 
-  public func apple(token: String, nonce: String) async throws(Problem) -> FromApple {
+  /// `code`: what Apple gives with the token, good for five minutes.
+  public func apple(token: String, nonce: String, code: String?) async throws(Problem) -> FromApple {
     let session = try await self.token("id_token", ["provider": "apple", "id_token": token, "nonce": nonce])
+    if let code { Task { await keep(code, session) } }
     return try await hasAccount(session) ? .hasAccount(session) : .hasNone(session)
+  }
+
+  /// Apple wants back what the code is traded for when the account goes, so it no longer lists FullVision for them
+  /// (supabase/functions/apple-sign-in). Signing in goes on without it.
+  private func keep(_ code: String, _ session: TeacherSession) async {
+    let url = Server.url.appending(path: "/functions/v1/apple-sign-in")
+      .appending(queryItems: [URLQueryItem(name: "forceFunctionRegion", value: "ca-central-1")])
+    _ = try? await ask("POST", url, ["code": code], token: session.accessToken)
   }
 
   /// Create a New Account: the sign-in with their name on it, ready to open FullVision with.

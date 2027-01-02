@@ -256,7 +256,8 @@ What Undo does when something else has happened since is in `assignments-and-gra
 3. **Sign in with Apple is beside Google** on the computer and phone pages, and hides the email if the teacher wants (Colin, Jan 1 2027). An account with the same email opens as it is.
    - With no account to open, FullVision asks "Create a New Account?", and makes nothing until the teacher says so. I Already Have One goes back to the usual sign-in. Leaving the question and opening another page comes back to it.
    - It asks for a Display Name, because Apple gives the website none.
-   - Supabase still keeps a bare sign-in, with no account, for someone who chose I Already Have One.
+   - When an account goes for good, FullVision gives up its Apple sign-in too, so Apple no longer lists FullVision for that teacher (Colin, Jan 1 2027; Apple asks for it). If Apple can't be reached the account still goes on its day, and Apple is asked each hour for 30 days. What is kept to ask with says nobody's name.
+   - Someone who chose I Already Have One leaves a bare sign-in at Supabase, with no account. It goes the same way, a day later.
 4. **Download All My Data includes archived classes,** marked Archived. The rest about it is in `data-and-saving.md`.
 5. Help is a panel beside the page. **Pop Out** opens it large over the page, since its pictures are too small to read in the panel, and pressing any picture opens that picture larger still (Colin, Dec 31 2026). Closing it goes back to the panel at the same article.
 

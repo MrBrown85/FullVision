@@ -38,7 +38,8 @@ struct AppleButton: View {
       // Apple gives the name the first time only.
       let name = apple.fullName.map { $0.formatted() } ?? ""
       do {
-        await found(try await teacher.account.auth.apple(token: token, nonce: nonce), name)
+        let code = apple.authorizationCode.flatMap { String(bytes: $0, encoding: .utf8) }
+        await found(try await teacher.account.auth.apple(token: token, nonce: nonce, code: code), name)
       } catch {
         failed(error.message)
       }

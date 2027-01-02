@@ -6,6 +6,8 @@ begin;
 select cron.schedule('fv-clear-out', '47 3 * * *', 'call fv.clear_out()');
 -- The files that leaves behind are taken out of storage.
 select cron.schedule('fv-removal', '*/10 * * * *', 'select fv.removal_call()');
+-- Apple is told of the sign-ins that leaves behind (functions/apple.sql).
+select cron.schedule('fv-apple', '23 * * * *', 'select fv.apple_call()');
 -- What is deleted for good is deleted from the old tables too, until those go (move/280-forget.sql).
 select cron.schedule('fv-forget', '5-55/10 * * * *', 'call fv_move.forget_all()');
 

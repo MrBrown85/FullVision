@@ -88,6 +88,8 @@ interface FvAuthUser {
 interface FvAuthSession {
   access_token?: string;
   refresh_token?: string;
+  /** What Google or Apple gave with the sign-in, until the first refresh. */
+  provider_refresh_token?: string;
   expires_at?: number;
   user?: FvAuthUser;
 }

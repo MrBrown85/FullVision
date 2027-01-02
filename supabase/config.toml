@@ -14,3 +14,7 @@ verify_jwt = false
 # Called by the database's timer, with a secret of its own.
 [functions.badge-push]
 verify_jwt = false
+
+# Called by a signed-in teacher, which it checks itself, and by the database's timer, with a secret of its own.
+[functions.apple-sign-in]
+verify_jwt = false

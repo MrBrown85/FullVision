@@ -6,6 +6,7 @@ import { welcome } from './welcome.ts';
 import { countBefore } from '../layer/before.ts';
 import { forgetClasses } from '../layer/browser-store.ts';
 import { AppBadge } from '../shared/app-badge.ts';
+import { keepAppleToken } from '../shared/apple-token.ts';
 import {
   ACCOUNT_OPEN_FAILED,
   ensureDisplayName,
@@ -244,6 +245,7 @@ async function cameBy(link: SignInLink | null, hasFailed: boolean, ask: AskResto
   if (hasFailed) return failed;
   const user = await signedInUser();
   if (!user) return failed;
+  if (link === 'apple') keepAppleToken().catch(() => undefined); // signing in goes on without it
   try {
     if (link === 'reset') return (await isTurnedAway()) ? TURNED_AWAY : { to: 'here' };
     return await goIn(link === 'google' ? await ensureDisplayName(user) : user, ask);
