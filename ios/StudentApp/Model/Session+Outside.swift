@@ -40,7 +40,7 @@ extension Session {
   /// (Glance.link), in that class.
   func follow(_ url: URL) async {
     if isLocked || opening != nil { await resume() }
-    guard url.scheme == "fullvision", signedIn != nil else { return }
+    guard url.scheme == "fullvision", signedIn != nil, mustUpdate == nil else { return }
     followed += 1
     everyClass = false
     let enrollment = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "class" }?

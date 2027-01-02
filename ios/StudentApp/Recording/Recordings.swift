@@ -18,6 +18,13 @@ final class Recordings {
     rows = Dictionary(got.recordings.map { ($0.assessment_id, $0) }, uniquingKeysWith: { $1 })
   }
 
+  /// A recording on screen, or a part or transcript kept nowhere but here.
+  var isMaking: Bool {
+    opened.values.contains { one in
+      one.isShown || one.transcript != nil && !one.isSent || one.uploads.contains { !$0.failed || $0.take.kept == nil }
+    }
+  }
+
   func summary(_ piece: String) -> RecSummary? { rows[piece]?.summary }
 
   func recording(_ piece: Piece) -> Recording {

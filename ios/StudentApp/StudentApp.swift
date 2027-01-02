@@ -37,16 +37,25 @@ struct RootView: View {
 
   var body: some View {
     Group {
-      switch session.place {
-      case .start: CardView()
-      case .opening:
-        LoadingScreen("Loading Page", lines: .student, opensApp: true)
-      case .page(let page):
-        if session.everyClass, page.reply.classes.count > 1 { AllClassesView(page: page) } else { MainView(page: page) }
-      case .unreached: Unreached()
+      if let tooOld = session.mustUpdate {
+        UpdateScreen(tooOld)
+      } else {
+        switch session.place {
+        case .start: CardView()
+        case .opening:
+          LoadingScreen("Loading Page", lines: .student, opensApp: true)
+        case .page(let page):
+          if session.everyClass, page.reply.classes.count > 1 {
+            AllClassesView(page: page)
+          } else {
+            MainView(page: page)
+          }
+        case .unreached: Unreached()
+        }
       }
     }
     .task { await session.resume() }
+    .task { await session.checkVersion() }
     // A widget's piece: fullvision://piece/<id>?class=<enrollment>.
     // A widget, the Hand In control or a reminder: fullvision://<place>/<id>?class=<enrollment> (Glance.link).
     .onOpenURL { url in Task { await session.follow(url) } }
@@ -59,6 +68,7 @@ struct RootView: View {
     .onChange(of: phase) {
       if phase == .background { session.planRefresh() }
       guard phase == .active else { return }
+      Task { await session.checkVersion() }
       Task { await session.resume() }
       session.tryAgain()
       Task { await session.lookAgain() }

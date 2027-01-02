@@ -25,6 +25,9 @@ final class Session {
   private(set) var place: Place
   /// Why the card's first screen is showing, when the student did not ask for it.
   private(set) var message: String?
+  /// This app is too old to work: the Update screen is up, and nothing is open behind it (Session+Version.swift).
+  private(set) var mustUpdate: AppVersion?
+  let versions: () async -> Data?
   /// Demo Mode's grading, or nil for a real card.
   private(set) var demo: DemoClass.Grading?
   private(set) var demoRecording = DemoClass.RecSample.none
@@ -55,7 +58,7 @@ final class Session {
   private let device: UserDefaults
   /// What another app shares onto a piece, through FullVision's share sheet.
   let shelf: Shelf
-  private var opened: Set<String> = []
+  var opened: Set<String> = []
   private var turn = 0
   private(set) var readAt = Date.distantPast
   /// When the page showing was read, when it is the one kept on the phone because the server could not be reached.
@@ -72,9 +75,9 @@ final class Session {
     live: any StudentServer = LiveServer(), store: any SessionStore = Keychain<SignedIn>(), outbox: Outbox = Outbox(),
     drafts: Drafts = Drafts(), quizWaiting: Drafts = Drafts(folder: Drafts.quizzes), device: UserDefaults = .standard,
     shelf: Shelf = Shelf(), lastPages: LastPages = LastPages(), outside: Outside = Outside(),
-    takes: KeptTakes = KeptTakes()
+    takes: KeptTakes = KeptTakes(), versions: @escaping () async -> Data? = AppVersion.read
   ) {
-    self.takes = takes
+    (self.takes, self.versions) = (takes, versions)
     (self.lastPages, self.outside) = (lastPages, outside)
     (self.live, self.store, self.outbox, self.drafts, self.device, self.shelf) = (
       live, store, outbox, drafts, device, shelf
@@ -115,7 +118,6 @@ final class Session {
   @ObservationIgnored var typedReflections: [String: Reflecting] = [:]
 
   var page: ClassPage? { if case .page(let page) = place { page } else { nil } }
-  var firstName: String { page?.reply.student.first_name ?? "" }
   var token: String? { signedIn?.token }
 
   // MARK: Signing in and out
@@ -166,24 +168,41 @@ final class Session {
       lastPages.empty()
     }
     outside.forget()
-    takes.signedOut()
     handIns?.stop()
-    handIns = nil
+    putAway()
     shelf.forget()
+    demo = nil
+    server = live
+    signedIn = nil
+    opened = []
+    section = .assignments
+    message = words
+    place = .start
+  }
+
+  /// The open class closed, and nothing more of it sent. What waits on the phone stays there.
+  private func putAway() {
+    turn += 1
+    takes.signedOut()
+    handIns?.putAway()
+    handIns = nil
     bulletins = nil
     reflections?.stop()
     reflections = nil
     quizzes?.stop()
     quizzes = nil
-    demo = nil
-    server = live
-    signedIn = nil
+    recordings = nil
     handouts = nil
-    opened = []
     (bringUp, reading, everyClass) = (nil, false, false)
-    section = .assignments
-    message = words
-    place = .start
+  }
+
+  /// The Update screen up, or down again (nil) and the app open as it was.
+  func update(to version: AppVersion?) async {
+    mustUpdate = version
+    guard version != nil else { return await resume() }
+    putAway()
+    (opening, offlineSince) = (nil, nil)
+    if signedIn != nil { place = .opening }
   }
 
   // MARK: The page
@@ -262,14 +281,6 @@ final class Session {
     if offlineSince != nil { Task { await lookAgain(force: true) } }
   }
 
-  /// What each piece takes and what is in. The page still opens without it, and it is asked for again at the next look.
-  nonisolated func whatIsIn(_ server: any StudentServer, _ me: SignedIn) async -> WhatIsIn {
-    async let work = try? server.work(me)
-    async let feedback = try? server.feedback(me)
-    async let groups = try? server.groupWork(me)
-    return await WhatIsIn(work: work, feedback: feedback, groups: groups)
-  }
-
   /// Work went in, or was taken back.
   func askWhatIsIn() async {
     guard let signedIn else { return }
@@ -310,22 +321,6 @@ final class Session {
     if refusal.code != "signed_out", let token { tellServer(token) }
     leave(refusal.pageWords)
   }
-
-  // MARK: What is new
-
-  /// A blue dot: it came back and the student has not opened it.
-  func isNew(_ piece: Piece) -> Bool {
-    piece.stand == .back && piece.result.unseen && !piece.result.result.text.isEmpty && !opened.contains(piece.id)
-  }
-  var newCount: Int { page?.listed.filter(isNew).count ?? 0 }
-
-  /// The student opened a piece's feedback. The teacher sees that they did.
-  func open(_ piece: Piece) {
-    guard let signedIn, piece.result.unseen, opened.insert(piece.id).inserted else { return }
-    let server = server
-    Task { try? await server.seen([piece.id], signedIn) }
-    Task { await showOutside() }
-  }
 }
 
 extension Session {
@@ -340,6 +335,11 @@ extension Session {
   }
 
   private func open(_ next: SignedIn, staying: Bool = false) async {
+    // A card that passed its check as the Update screen came up: kept, and opened once the app works again.
+    guard mustUpdate == nil else {
+      (signedIn, place) = (next, .opening)
+      return demo == nil ? keep(next) : ()
+    }
     let mine = Task { await load(next, staying: staying) }
     opening = mine
     await mine.value
@@ -360,6 +360,7 @@ extension Session {
   /// opened. Asked for twice at once, it opens once and both wait.
   func resume() async {
     unlocked()
+    guard mustUpdate == nil else { return }
     if let opening { return await opening.value }
     if let signedIn, page == nil { return await open(signedIn) }
   }

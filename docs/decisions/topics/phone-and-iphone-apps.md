@@ -129,11 +129,12 @@ A Swift app beside the phone page, not in place of it.
 
 ### An App Too Old to Work
 
-Both apps are to have this (Colin, Jan 1 2027). The teachers' has it.
+Both apps have this (Colin, Jan 1 2027).
 
 1. `app-versions.json` on fullvision.ca holds the lowest version of each app that still works, and its page in the App Store. Only Colin's word raises one.
 2. Below it, the app shows Update FullVision and nothing else. What is typed is saved first, and work not yet sent stays on the phone. It goes once the app is updated.
-3. The app asks each time it comes on screen and never waits for the answer. With no connection, or an answer it can't read, it opens as usual.
+3. In the students' app, photos not yet handed in, a reflection typed and a recording under way live only in the open app. While there are any, the screen waits for the next time the app is opened or looked at.
+4. The app asks each time it comes on screen and never waits for the answer. With no connection, or an answer it can't read, it opens as usual.
 
 ### What Is Kept on the Phone
 
