@@ -1,12 +1,13 @@
 /// What a loading screen says under the logo, a new one every couple of seconds. The web pages have the same ones
-/// (`shared/loading-screen.ts`).
+/// (`shared/loading-screen.ts`), but for `noClasses`: the teachers' app says those while there is no class to open.
 public enum LoadingLines: Sendable {
-  case teacher, student
+  case teacher, student, noClasses
 
   var all: [String] {
     switch self {
     case .teacher: Self.teachers
     case .student: Self.students
+    case .noClasses: Self.emptyRoom
     }
   }
 
@@ -47,5 +48,19 @@ public enum LoadingLines: Sendable {
     "Finding the good pen…",
     "Smoothing out the creases…",
     "Taking a deep breath with you…",
+  ]
+  private static let emptyRoom = [
+    "Taking attendance… nobody yet.",
+    "Counting heads… still zero.",
+    "Enjoying the quiet while it lasts…",
+    "The pencils have never been sharper…",
+    "All the whiteboard markers still work…",
+    "Even the back row is quiet…",
+    "No late work so far…",
+    "Nobody has asked what time lunch is…",
+    "The photocopier works. Quick, make a class…",
+    "The chairs are still up on the desks…",
+    "Nobody has lost a permission slip yet…",
+    "The coffee is still hot, somehow…",
   ]
 }
