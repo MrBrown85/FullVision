@@ -35,8 +35,7 @@ Each notice has its own switch, all on: Work Handed In (one an assessment, gathe
 To the App Store only on Colin's word.
 
 - **A real iPhone:** Colin's Apple developer team, then TestFlight for his own phone first. For other teachers when he says, once the version check and its own Sentry project are in.
-- **The version check:** `fullvision.ca/teacher-app.json` holds the lowest version that still works. Below it, the app shows Update FullVision and nothing else, and keeps its unsent saves.
-- **The current grade math, alone:** fetched from fullvision.ca, run against the golden grades on the phone, and used only if every one matches. A grade-math change still waits for Colin's review.
+- **The version check** is built (`AppVersion` in `FullVisionKit`, `docs/decisions/topics/phone-and-iphone-apps.md`). `app-versions.json` needs the app's page in the App Store once it has one.
 - **Sign in with Apple,** which App Review asks for beside Google (guideline 4.8). The web gets Continue with Apple first, so an account made in the app opens on fullvision.ca.
 - **For Apple:** privacy details written from the contract, not from memory; Demo Mode named as App Review's way in; standard encryption only.
 
@@ -51,7 +50,7 @@ To the App Store only on Colin's word.
 | 9     | Apple turned on in Supabase Auth, with a Services ID and key from Colin's developer account | Supabase settings                    |
 | 9     | Continue with Apple on `login.html` and `teacher-mobile/index.html`                         | A web pull request; a release        |
 | 9     | FullVision's sending address registered with Apple's email relay                            | Apple developer settings             |
-| 9     | `teacher-app.json`, and the grade math alone with its version, served on fullvision.ca      | Web files; a release                 |
+| 9     | `app-versions.json`, served on fullvision.ca                                                | Web files; a release                 |
 
 **For Colin when it comes up:** Remind These 8 needs a server change, and the students' app's notifications too.
 
@@ -87,10 +86,10 @@ This list is the iPhone's screens, and the iPad and Mac get their own (`docs/dec
 - [x] **Sign-in kept in the Keychain.** Supabase Auth's session, not a card. Reuse: `StudentApp/Server/SessionStore.swift`. The app opens only once the sign-in and the store can both be read (`TeacherApp/Frame/AppStart.swift`): behind the lock it waits, and a store that won't open shows one screen with Try Again and writes nothing (`docs/decisions/topics/phone-and-iphone-apps.md`). To check on a real iPhone, which alone can lock: with App Icon Count on, leave it locked for some hours with a change waiting, then open it.
 - [x] **The offline queue.** Every save kept until the server has it, one `p_idempotency_key` on every try, the time of each change, local ids re-keyed (CLAUDE.md rules 5–7). Web: `shared/offline-queue.ts`, `shared/outbox-*.ts`, `shared/photo-queue.ts`. Reuse: `StudentApp/Server/Outbox.swift`. The web's own, in the engine. Photos and files wait in the app's own store (`ios/TeacherKit/Sources/TeacherKit/Engine/Store+Files.swift`), which it gives `shared/photo-queue.ts` in place of IndexedDB. A screen hands the data layer a picture with `Engine.file` and shows one with `Engine.picture`.
 - [x] **The class copy, opened offline.** Web: `shared/data.ts`, `shared/class-copies*.ts`. RPCs: `get_class_bundle`, `get_gradebook`, `get_observations`, `list_course_student_profiles`, `list_course_grade_returns`, `list_course_submissions_since`, `list_course_feedback`, `list_course_recordings`, `list_assessment_markup`, `list_course_core_self_assessments`, `list_course_goal_dates`. Reuse: `StudentApp/Model/LastPages.swift`, `StudentApp/Model/Session+Background.swift`. The web's own, in the engine.
-- [x] **Grade math.** Every level, average and summary from `layer/grades/`. In JavaScriptCore on the phone (Colin, Dec 19), the copy built with the app; from Stage 9, the current copy fetched from fullvision.ca and checked against the golden grades. Reuse: new.
+- [x] **Grade math.** Every level, average and summary from `layer/grades/`. In JavaScriptCore on the phone (Colin, Dec 19), the copy built with the app. Reuse: new.
 - [x] **Demo Mode.** Made from `data-api/sampleClass.json`. Reuse: `StudentApp/Server/DemoServer.swift` (the pattern). The web's own, in the engine.
 - [x] **The contract's test on the web.** `tests/teacher-app-contract.test.js` fails a web pull request that breaks a call the app uses (What Holds, 3). Reuse: new.
-- [ ] **The version check** (Stage 9). `fullvision.ca/teacher-app.json`; below its minimum, Update FullVision and nothing else, unsent saves kept. Reuse: new.
+- [x] **The version check** (Stage 9). `fullvision.ca/app-versions.json`; below its lowest, Update FullVision and nothing else, unsent saves kept. Reuse: new.
 - [x] **Crash reports,** scrubbed as the web's (`shared/sentry-init.js`, `tests/sentry-scrub.test.js`). Reuse: new.
 - [x] **Accessibility.** VoiceOver labels, the largest text sizes, Reduce Motion, 44-point targets. The UI tests don't run Apple's accessibility audit (Colin, Dec 19: it failed on GitHub's machines and not on ours). Reuse: the students' app's labels (the pattern).
 - [x] **Shared parts in `ios/FullVisionKit`,** moved from the students' app in one go in Stage 1, the students' tests still passing, so Stages 2 to 6 can be built side by side. Reuse: what each line below names. Moved: the look, cards, buttons, the Keychain, the document camera; marks and the marked page, photos made ready to send, the readers of handouts and PDFs, the word processor, the kinds of kept file, playing a recording and writing out its words, the rubric cards, the bulletin's bubble. A line below that still names a `StudentApp/` file names a pattern to read, not code to share: quizzes, groups, answers, the queue and Demo Mode there are built on the students' own server calls, and the teacher's come from the web's data layer.

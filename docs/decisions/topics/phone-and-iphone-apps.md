@@ -124,9 +124,16 @@ A Swift app beside the phone page, not in place of it.
 1. **Every grade is worked out by the web's own code,** run on the phone in Apple's JavaScript engine. Grade math is never written in Swift, and the server is not asked for grades. A teacher grades with no connection and expects the summary to change at once. A second copy of the math would drift, "and a drifted grade is the worst bug FullVision can have".
 2. **The web's whole data layer runs on the phone too:** the reads, the saves, the queue of unsent changes and Demo Mode. None of it is written again in Swift. Colin chose this over a queue written in Swift.
 3. Swift draws the screens and gives the data layer what a browser would: storage, the network with the teacher's token, sign-in, timers and the connection. A screen reads and saves only through the data layer.
-4. The app carries the copy it was built with. From the first version another teacher installs, it fetches the current grade math, and only that, from fullvision.ca when online. It runs the golden grades (`tests/fixtures/golden-grades.json`) through it on the phone, and switches only if every grade matches. Otherwise it keeps the copy it has. So a change to grade math reaches phones the day it ships.
-5. The rest of the data layer changes only with an app update, because the golden grades prove the grade math and nothing about saving.
-6. **To settle before point 4 is built:** the ruling named `shared/calc.ts`, and the golden grades on the phone still run through it (`ios/TeacherAppTests/EngineTests.swift`). The app now shows what `layer/grades/` works out, so that is what has to be fetched and checked.
+4. **The app carries the copy it was built with, and downloads no other** (Colin, Jan 1 2027). A change to grade math goes out as an app update. Once Apple has approved it, the lowest version that works is raised ("An App Too Old to Work"), so every phone takes it. Until then a phone can show a different grade from the website. It replaces the decision of December 19 that the app fetches new math by itself: that is far more to build, and Apple limits apps that download code.
+5. The rest of the data layer changes the same way.
+
+### An App Too Old to Work
+
+Both apps are to have this (Colin, Jan 1 2027). The teachers' has it.
+
+1. `app-versions.json` on fullvision.ca holds the lowest version of each app that still works, and its page in the App Store. Only Colin's word raises one.
+2. Below it, the app shows Update FullVision and nothing else. What is typed is saved first, and work not yet sent stays on the phone. It goes once the app is updated.
+3. The app asks each time it comes on screen and never waits for the answer. With no connection, or an answer it can't read, it opens as usual.
 
 ### What Is Kept on the Phone
 

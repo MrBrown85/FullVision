@@ -29,6 +29,7 @@ struct TeacherApp: App {
         .preferredColorScheme(.light)
     }
     .backgroundTask(.appRefresh(IconCount.refresh)) { @MainActor in
+      await app.checkVersion()
       app.open()
       if let teacher = app.teacher { await IconCount.refreshed(teacher) }
     }

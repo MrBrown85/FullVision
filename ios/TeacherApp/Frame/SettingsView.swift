@@ -14,6 +14,7 @@ struct SettingsView: View {
     NavigationStack {
       Form {
         GradeSettings()
+        PrivacyPolicy()
         if teacher.isDemo { demo } else { account }
       }
       .navigationTitle("Settings")

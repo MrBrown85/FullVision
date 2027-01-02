@@ -13,25 +13,53 @@ final class AppStart {
 
   private(set) var teacher: Teacher?
   private(set) var shut: Shut?
+  /// This app is too old to work: the Update screen is up, and nothing is open behind it.
+  private(set) var mustUpdate: AppVersion?
   @ObservationIgnored private let account: () -> Account
   @ObservationIgnored private let store: () -> Store?
   @ObservationIgnored private let isUnlocked: () -> Bool
+  @ObservationIgnored private let versions: () async -> Data?
+  /// The app being put away, until it has stopped.
+  @ObservationIgnored private var leaving: Task<Void, Never>?
 
   /// `account` and `store` are asked for again at each try.
   init(
     account: @escaping () -> Account, store: @escaping () -> Store?,
-    isUnlocked: @escaping () -> Bool = { UIApplication.shared.isProtectedDataAvailable }
+    isUnlocked: @escaping () -> Bool = { UIApplication.shared.isProtectedDataAvailable },
+    versions: @escaping () async -> Data? = AppVersion.read
   ) {
-    (self.account, self.store, self.isUnlocked) = (account, store, isUnlocked)
+    (self.account, self.store, self.isUnlocked, self.versions) = (account, store, isUnlocked, versions)
     // Too early to ask iOS whether the phone is locked: `open()` says why not, once there is a screen.
     _ = tryToOpen()
   }
 
   /// Tried as the app comes on screen, as the phone is unlocked, at each Background Refresh and by Try Again.
   func open() {
+    guard mustUpdate == nil else { return }
     if let teacher { return teacher.account.unlocked() }
     let failed = tryToOpen()
     shut = isUnlocked() ? failed : nil
+  }
+
+  /// Asked as the app comes on screen and at each Background Refresh. Too old, the app is put away with what is unsent
+  /// kept, and opens again once it isn't. The app never waits for the answer.
+  func checkVersion() async {
+    guard let tooOld = AppVersion.tooOld(await versions(), app: "teacher") else {
+      // Not before it has stopped: two at once would write to one store.
+      await leaving?.value
+      guard mustUpdate != nil else { return }
+      mustUpdate = nil
+      return open()
+    }
+    guard mustUpdate == nil, leaving == nil else { return }
+    leaving = Task {
+      await teacher?.saveAllTyped()  // while its screens are still there
+      let old = teacher
+      (mustUpdate, teacher) = (tooOld, nil)
+      await old?.stop()
+    }
+    await leaving?.value
+    leaving = nil
   }
 
   /// The way on when the sign-in can't be read, for Sign In to take its place. Nothing kept on the phone is deleted: the
@@ -71,7 +99,9 @@ struct AppWindow: View {
 
   var body: some View {
     Group {
-      if let teacher = app.teacher {
+      if let tooOld = app.mustUpdate {
+        UpdateScreen(tooOld)
+      } else if let teacher = app.teacher {
         RootView().environment(teacher)
       } else {
         switch app.shut {
@@ -81,8 +111,15 @@ struct AppWindow: View {
         }
       }
     }
-    .task { app.open() }
-    .onChange(of: scene) { if scene == .active { app.open() } }
+    .task {
+      app.open()
+      await app.checkVersion()
+    }
+    .onChange(of: scene) {
+      guard scene == .active else { return }
+      app.open()
+      Task { await app.checkVersion() }
+    }
     // On screen a moment before what is locked can be read.
     .onReceive(NotificationCenter.default.publisher(for: UIApplication.protectedDataDidBecomeAvailableNotification)) {
       _ in app.open()
