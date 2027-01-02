@@ -4,7 +4,7 @@ The tables in `public` (with the schemas `student_submit` and `fv_private`) that
 
 ## What Still Runs on Them
 
-- A teacher's account row, which Delete My Account and Restore Account change.
+- A copy of a teacher's account row, which Delete My Account and Restore Account change on both sides (`database/stays/`).
 - The app icon count sent to a phone while FullVision is closed (`badge-push`).
 - The jobs in `database/jobs.sql`: `fv-forget` deletes there what the live tables deleted for good, and `fv_photo_removal`, `fv_photo_lifecycle_daily`, `fv_retention_cleanup_daily` and `fv_idempotency_cleanup` clear what is past its days. `database/README.md`, "Beside today's database, and the move", says what closing them needs.
 
@@ -32,7 +32,7 @@ DATABASE_URL=<an empty database> node scripts/db-rebuild.mjs --check
 
 `00-supabase-stubs.sql` is written by hand, and the new database's tests load it too. `login-grants.sql` is the two edge-function logins' rights on `student_submit`. The other files are printed from live by `scripts/db-baseline.sql`.
 
-**If live's old tables change,** CI's snapshot check fails until `docs/schema.generated.sql` is updated. Then run the Database baseline workflow (`gh workflow run db-baseline.yml`), download its `db-baseline` artifact, and `node scripts/db-rebuild.mjs --import db-baseline.out`.
+**If live's old tables change,** CI's snapshot check fails until `docs/schema.generated.sql` is updated. Then run the Database baseline workflow (`gh workflow run db-baseline.yml`), download its `db-baseline` artifact, and `node scripts/db-rebuild.mjs --import db-baseline.out`. Then put back `bootstrap_teacher`, `soft_delete_teacher` and `restore_teacher` as they were here (`30-functions.sql`, `function-md5.txt`): live's ask the new tables, which this copy doesn't have. They are left out of the snapshot for the same reason, and `database/shape.sql` compares them.
 
 CI reads live as the read-only role `fv_schema_reader` (secret `FV_SCHEMA_READER_URL`), made by `before-lean:migrations/20261012_ci_schema_reader_role.sql`.
 
