@@ -1,4 +1,4 @@
--- When an account goes for good, FullVision gives up its Apple sign-in, so Apple no longer lists FullVision for them. Not run on live yet.
+-- When an account goes for good, FullVision gives up its Apple sign-in, so Apple no longer lists FullVision for them. Ran on live Jan 2 2027.
 -- Safe to run twice. Undo: 004-giving-up-apple-undo.sql. IT DELETES DATA, later and by itself: it needs Colin's review.
 -- What it does:
 --   two new tables       fv.apple_sign_in: what Apple gives when a teacher signs in with it. fv.apple_to_end: what is still to be given back,
