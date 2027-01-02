@@ -32,7 +32,8 @@ struct FrameView: View {
 
   private func page(@ViewBuilder _ screen: () -> some View) -> some View {
     NavigationStack {
-      screen()
+      // Every screen reads the open class, and would wait for one for ever.
+      Group { if teacher.classID == nil { NoClasses() } else { screen() } }
         .refreshable { await teacher.refresh() }
         .toolbar { TopBar() }
     }
@@ -45,32 +46,34 @@ struct TopBar: ToolbarContent {
   @State private var settings = false
 
   var body: some ToolbarContent {
-    ToolbarItem(placement: .topBarLeading) {
-      Menu {
-        ForEach(teacher.classes) { course in
-          Button(course.name, systemImage: course.id == teacher.classID ? "checkmark" : "book.closed") {
-            Task { await teacher.switchClass(course.id) }
+    if teacher.classID != nil {
+      ToolbarItem(placement: .topBarLeading) {
+        Menu {
+          ForEach(teacher.classes) { course in
+            Button(course.name, systemImage: course.id == teacher.classID ? "checkmark" : "book.closed") {
+              Task { await teacher.switchClass(course.id) }
+            }
           }
-        }
-      } label: {
-        HStack(spacing: 4) {
-          Text(teacher.className).lineLimit(1).foregroundStyle(Color.ink)
-          Image(systemName: "chevron.down").imageScale(.small).foregroundStyle(Color.actionOnTint)
-          // Which class, and that it is the sample: one place, beside its name (the design council, Dec 19).
-          if teacher.isDemo {
-            Text("Demo").font(.footnote.bold()).foregroundStyle(Color.ink).fixedSize()
-              .padding(.horizontal, 6).padding(.vertical, 3)
-              .background(Color.said, in: .capsule)
-              .padding(.leading, 2)
+        } label: {
+          HStack(spacing: 4) {
+            Text(teacher.className).lineLimit(1).foregroundStyle(Color.ink)
+            Image(systemName: "chevron.down").imageScale(.small).foregroundStyle(Color.actionOnTint)
+            // Which class, and that it is the sample: one place, beside its name (the design council, Dec 19).
+            if teacher.isDemo {
+              Text("Demo").font(.footnote.bold()).foregroundStyle(Color.ink).fixedSize()
+                .padding(.horizontal, 6).padding(.vertical, 3)
+                .background(Color.said, in: .capsule)
+                .padding(.leading, 2)
+            }
           }
+          .font(.headline)
+          // Tight: a wider bar makes iOS fold Students' Sort away under a ⋯ on a 402-point phone.
+          .padding(.horizontal, 2)
+          .frame(minHeight: 44)
         }
-        .font(.headline)
-        // Tight: a wider bar makes iOS fold Students' Sort away under a ⋯ on a 402-point phone.
-        .padding(.horizontal, 2)
-        .frame(minHeight: 44)
+        .accessibilityLabel("Choose a Class, \(teacher.className)" + (teacher.isDemo ? ", Demo" : ""))
+        .accessibilityShowsLargeContentViewer()
       }
-      .accessibilityLabel("Choose a Class, \(teacher.className)" + (teacher.isDemo ? ", Demo" : ""))
-      .accessibilityShowsLargeContentViewer()
     }
     ToolbarItemGroup(placement: .topBarTrailing) {
       SyncDot()

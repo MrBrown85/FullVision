@@ -31,7 +31,7 @@ FullVision wins by writing BC reports better than anything else, with the studen
 4. **A photo of student work attached as evidence** for a level.
 5. **Fast capture on the phone:** tap a student, pick a competency, speak or type one line.
 6. **Reporting for students on IEPs** against their IEP goals instead of the course competencies.
-7. **The BC curriculum bank.** The Province's written permission to reproduce the text (requested); a field test of the I Can statements; a re-fetch each June; showing Big Ideas and Content; retiring the old bank's shape.
+7. **The BC curriculum bank.** The Province's written permission to reproduce the text (asked for on its copyright form, Jan 2 2027; no answer yet); a field test of the I Can statements; a re-fetch each June; showing Big Ideas and Content; retiring the old bank's shape.
 8. **Add Work for the Class.** A check in a signed-in class with a real copier scan; a sticker on a page scanned before a class set is printed.
 9. **Bulletins.** Stages 2 to 4 (Quick Polls, the TV screen, Whiteboard). Plan: `plans/bulletins-plan.md`.
 10. **Quizzes.** Q8 (the most-missed list, Make a Review Quiz, past questions for a thin competency), quizzes on the phone, paper copies. The district privacy officer's view is Colin's to get. Plan: `plans/quizzes-plan.md`.
